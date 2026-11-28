@@ -1,6 +1,61 @@
 //! OS integration: open files/URLs, desktop notifications, theme.
 
+use std::path::{Path, PathBuf};
 use std::process::Command;
+
+/// What happened when the task list's "open" button was pressed. Keeping the
+/// outcome explicit lets the caller report success only when the desktop
+/// opener actually accepted the path.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum RevealOutcome {
+    Opened(PathBuf),
+    Failed(PathBuf),
+    NoPath,
+}
+
+/// Pick the path to hand to the desktop opener for a task's "open" button.
+/// `dir` is the landed directory (`StoredTask::target_dir` or the daemon's
+/// download dir); `file` is supplied only for completed tasks. On Linux we
+/// reveal the directory: `xdg-open` on a file can fail when no handler is
+/// installed, while a folder always opens the file manager with the file
+/// visible. On macOS/Windows the file itself is passed to Finder/Explorer's
+/// default handler, which reveals it.
+pub(crate) fn reveal_task_path(dir: &str, file: Option<&str>) -> Option<PathBuf> {
+    let dir = dir.trim();
+    if dir.is_empty() {
+        return None;
+    }
+    let base = PathBuf::from(dir);
+    #[cfg(target_os = "linux")]
+    {
+        let _ = file;
+        Some(base)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        Some(match file {
+            Some(file) if !file.trim().is_empty() => base.join(file.trim()),
+            _ => base,
+        })
+    }
+}
+
+/// Try `open` on the chosen path, preserving failure as a distinct outcome so
+/// the UI never claims success when the desktop refused the request. The
+/// opener is injected to keep this logic testable on a headless runner.
+pub(crate) fn reveal_task<F>(path: Option<PathBuf>, open: F) -> RevealOutcome
+where
+    F: FnOnce(&Path) -> bool,
+{
+    let Some(path) = path else {
+        return RevealOutcome::NoPath;
+    };
+    if open(&path) {
+        RevealOutcome::Opened(path)
+    } else {
+        RevealOutcome::Failed(path)
+    }
+}
 
 pub(crate) fn open_path(path: &std::path::Path) -> bool {
     #[cfg(target_os = "linux")]
@@ -33,7 +88,7 @@ pub(crate) fn open_path(path: &std::path::Path) -> bool {
 /// Open an http(s) address with the desktop's default handler. Used by the
 /// About panel; returns false when no opener could be started.
 pub(crate) fn open_url(url: &str) -> bool {
-    open_path(std::path::Path::new(url))
+    open_path(Path::new(url))
 }
 
 /// Best-effort desktop notification. Linux uses `notify-send` (libnotify),
@@ -203,6 +258,44 @@ pub(crate) fn system_is_dark() -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::{reveal_task, reveal_task_path, RevealOutcome};
+
+    #[test]
+    fn reveal_path_selects_a_directory_or_a_file() {
+        let chosen = reveal_task_path("/downloads", Some("movie.mp4"));
+        #[cfg(target_os = "linux")]
+        assert_eq!(chosen, Some(std::path::PathBuf::from("/downloads")));
+        #[cfg(not(target_os = "linux"))]
+        assert_eq!(
+            chosen,
+            Some(std::path::PathBuf::from("/downloads/movie.mp4"))
+        );
+        // No directory means no path at all; an empty file name falls back to
+        // the directory so a non-completed task still opens something useful.
+        assert_eq!(reveal_task_path("  ", Some("movie.mp4")), None);
+        #[cfg(target_os = "linux")]
+        assert_eq!(
+            reveal_task_path("/downloads", None),
+            Some(std::path::PathBuf::from("/downloads"))
+        );
+        #[cfg(not(target_os = "linux"))]
+        assert_eq!(
+            reveal_task_path("/downloads", None),
+            Some(std::path::PathBuf::from("/downloads"))
+        );
+    }
+
+    #[test]
+    fn reveal_never_claims_success_when_the_opener_fails() {
+        let path = std::path::PathBuf::from("/downloads/movie.mp4");
+        let outcome = reveal_task(Some(path.clone()), |_| false);
+        assert_eq!(outcome, RevealOutcome::Failed(path.clone()));
+        let outcome = reveal_task(Some(path.clone()), |_| true);
+        assert_eq!(outcome, RevealOutcome::Opened(path));
+        let outcome = reveal_task(None, |_| true);
+        assert_eq!(outcome, RevealOutcome::NoPath);
+    }
+
     /// CI runs this on a headless runner: the HKCU registration must really
     /// land in the registry (that part needs no desktop), the toast itself
     /// is best-effort — a session without a shell can refuse it — and the

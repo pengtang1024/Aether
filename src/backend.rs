@@ -465,7 +465,53 @@ mod imp {
         PathBuf::from("downloads")
     }
 
+    /// Map a reveal outcome to the exact notice text. Success is only ever
+    /// reported for the `Opened` variant: a refused opener or a missing path
+    /// gets a distinct, accurate message instead of a false "revealed".
+    fn reveal_notice(outcome: crate::platform::RevealOutcome) -> String {
+        use crate::platform::RevealOutcome;
+        match outcome {
+            RevealOutcome::Opened(_) => crate::i18n::tr(
+                "已在文件管理器中定位到文件",
+                "Revealed in the file manager",
+            ),
+            RevealOutcome::Failed(path) => crate::i18n::tr(
+                format!("无法打开：{}", path.display()),
+                format!("Could not open: {}", path.display()),
+            ),
+            RevealOutcome::NoPath => crate::i18n::tr(
+                "该任务没有可打开的文件路径",
+                "This task has no file path to open",
+            ),
+        }
+    }
+
     impl Worker {
+        /// Resolve the task's landed path from the cached records and open it,
+        /// reporting the real outcome through the notice channel. No daemon
+        /// round-trip is needed: `records`/`reverse` are already mirrored.
+        fn reveal_task(&mut self, id: i32) {
+            let Some(daemon_id) = self.reverse.get(&id).cloned() else {
+                self.notice = Some(reveal_notice(crate::platform::RevealOutcome::NoPath));
+                return;
+            };
+            let record = self.records.get(&daemon_id);
+            let dir = record
+                .and_then(|record| record.target_dir.clone())
+                .unwrap_or_else(|| self.download_dir.clone());
+            // Only a completed task has a landed file worth revealing; for
+            // every other state open the directory instead of a phantom file.
+            let file = record
+                .filter(|record| record.state == TaskState::Completed)
+                .and_then(|record| record.filename.clone())
+                .filter(|name| !name.is_empty());
+            let path = crate::platform::reveal_task_path(&dir, file.as_deref());
+            let outcome = crate::platform::reveal_task(path, |path| {
+                crate::platform::open_path(path)
+            });
+            self.notice = Some(reveal_notice(outcome));
+        }
+
         fn disconnect(&mut self) {
             self.client = None;
             self.subscription = None;
@@ -515,6 +561,13 @@ mod imp {
                     self.stats_sampled = None;
                     self.sampled = None;
                 }
+                return Ok(());
+            }
+            // Revealing a file uses the already-mirrored task records, so it
+            // works without a daemon round-trip (and even while the daemon is
+            // briefly unreachable). The outcome is reported as a notice.
+            if let Command::Action { id, action: 3 } = command {
+                self.reveal_task(id);
                 return Ok(());
             }
             let socket = aether_daemon::client::default_socket();
@@ -597,7 +650,8 @@ mod imp {
                             client.call("delete", None, None, None, Some(&daemon_id), json!({}))?;
                             self.forget(&daemon_id);
                         }
-                        // 3 = reveal in the file manager: handled by the UI.
+                        // 3 is handled before connecting (see `handle`).
+                        3 => {}
                         _ => {}
                     }
                     self.needs_refresh = true;
@@ -1239,6 +1293,32 @@ mod imp {
             assert_eq!(worker.details["task-1"]["seeding"], json!(true));
             worker.forget("task-1");
             assert!(!worker.details.contains_key("task-1"));
+        }
+
+        #[test]
+        fn failed_row_subtitle_is_not_a_checksum_claim() {
+            use crate::format::failed_subtitle;
+            let (zh, en) = failed_subtitle();
+            assert_eq!(zh, "下载失败");
+            assert_eq!(en, "Download failed");
+            assert_ne!(zh, "校验失败");
+            assert_ne!(en, "Checksum failed");
+        }
+
+        #[test]
+        fn reveal_notice_never_false_claims_success() {
+            use std::path::PathBuf;
+            let failed = reveal_notice(crate::platform::RevealOutcome::Failed(PathBuf::from(
+                "/downloads/movie.mp4",
+            )));
+            assert!(failed.contains("无法打开"), "unexpected notice: {failed}");
+            assert!(!failed.contains("已在文件管理器"), "false success: {failed}");
+            let missing = reveal_notice(crate::platform::RevealOutcome::NoPath);
+            assert!(!missing.contains("已在文件管理器"), "false success: {missing}");
+            let ok = reveal_notice(crate::platform::RevealOutcome::Opened(PathBuf::from(
+                "/downloads",
+            )));
+            assert!(ok.contains("已在文件管理器"), "unexpected notice: {ok}");
         }
 
         #[test]

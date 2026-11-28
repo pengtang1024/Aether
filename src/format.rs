@@ -23,11 +23,23 @@ pub(crate) fn file_tone(name: &str) -> i32 {
     }
 }
 
+/// (zh, en) wording for a failed task's list subtitle. Kept as a pure pair so
+/// tests can pin the wording without depending on the process-global language.
+/// Failure is not necessarily a checksum mismatch (404, timeout, disk full,
+/// plugin crash…), so the text stays neutral; the drawer's note carries the
+/// real error from `record.error_message`.
+pub(crate) fn failed_subtitle() -> (&'static str, &'static str) {
+    ("下载失败", "Download failed")
+}
+
 pub(crate) fn to_row(task: &model::Task, detail_id: i32) -> TaskRow {
     let status = task.status;
     let eta = match status {
         Status::Downloading => format_eta(task.remaining_seconds()),
-        Status::Failed => i18n::tr("校验失败", "Checksum failed"),
+        Status::Failed => {
+            let (zh, en) = failed_subtitle();
+            i18n::tr(zh, en)
+        }
         Status::Paused => i18n::tr("已暂停", "Paused"),
         Status::Queued => i18n::tr("等待开始", "Waiting to start"),
         _ => String::new(),

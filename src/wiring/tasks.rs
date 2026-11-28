@@ -42,10 +42,9 @@ pub(super) fn install(ui: &AppWindow, state: &Rc<RefCell<State>>) {
                     2 if existed => {
                         Some(i18n::tr("任务已从列表中移除", "Task removed from the list"))
                     }
-                    3 if existed => Some(i18n::tr(
-                        "已在文件管理器中定位到文件",
-                        "Revealed in the file manager",
-                    )),
+                    // action=3 (open/reveal) is handled asynchronously by the
+                    // backend. It reports the real outcome through the notice
+                    // channel; never claim success here before it knows.
                     _ => None,
                 }
             };
