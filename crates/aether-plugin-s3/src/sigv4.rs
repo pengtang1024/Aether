@@ -1,6 +1,6 @@
 //! Minimal AWS Signature Version 4 signer for S3 GET/HEAD.
 
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use hmac::{Hmac, Mac};
 use sha2::{Digest, Sha256};
 use url::Url;
@@ -17,7 +17,17 @@ pub struct Credentials<'a> {
 }
 
 pub fn sign(method: &str, url: &Url, credentials: &Credentials<'_>) -> Result<String, String> {
-    let now = Utc::now();
+    sign_at(method, url, credentials, &Utc::now())
+}
+
+/// Sign with an explicit timestamp so callers that also emit `x-amz-date` can
+/// guarantee the header and the signature scope use the same instant.
+pub fn sign_at(
+    method: &str,
+    url: &Url,
+    credentials: &Credentials<'_>,
+    now: &DateTime<Utc>,
+) -> Result<String, String> {
     let amz_date = now.format("%Y%m%dT%H%M%SZ").to_string();
     let date = now.format("%Y%m%d").to_string();
 
@@ -67,11 +77,21 @@ pub fn sign_headers(
     url: &Url,
     credentials: &Credentials<'_>,
 ) -> Result<Vec<(&'static str, String)>, String> {
-    let now = Utc::now();
+    sign_headers_at(method, url, credentials, &Utc::now())
+}
+
+/// Build signed headers using one timestamp for both `x-amz-date` and the
+/// signature, avoiding a cross-second mismatch between them.
+pub fn sign_headers_at(
+    method: &str,
+    url: &Url,
+    credentials: &Credentials<'_>,
+    now: &DateTime<Utc>,
+) -> Result<Vec<(&'static str, String)>, String> {
     let mut headers = vec![
         ("x-amz-date", now.format("%Y%m%dT%H%M%SZ").to_string()),
         ("x-amz-content-sha256", EMPTY_SHA256.to_string()),
-        ("authorization", sign(method, url, credentials)?),
+        ("authorization", sign_at(method, url, credentials, now)?),
     ];
     if let Some(token) = credentials.session_token {
         headers.push(("x-amz-security-token", token.to_string()));
@@ -100,6 +120,28 @@ fn hex(bytes: &[u8]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use chrono::TimeZone;
+
+    fn test_credentials() -> Credentials<'static> {
+        Credentials {
+            access_key: "AKIDEXAMPLE",
+            secret_key: "secret",
+            session_token: None,
+            region: "us-east-1",
+        }
+    }
+
+    /// Extract the `<YYYYMMDDTHHMMSSZ>/<YYYYMMDD>/...` scope from an
+    /// Authorization header value: it starts right after `Credential=<akid>/`.
+    fn scope_from_authorization(auth: &str) -> &str {
+        let rest = auth
+            .split_once("Credential=")
+            .expect("authorization contains Credential")
+            .1;
+        rest.split_once('/')
+            .expect("credential contains a slash")
+            .1
+    }
 
     #[test]
     fn signature_is_deterministic_and_contains_scope() {
@@ -115,5 +157,59 @@ mod tests {
         assert!(first.starts_with("AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/"));
         assert!(first.contains("/s3/aws4_request"));
         assert_eq!(first.len(), second.len());
+    }
+
+    #[test]
+    fn signed_headers_share_one_timestamp_with_signature_scope() {
+        let url = Url::parse("https://bucket.s3.us-east-1.amazonaws.com/key").unwrap();
+        let credentials = test_credentials();
+        // Fixed instants, including a second boundary and a date boundary.
+        let instants = [
+            Utc.with_ymd_and_hms(2024, 6, 15, 12, 0, 59).unwrap(),
+            Utc.with_ymd_and_hms(2024, 6, 15, 12, 1, 0).unwrap(),
+            Utc.with_ymd_and_hms(2024, 1, 1, 0, 0, 0).unwrap(),
+        ];
+        for now in instants {
+            let headers = sign_headers_at("GET", &url, &credentials, &now).unwrap();
+            let header_date = headers
+                .iter()
+                .find(|(name, _)| *name == "x-amz-date")
+                .map(|(_, value)| value.as_str())
+                .expect("x-amz-date header present");
+            let authorization = headers
+                .iter()
+                .find(|(name, _)| *name == "authorization")
+                .map(|(_, value)| value.as_str())
+                .expect("authorization header present");
+            let scope = scope_from_authorization(authorization);
+
+            assert_eq!(header_date, &now.format("%Y%m%dT%H%M%SZ").to_string());
+            // The credential scope carries the date part only (YYYYMMDD); it
+            // must be the same date as x-amz-date.
+            assert!(scope.starts_with(&format!("{}/", &header_date[..8])));
+            // Both the header datetime and the signature (whose string-to-sign
+            // embeds the same amz_date) come from this one `now`.
+            let direct = sign_at("GET", &url, &credentials, &now).unwrap();
+            assert_eq!(authorization, direct.as_str());
+        }
+    }
+
+    #[test]
+    fn sign_wrapper_still_uses_current_time_and_is_well_formed() {
+        let url = Url::parse("https://bucket.s3.us-east-1.amazonaws.com/a%20b.txt").unwrap();
+        let credentials = test_credentials();
+        let before = Utc::now().format("%Y%m%d").to_string();
+        // sign() remains the public wrapper for callers that don't need to
+        // pin a timestamp; it must still produce a valid scoped credential.
+        let wrapped = sign("GET", &url, &credentials).unwrap();
+        let after = Utc::now().format("%Y%m%d").to_string();
+        let scope_date = scope_from_authorization(&wrapped)
+            .split('/')
+            .next()
+            .unwrap()
+            .to_string();
+        assert!(scope_date == before || scope_date == after);
+        assert!(wrapped.starts_with("AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/"));
+        assert!(wrapped.contains("/s3/aws4_request"));
     }
 }
