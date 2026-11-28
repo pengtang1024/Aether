@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 use aether_plugin_sdk::task::{shared_progress, SharedProgress, TaskControl};
 use aether_plugin_sdk::{
     Budget, Capability, ErrorKind, HostCommand, Metadata, Plugin, PluginContext, PluginError,
-    PluginEvent, SdkError, TaskSpec,
+    PluginEvent, ProxyConfig, SdkError, TaskSpec,
 };
 use base64::Engine;
 use reqwest::blocking::Client;
@@ -193,6 +193,44 @@ impl CloudPlugin {
             .filter(|cached| cached.is_valid())
             .map(|cached| cached.token.clone())
     }
+
+    /// Build the client used by every cloud network request (probe, OAuth
+    /// refresh, provider APIs, Dropbox temp links, download).
+    ///
+    /// A Host-resolved per-task / PAC proxy wins over the process-level
+    /// `Init.proxy`, mirroring `aether_plugin_http::plugin::HttpPlugin::client_with`:
+    /// when the effective proxy differs from the process default we clone
+    /// `Init`, replace its proxy and build from the clone. `init()` is a pure
+    /// accessor on `PluginContext`, so reading it here and in the caller is
+    /// safe and has no side effects.
+    fn client_for(
+        &self,
+        ctx: &PluginContext,
+        proxy: &Option<ProxyConfig>,
+    ) -> Result<Client, SdkError> {
+        let init = init(ctx)?;
+        let effective = effective_proxy(init.proxy.as_ref(), proxy.as_ref());
+        let build = if effective.as_ref() == init.proxy.as_ref() {
+            aether_plugin_http::client::build_client(init)
+        } else {
+            let mut overridden = init.clone();
+            overridden.proxy = effective;
+            aether_plugin_http::client::build_client(&overridden)
+        };
+        build.map_err(|error| SdkError::Protocol(error.to_string()))
+    }
+}
+
+/// Pure proxy-decision helper: the Host-resolved per-task (PAC) proxy wins,
+/// otherwise the process-level `Init.proxy` remains the default.
+///
+/// Exposed publicly so `tests/proxy.rs` can verify the override logic without
+/// a network service or observable client internals.
+pub fn effective_proxy(
+    init_proxy: Option<&ProxyConfig>,
+    task_proxy: Option<&ProxyConfig>,
+) -> Option<ProxyConfig> {
+    task_proxy.cloned().or_else(|| init_proxy.cloned())
 }
 
 impl Plugin for CloudPlugin {
@@ -215,9 +253,11 @@ impl Plugin for CloudPlugin {
     ) -> Result<(), SdkError> {
         match command {
             HostCommand::Probe {
-                request_id, input, ..
+                request_id,
+                input,
+                proxy,
             } => {
-                let (supported, url, filename, reason) = self.probe(ctx, &input)?;
+                let (supported, url, filename, reason) = self.probe(ctx, &input, &proxy)?;
                 ctx.send(&PluginEvent::ProbeResult {
                     request_id,
                     supported,
@@ -253,8 +293,7 @@ impl Plugin for CloudPlugin {
                         return Ok(());
                     }
                 };
-                let client = aether_plugin_http::client::build_client(init(ctx)?)
-                    .map_err(|error| SdkError::Protocol(error.to_string()))?;
+                let client = self.client_for(ctx, &task.proxy)?;
                 let record_id = task.task_id.clone();
                 let thread_task_id = task.task_id.clone();
                 let sender = ctx.sender();
@@ -369,22 +408,25 @@ impl Plugin for CloudPlugin {
 type ProbeOutcome = (bool, Option<String>, Option<String>, Option<String>);
 
 impl CloudPlugin {
-    fn probe(&self, ctx: &mut PluginContext, input: &str) -> Result<ProbeOutcome, SdkError> {
+    fn probe(
+        &self,
+        ctx: &PluginContext,
+        input: &str,
+        proxy: &Option<ProxyConfig>,
+    ) -> Result<ProbeOutcome, SdkError> {
         let target = match classify(self.provider, input) {
             Ok(target) => target,
             Err(error) => return Ok((false, None, None, Some(error))),
         };
 
         if let Target::Public(url) = target {
-            let client = aether_plugin_http::client::build_client(init(ctx)?)
-                .map_err(|error| SdkError::Protocol(error.to_string()))?;
+            let client = self.client_for(ctx, proxy)?;
             return Ok(direct_probe(&client, &url, &HeaderMap::new()));
         }
 
         let Some(token) = self.cached_token() else {
             if let Target::GDriveFile(id) = &target {
-                let client = aether_plugin_http::client::build_client(init(ctx)?)
-                    .map_err(|error| SdkError::Protocol(error.to_string()))?;
+                let client = self.client_for(ctx, proxy)?;
                 return Ok(direct_probe(&client, &gdrive_uc_url(id), &HeaderMap::new()));
             }
             return Ok((
@@ -395,8 +437,7 @@ impl CloudPlugin {
             ));
         };
 
-        let client = aether_plugin_http::client::build_client(init(ctx)?)
-            .map_err(|error| SdkError::Protocol(error.to_string()))?;
+        let client = self.client_for(ctx, proxy)?;
         match resolve_private(&client, &target, &token, DEFAULT_ENDPOINTS) {
             Ok(resolved) => {
                 let headers = if resolved.bearer {
