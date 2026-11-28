@@ -289,7 +289,30 @@ fn download_single(
         }
     }
 
+    // `offset` is the absolute file position, starting at `done` for resumed
+    // tasks. The GET Content-Length only describes this response, so the
+    // object's full length comes from HEAD (`known_total`). Without this
+    // check a server that closes early would leave a truncated file that is
+    // still reported as Completed when no checksum is configured.
+    if let Some(total) = known_total {
+        validate_completion(offset, total)?;
+    }
+
     Ok(offset)
+}
+
+/// Assert that a download reached the object's full length.
+///
+/// `offset` is the absolute position in the destination file (it starts at
+/// `done` when resuming), so it must equal the *whole object* length, not the
+/// remaining byte count.
+fn validate_completion(offset: u64, total: u64) -> Result<(), S3Error> {
+    if offset != total {
+        return Err(S3Error::Protocol(format!(
+            "short read: expected {total} bytes, got {offset}"
+        )));
+    }
+    Ok(())
 }
 
 #[derive(Clone, Copy)]
@@ -585,6 +608,157 @@ fn eta(downloaded: u64, total: u64, speed: u64) -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::{Read, Write};
+    use std::net::{SocketAddr, TcpListener};
+    use std::path::PathBuf;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    use aether_plugin_sdk::task::shared_progress;
+
+    #[test]
+    fn completion_requires_the_full_object_length() {
+        assert!(validate_completion(1000, 1000).is_ok());
+        let error = validate_completion(600, 1000).unwrap_err();
+        assert!(matches!(error, S3Error::Protocol(_)));
+        let message = error.to_string();
+        assert!(message.contains("short read"), "{message}");
+        assert!(message.contains("1000"), "{message}");
+        assert!(message.contains("600"), "{message}");
+        // A resumed download starts at `done`, so its absolute offset is
+        // compared against the total object length, not the remaining bytes.
+        assert!(validate_completion(1000, 1000).is_ok());
+        assert!(validate_completion(600, 1000).is_err());
+    }
+
+    /// Minimal HTTP server: HEAD reports `declared` bytes, GET sends `served`
+    /// bytes in full and closes cleanly (no truncated TCP stream, no IO error).
+    fn start_short_read_server(declared: usize, served: usize) -> (SocketAddr, Arc<AtomicUsize>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let requests = Arc::new(AtomicUsize::new(0));
+        let counter = requests.clone();
+        thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut stream) = stream else { continue };
+                counter.fetch_add(1, Ordering::SeqCst);
+                let mut buffer = [0_u8; 1024];
+                let read = stream.read(&mut buffer).unwrap_or(0);
+                let head = String::from_utf8_lossy(&buffer[..read]).starts_with("HEAD ");
+                let length = if head { declared } else { served };
+                let response = format!(
+                    "HTTP/1.1 200 OK\r\nContent-Length: {length}\r\nContent-Type: application/octet-stream\r\nConnection: close\r\n\r\n"
+                );
+                if stream.write_all(response.as_bytes()).is_err() {
+                    continue;
+                }
+                if !head {
+                    let body = vec![0x5a_u8; served];
+                    let _ = stream.write_all(&body);
+                }
+            }
+        });
+        (addr, requests)
+    }
+
+    fn temp_staging(label: &str) -> PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!("aether-s3-length-{label}-{nanos}"));
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn single_connection_rejects_short_body_without_checksum() {
+        let (addr, _) = start_short_read_server(1000, 600);
+        let url = Url::parse(&format!("http://{addr}/object.bin")).unwrap();
+        let config = Config::from_settings(&serde_json::json!({
+            "access_key": "AKIDEXAMPLE",
+            "secret_key": "secret",
+            "region": "us-east-1",
+            "endpoint": format!("http://{addr}"),
+            "path_style": true,
+        }))
+        .unwrap();
+        let dir = temp_staging("short-read");
+        let path = dir.join("object.bin");
+        let file = OpenOptions::new()
+            .create(true)
+            .read(true)
+            .write(true)
+            .open(&path)
+            .unwrap();
+        let sender = PluginSender::new(Box::new(Vec::new()));
+        let control = TaskControl::new();
+        let progress = shared_progress();
+        let client = Client::new();
+
+        let result = download_single(
+            &sender,
+            &client,
+            "short-read-task",
+            &url,
+            &config,
+            &file,
+            0,
+            &control,
+            &progress,
+            Some(1000),
+        );
+
+        let error = result.expect_err("HEAD=1000 / GET=600 must fail");
+        let message = error.to_plugin_error().message;
+        assert!(
+            message.contains("short read"),
+            "unexpected failure message: {message}"
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn single_connection_accepts_a_complete_body() {
+        let (addr, _) = start_short_read_server(1000, 1000);
+        let url = Url::parse(&format!("http://{addr}/object.bin")).unwrap();
+        let config = Config::from_settings(&serde_json::json!({
+            "access_key": "AKIDEXAMPLE",
+            "secret_key": "secret",
+            "region": "us-east-1",
+            "endpoint": format!("http://{addr}"),
+            "path_style": true,
+        }))
+        .unwrap();
+        let dir = temp_staging("full-read");
+        let path = dir.join("object.bin");
+        let file = OpenOptions::new()
+            .create(true)
+            .read(true)
+            .write(true)
+            .open(&path)
+            .unwrap();
+        let sender = PluginSender::new(Box::new(Vec::new()));
+        let client = Client::new();
+
+        let offset = download_single(
+            &sender,
+            &client,
+            "full-read-task",
+            &url,
+            &config,
+            &file,
+            0,
+            &TaskControl::new(),
+            &shared_progress(),
+            Some(1000),
+        )
+        .expect("HEAD=1000 / GET=1000 must succeed");
+        assert_eq!(offset, 1000);
+        assert_eq!(fs::metadata(&path).unwrap().len(), 1000);
+        let _ = fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn segments_cover_the_missing_range() {
