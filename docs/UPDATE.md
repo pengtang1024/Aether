@@ -114,8 +114,9 @@ printf '%s\n' '{"id":1,"method":"update_status"}' \
 才执行，报告不受信任就回落到种子：
 
 ```bash
-/usr/bin/aether --print-target            # 这次会启动哪份、版本多少
-AETHER_LAUNCHER_VERBOSE=1 aether          # 打印选择与拒绝原因
+/usr/bin/aether --print-target            # 这次会启动哪份（只输出目标路径一行）
+# 版本与启动器选择详情：stderr 打印 "<路径> <版本> (<标签>) sha256=..."
+AETHER_LAUNCHER_VERBOSE=1 /usr/bin/aether --print-target
 ls -l ~/.local/share/aether/versions      # 已装的版本与 current 指向
 ```
 
@@ -167,7 +168,10 @@ ls -l ~/.local/share/aether/versions      # 已装的版本与 current 指向
    `https://github.com/pengtang1024/Aether/releases/latest/download/update.json`
    （draft 期间该地址不可用，先上传附件，发布后再验证）。
 6. 用旧版本执行一次 `check → download → apply` 验证；AppImage 替换后重启确认版本：
-   `aether-daemon` 的 `update_status` 应为 `ready`，替换后 `aether --version` 为新版本。
+   `aether-daemon` 的 `update_status` 应为 `ready`，替换后 `aether-daemon --version`
+   为新版本（如 `aether-daemon 0.6.6`）。注意 GUI 程序 `aether` **没有 `--version`
+   参数**，传了会直接尝试打开窗口（无显示环境时报错退出），不会打印版本；
+   要看启动目标与版本请用 `AETHER_LAUNCHER_VERBOSE=1 /usr/bin/aether --print-target`。
 7. 保留上一版产物和签名，支持回滚（`<target>.old`）。
 
 ## 5. 边界
