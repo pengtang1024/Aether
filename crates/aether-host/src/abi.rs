@@ -1,5 +1,6 @@
 //! Host-side loader for optional in-process `cdylib` plugins.
 
+use std::collections::VecDeque;
 use std::ffi::{c_void, CStr};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -21,6 +22,11 @@ pub struct AbiPlugin {
     handle: *mut c_void,
     manifest: PluginManifest,
     path: PathBuf,
+    /// Events read from the ABI queue by `probe_with_proxy` that are not the
+    /// awaited `ProbeResult`. Kept here so `recv_event` can hand them to the
+    /// general event loop instead of dropping them (mirrors the process
+    /// supervisor's `pending` buffer).
+    pending: VecDeque<PluginEvent>,
     _library: Library,
 }
 
@@ -69,6 +75,7 @@ impl AbiPlugin {
             handle,
             manifest,
             path: path.to_path_buf(),
+            pending: VecDeque::new(),
             _library: library,
         })
     }
@@ -126,6 +133,16 @@ impl AbiPlugin {
     }
 
     pub fn recv_event(&mut self, timeout: Duration) -> Result<PluginEvent, HostError> {
+        if let Some(event) = self.pending.pop_front() {
+            return Ok(event);
+        }
+        self.recv_next(timeout)
+    }
+
+    /// Read the next event straight from the ABI queue, bypassing the pending
+    /// buffer. Used by `probe_with_proxy` so events stashed during a probe are
+    /// never consumed twice.
+    fn recv_next(&mut self, timeout: Duration) -> Result<PluginEvent, HostError> {
         let mut data: *mut u8 = std::ptr::null_mut();
         let mut len = 0_usize;
         let status = unsafe {
@@ -162,7 +179,7 @@ impl AbiPlugin {
             proxy,
         })?;
         loop {
-            match self.recv_event(PROBE_TIMEOUT)? {
+            match self.recv_next(PROBE_TIMEOUT)? {
                 PluginEvent::ProbeResult {
                     request_id,
                     supported,
@@ -183,11 +200,10 @@ impl AbiPlugin {
                     })
                 }
                 PluginEvent::Log { .. } | PluginEvent::Heartbeat { .. } => continue,
-                other => {
-                    return Err(HostError::Abi(format!(
-                        "unexpected event while probing: {other:?}"
-                    )))
-                }
+                // A task may still be in flight when a second `add` triggers
+                // a probe. Keep its events for the general event loop instead
+                // of treating them as a fatal protocol error.
+                other => self.pending.push_back(other),
             }
         }
     }
