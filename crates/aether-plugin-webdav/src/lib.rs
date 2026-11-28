@@ -270,6 +270,31 @@ impl DavTarget {
     }
 }
 
+/// Percent-decode a URL component the same way
+/// `percent_decode_str(value).decode_utf8_lossy()` does. `url` returns userinfo
+/// as a percent-encoded ASCII string, so credentials must be decoded before
+/// they are sent in the Basic header. Kept local so this crate needs no new
+/// dependency.
+fn decode_component(value: &str) -> String {
+    let bytes = value.as_bytes();
+    let mut decoded = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'%' && index + 2 < bytes.len() {
+            let high = char::from(bytes[index + 1]).to_digit(16);
+            let low = char::from(bytes[index + 2]).to_digit(16);
+            if let (Some(high), Some(low)) = (high, low) {
+                decoded.push((high * 16 + low) as u8);
+                index += 3;
+                continue;
+            }
+        }
+        decoded.push(bytes[index]);
+        index += 1;
+    }
+    String::from_utf8_lossy(&decoded).into_owned()
+}
+
 fn parse_target(input: &str) -> Result<DavTarget, String> {
     let mut url = Url::parse(input).map_err(|error| error.to_string())?;
     let scheme = match url.scheme() {
@@ -277,8 +302,9 @@ fn parse_target(input: &str) -> Result<DavTarget, String> {
         "webdavs" | "davs" => "https",
         other => return Err(format!("unsupported WebDAV scheme {other}")),
     };
-    let username = (!url.username().is_empty()).then(|| url.username().to_string());
-    let password = url.password().map(ToOwned::to_owned);
+    let decoded_username = decode_component(url.username());
+    let username = (!decoded_username.is_empty()).then_some(decoded_username);
+    let password = url.password().map(decode_component);
     url.set_username("")
         .map_err(|_| "invalid username".to_string())?;
     url.set_password(None)
@@ -310,6 +336,41 @@ mod tests {
         assert_eq!(target.url, "https://example.com/dav/file.bin");
         assert_eq!(target.auth(), Some(("user", "pass")));
         assert_eq!(target.username.as_deref(), Some("user"));
+    }
+
+    #[test]
+    fn decodes_percent_encoded_credentials() {
+        let target = parse_target("webdavs://user:p%40ss@example.com/dav/file.bin").unwrap();
+        assert_eq!(target.auth(), Some(("user", "p@ss")));
+        assert_eq!(target.url, "https://example.com/dav/file.bin");
+    }
+
+    #[test]
+    fn decodes_utf8_percent_encoded_credentials() {
+        let target = parse_target("webdavs://%E4%B8%AD:%E6%96%87@example.com/dav/file.bin").unwrap();
+        assert_eq!(target.auth(), Some(("中", "文")));
+    }
+
+    #[test]
+    fn handles_credentials_without_percent_encoding() {
+        let target = parse_target("webdav://user:pass@example.com/dav/file.bin").unwrap();
+        assert_eq!(target.auth(), Some(("user", "pass")));
+    }
+
+    #[test]
+    fn url_without_credentials_has_no_auth() {
+        let target = parse_target("webdav://example.com/dav/file.bin").unwrap();
+        assert_eq!(target.auth(), None);
+        assert_eq!(target.username, None);
+        assert_eq!(target.password, None);
+    }
+
+    #[test]
+    fn decodes_mixed_case_hex_escapes() {
+        let lower = parse_target("webdav://user:a%2fb@example.com/file.bin").unwrap();
+        let upper = parse_target("webdav://user:a%2Fb@example.com/file.bin").unwrap();
+        assert_eq!(lower.auth(), Some(("user", "a/b")));
+        assert_eq!(upper.auth(), Some(("user", "a/b")));
     }
 
     fn spawn_server(
