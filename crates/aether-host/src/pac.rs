@@ -26,6 +26,12 @@ pub const PAC_MEMORY_LIMIT: usize = 16 * 1024 * 1024;
 pub const PAC_MAX_SCRIPT_BYTES: usize = 1024 * 1024;
 /// How long a fetched PAC script stays fresh before a refetch is attempted.
 pub const PAC_TTL: Duration = Duration::from_secs(30 * 60);
+/// Backoff after a failed PAC fetch. One fetch already costs up to 10s
+/// (`fetch_pac` total timeout); retrying on every resolve makes each add block
+/// for that full timeout when WPAD is down. 60s is long enough to stop the
+/// retry storm yet short enough that a recovered server is picked up within a
+/// minute without restarting the daemon.
+pub const PAC_FAILURE_COOLDOWN: Duration = Duration::from_secs(60);
 
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum PacError {
@@ -191,6 +197,14 @@ pub fn evaluate(script: &str, url: &str) -> Result<Vec<PacDirective>, PacError> 
     Ok(parse_chain(&result?))
 }
 
+/// True when a failed PAC fetch may be retried now. Pure so the cooldown
+/// boundary can be tested without sleeping or injecting a clock.
+fn should_retry(failed_at: Option<Instant>, cooldown: Duration, now: Instant) -> bool {
+    failed_at
+        .map(|at| now.duration_since(at) >= cooldown)
+        .unwrap_or(true)
+}
+
 /// PAC directives plus caching for one configured PAC source.
 pub struct PacResolver {
     url: Option<String>,
@@ -198,6 +212,8 @@ pub struct PacResolver {
     cached: Option<String>,
     fetched_at: Option<Instant>,
     ttl: Duration,
+    failed_at: Option<Instant>,
+    failure_cooldown: Duration,
     last_error: Option<String>,
 }
 
@@ -209,6 +225,8 @@ impl PacResolver {
             cached: None,
             fetched_at: None,
             ttl: PAC_TTL,
+            failed_at: None,
+            failure_cooldown: PAC_FAILURE_COOLDOWN,
             last_error: None,
         }
     }
@@ -216,6 +234,13 @@ impl PacResolver {
     /// Shorten the cache lifetime (tests, or hosts with fast-changing PACs).
     pub fn with_ttl(mut self, ttl: Duration) -> Self {
         self.ttl = ttl;
+        self
+    }
+
+    /// Shorten the failure backoff (tests, or deployments wanting faster
+    /// recovery after a WPAD outage).
+    pub fn with_failure_cooldown(mut self, cooldown: Duration) -> Self {
+        self.failure_cooldown = cooldown;
         self
     }
 
@@ -230,26 +255,32 @@ impl PacResolver {
     /// The script to evaluate, fetching it when allowed and stale.
     ///
     /// A failed refresh keeps the previous script: a temporarily unreachable
-    /// WPAD server must not turn into "no proxy at all".
+    /// WPAD server must not turn into "no proxy at all". Failed fetches also
+    /// open a short cooldown, so consecutive resolves do not each pay the
+    /// full network timeout while the server is down.
     pub fn script(&mut self, allow_fetch: bool) -> Option<&str> {
         if let Some(inline) = &self.inline {
             return Some(inline);
         }
+        let now = Instant::now();
         let fresh = self
             .fetched_at
-            .map(|at| at.elapsed() < self.ttl)
+            .map(|at| now.duration_since(at) < self.ttl)
             .unwrap_or(false);
-        if !fresh && allow_fetch {
+        let retry_allowed = should_retry(self.failed_at, self.failure_cooldown, now);
+        if !fresh && retry_allowed && allow_fetch {
             let Some(url) = &self.url else {
                 return self.cached.as_deref();
             };
             match fetch_pac(url) {
                 Ok(script) => {
                     self.cached = Some(script);
-                    self.fetched_at = Some(Instant::now());
+                    self.fetched_at = Some(now);
+                    self.failed_at = None;
                     self.last_error = None;
                 }
                 Err(error) => {
+                    self.failed_at = Some(now);
                     self.last_error = Some(error.to_string());
                 }
             }
@@ -455,6 +486,8 @@ function dateRange(d1, m1, y1, d2, m2, y2, gmt) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use std::sync::Arc;
 
     fn resolve_inline(script: &str, url: &str) -> Result<ProxyConfig, PacError> {
         PacResolver::new(None, Some(script.to_string())).resolve(url, true)
@@ -746,5 +779,103 @@ Date = __FixedDate;
         let proxy = resolver.resolve("http://example.com/", true).unwrap();
         assert_eq!(proxy.url.as_deref(), Some("http://http-proxy:3128"));
         assert!(resolver.cached());
+    }
+
+    /// Local PAC endpoint that counts requests and can flip from failure to
+    /// success, so retry behaviour is observable without real network waits.
+    fn counting_pac_server(serve_ok: Arc<AtomicBool>, requests: Arc<AtomicUsize>) -> String {
+        use std::io::{Read, Write};
+        use std::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut stream) = stream else { continue };
+                let mut buffer = [0_u8; 1024];
+                let _ = stream.read(&mut buffer);
+                requests.fetch_add(1, Ordering::SeqCst);
+                let (status, body) = if serve_ok.load(Ordering::SeqCst) {
+                    (
+                        "200 OK",
+                        r#"function FindProxyForURL(){ return "PROXY recovered:3128"; }"#,
+                    )
+                } else {
+                    ("500 Internal Server Error", "")
+                };
+                let response = format!(
+                    "HTTP/1.1 {status}\r\nContent-Length: {}\r\nContent-Type: application/x-ns-proxy-autoconfig\r\nConnection: close\r\n\r\n{body}",
+                    body.len()
+                );
+                let _ = stream.write_all(response.as_bytes());
+            }
+        });
+        format!("http://{addr}/wpad.dat")
+    }
+
+    #[test]
+    fn failed_fetch_does_not_retry_during_cooldown() {
+        let requests = Arc::new(AtomicUsize::new(0));
+        let url = counting_pac_server(Arc::new(AtomicBool::new(false)), requests.clone());
+        let mut resolver = PacResolver::new(Some(url), None).with_ttl(Duration::ZERO);
+        for _ in 0..3 {
+            assert!(resolver.resolve("http://example.com/", true).is_err());
+        }
+        assert_eq!(
+            requests.load(Ordering::SeqCst),
+            1,
+            "three failing resolves must not trigger three PAC fetches"
+        );
+        assert!(resolver.last_error().is_some());
+        assert!(
+            !resolver.cached(),
+            "failure with no prior success stays uncached"
+        );
+    }
+
+    #[test]
+    fn cooldown_elapsed_retries_and_recovers_the_script() {
+        let serve_ok = Arc::new(AtomicBool::new(false));
+        let requests = Arc::new(AtomicUsize::new(0));
+        let url = counting_pac_server(serve_ok.clone(), requests.clone());
+        // A zero cooldown lets the test verify the retry/recovery path without
+        // sleeping for the production 60s.
+        let mut resolver = PacResolver::new(Some(url), None)
+            .with_ttl(Duration::ZERO)
+            .with_failure_cooldown(Duration::ZERO);
+        assert!(resolver.resolve("http://example.com/", true).is_err());
+        assert_eq!(requests.load(Ordering::SeqCst), 1);
+
+        serve_ok.store(true, Ordering::SeqCst);
+        let proxy = resolver.resolve("http://example.com/", true).unwrap();
+        assert_eq!(proxy.url.as_deref(), Some("http://recovered:3128"));
+        assert_eq!(requests.load(Ordering::SeqCst), 2);
+        assert!(resolver.last_error().is_none());
+        assert!(resolver.cached());
+    }
+
+    #[test]
+    fn should_retry_respects_the_cooldown_boundary() {
+        let now = Instant::now();
+        let cooldown = Duration::from_secs(60);
+        assert!(should_retry(None, cooldown, now), "never failed: retry");
+        assert!(
+            !should_retry(Some(now), cooldown, now),
+            "just failed: back off"
+        );
+        assert!(!should_retry(
+            Some(now - cooldown + Duration::from_millis(1)),
+            cooldown,
+            now
+        ));
+        assert!(
+            should_retry(Some(now - cooldown), cooldown, now),
+            "at boundary: retry"
+        );
+        assert!(should_retry(
+            Some(now - cooldown - Duration::from_secs(1)),
+            cooldown,
+            now
+        ));
     }
 }
