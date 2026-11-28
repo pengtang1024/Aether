@@ -13,17 +13,29 @@ pub(crate) fn resolve_proxy_request(
     Ok(json!({ "url": url, "pac": pac, "proxy": proxy, "pac_error": error }))
 }
 
+/// Parse the per-task speed limit from a request's settings. An explicit
+/// non-negative integer is valid (including `0`, which means "clear the
+/// limit"); everything else — a missing key, a non-object settings value, a
+/// string, a negative number, `null`, or a number too large for `u64` — is a
+/// protocol error instead of silently turning into `0`.
+fn parse_speed_limit(settings: &Value) -> Result<u64, DaemonError> {
+    match settings.get("max_speed_bps") {
+        Some(Value::Number(number)) => number
+            .as_u64()
+            .ok_or_else(|| DaemonError::Protocol(INVALID_SPEED_LIMIT.into())),
+        _ => Err(DaemonError::Protocol(INVALID_SPEED_LIMIT.into())),
+    }
+}
+
+const INVALID_SPEED_LIMIT: &str = "invalid max_speed_bps: expected a non-negative integer";
+
 /// Change one task's download limit. Queued tasks pick it up on start;
 /// running HTTP tasks receive a live `SetBudget`. BitTorrent's session-wide
 /// rate limiter has no per-task switch, so BT is rejected instead of silently
 /// ignoring the call.
 pub(crate) fn set_task_limit(state: &mut State, request: Request) -> Result<Value, DaemonError> {
     let task_id = task_id(&request)?;
-    let limit = request
-        .settings
-        .get("max_speed_bps")
-        .and_then(Value::as_u64)
-        .unwrap_or(0);
+    let limit = parse_speed_limit(&request.settings)?;
     let task = state
         .store
         .task(&task_id)?
@@ -131,3 +143,7 @@ pub(crate) fn reorder_queue(state: &mut State, request: Request) -> Result<Value
     promote_queued(state);
     Ok(json!({ "reordered": changes.len() }))
 }
+
+#[cfg(test)]
+#[path = "session_tests.rs"]
+mod session_tests;
