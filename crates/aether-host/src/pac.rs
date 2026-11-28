@@ -396,8 +396,11 @@ function weekdayRange(wd1, wd2, wd3) {
 }
 function timeRange(h1, m1, s1, h2, m2, s2, gmt) {
   var args = [];
+  var useGmt = false;
+  // The timezone marker may occupy any shorthand position (e.g. the third
+  // argument of timeRange(9,17,"GMT")), not only the seventh formal one.
   for (var i = 0; i < arguments.length; i++) {
-    if (pacIsGmt(arguments[i])) { continue; }
+    if (pacIsGmt(arguments[i])) { useGmt = true; continue; }
     if (typeof arguments[i] === "number") { args.push(arguments[i]); }
   }
   if (args.length === 0) { return true; }
@@ -408,7 +411,6 @@ function timeRange(h1, m1, s1, h2, m2, s2, gmt) {
   else if (args.length === 4) { args = [args[0], args[1], 0, args[2], args[3], 59]; }
   else if (args.length === 5) { args = [args[0], args[1], args[2], args[3], args[4], args[4]]; }
   else if (args.length === 6) { args = [args[0], args[1], args[2], args[3], args[4], args[5]]; }
-  var useGmt = pacIsGmt(gmt);
   var now = new Date();
   var hh = useGmt ? now.getUTCHours() : now.getHours();
   var mm = useGmt ? now.getUTCMinutes() : now.getMinutes();
@@ -421,11 +423,12 @@ function timeRange(h1, m1, s1, h2, m2, s2, gmt) {
 }
 function dateRange(d1, m1, y1, d2, m2, y2, gmt) {
   var args = [];
+  var useGmt = false;
+  // GMT/PST can appear at any shorthand position (e.g. dateRange(16,"GMT")).
   for (var i = 0; i < arguments.length; i++) {
-    if (pacIsGmt(arguments[i])) { continue; }
+    if (pacIsGmt(arguments[i])) { useGmt = true; continue; }
     if (typeof arguments[i] === "number") { args.push(arguments[i]); }
   }
-  var useGmt = pacIsGmt(gmt);
   var now = new Date();
   var today = useGmt ? now.getUTCDate() : now.getDate();
   if (args.length === 0) { return true; }
@@ -527,9 +530,17 @@ Date = __FixedDate;
         assert_proxy("timeRange(9, 0, 17, 0)", &evening, false);
         // One argument means the whole named hour.
         assert_proxy("timeRange(10)", &morning, true);
-        // The trailing GMT marker switches to UTC (02:30 / 12:30 here).
-        assert_proxy("timeRange(9, 17, 'GMT')", &morning, true);
-        assert_proxy("timeRange(9, 17, 'GMT')", &evening, false);
+        // The GMT marker switches to UTC: morning is 02:30 UTC (outside
+        // 09:00-17:59), evening is 12:30 UTC (inside). Shorthand GMT must
+        // work regardless of which argument position it occupies.
+        assert_proxy("timeRange(9, 17, 'GMT')", &morning, false);
+        assert_proxy("timeRange(9, 17, 'GMT')", &evening, true);
+        assert_proxy("timeRange(9, 0, 17, 0, 'GMT')", &morning, false);
+        assert_proxy("timeRange(9, 0, 17, 0, 'GMT')", &evening, true);
+        assert_proxy("timeRange(9, 0, 0, 17, 0, 0, 'GMT')", &morning, false);
+        assert_proxy("timeRange(9, 0, 0, 17, 0, 0, 'GMT')", &evening, true);
+        // A second marker anywhere else is harmless (still UTC, same bounds).
+        assert_proxy("timeRange(9, 17, 'GMT', 'GMT')", &morning, false);
         // Six arguments use exact seconds; bounds are ordered (as in MDN).
         assert_proxy("timeRange(10, 29, 0, 10, 31, 0)", &morning, true);
         assert_proxy("timeRange(2, 0, 0, 22, 0, 0)", &morning, true);
@@ -566,6 +577,16 @@ Date = __FixedDate;
         assert_proxy("dateRange(15)", &clock, true);
         assert_proxy("dateRange(1, 20)", &clock, true);
         assert_proxy("dateRange(16, 20)", &clock, false);
+
+        // GMT shorthand uses the UTC date, which differs from the local date
+        // on this clock (UTC 2021-06-15 23:30 / local 2021-06-16 07:30).
+        let split = fixed_clock((2021, 6, 15, 23, 30), (2021, 5, 16, 1, 7, 30));
+        assert_proxy("dateRange(16, 'GMT')", &split, false);
+        assert_proxy("dateRange(15, 'GMT')", &split, true);
+        assert_proxy("dateRange(16)", &split, true);
+        assert_proxy("dateRange(14, 16, 'GMT')", &split, true);
+        assert_proxy("dateRange(15, 6, 2021, 15, 6, 2021, 'GMT')", &split, true);
+        assert_proxy("dateRange(16, 6, 2021, 16, 6, 2021, 'GMT')", &split, false);
     }
 
     #[test]
