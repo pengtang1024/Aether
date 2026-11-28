@@ -394,6 +394,25 @@ mod tests {
     }
 
     #[test]
+    fn static_access_token_has_no_provider_expiry() {
+        // This is the signal the cache relies on: a user-supplied static token
+        // carries no `expires_in`, so `cache_token` must keep it out of the
+        // process-wide cache instead of treating it as valid forever.
+        let settings = json!({ "access_token": "static-token" });
+        let token = access_token(
+            &client(Duration::from_secs(1)),
+            &settings,
+            "https://example.invalid/token",
+            Duration::from_secs(1),
+        )
+        .unwrap()
+        .expect("token");
+
+        assert_eq!(token.token, "static-token");
+        assert_eq!(token.expires_in, None);
+    }
+
+    #[test]
     fn credentials_split_across_sources_is_rejected() {
         let settings = json!({
             "oauth_refresh_token": "refresh-token-value",

@@ -32,6 +32,20 @@ const CAPABILITIES: &[Capability] = &[Capability::Network, Capability::Filesyste
 /// Shown when a private resource is used without any OAuth credentials.
 const PRIVATE_NEEDS_TOKEN: &str = "private file needs an access token";
 
+/// Conservative lifetime for a token whose provider supplied no `expires_in`.
+///
+/// A user-supplied static `access_token` has no declared lifetime.  The old
+/// `is_none_or` check read that as "valid forever", so a revoked or rotated
+/// token kept authenticating probes for the whole process.  Five minutes is
+/// long enough to cover the short burst of `Start` + `Probe` activity after a
+/// task is configured, but bounds the misuse window after revocation to a few
+/// minutes.  It applies **only** when `expires_in` is absent; refresh grants
+/// keep their provider-declared lifetime (minus a safety margin) and are never
+/// shortened by this constant.  Static tokens are additionally kept out of the
+/// process-wide cache entirely (see `cache_token`), so this TTL is a
+/// defence-in-depth bound, not the primary fix.
+const STATIC_TOKEN_TTL: Duration = Duration::from_secs(5 * 60);
+
 /// Provider API roots. Tests pass their own values through [`Endpoints`].
 pub const GDRIVE_API_BASE: &str = "https://www.googleapis.com";
 pub const ONEDRIVE_GRAPH_BASE: &str = "https://graph.microsoft.com";
@@ -83,8 +97,10 @@ const DEFAULT_ENDPOINTS: Endpoints<'static> = Endpoints {
 pub struct CloudPlugin {
     provider: Provider,
     tasks: HashMap<String, TaskRecord>,
-    /// Last token obtained by a task. `Probe` carries no settings, so this is
-    /// the only way a later probe can authenticate a private URL.
+    /// Last refresh-derived token obtained by a task. `Probe` carries no
+    /// settings, so this is the only way a later probe can authenticate a
+    /// private URL. Static user-supplied tokens are intentionally excluded
+    /// (see [`cache_token`]) to avoid cross-account credential reuse.
     token: Arc<Mutex<Option<CachedToken>>>,
 }
 
@@ -100,9 +116,34 @@ struct CachedToken {
 }
 
 impl CachedToken {
+    /// Build a cache entry from a resolved token.
+    ///
+    /// A provider-declared `expires_in` is honoured (minus a short safety
+    /// margin).  A token with no declared expiry is *not* treated as
+    /// everlasting: it receives the conservative [`STATIC_TOKEN_TTL`] so that
+    /// even if such a token ever reaches the cache it cannot be reused
+    /// indefinitely after revocation or rotation.
+    fn new(token: &oauth::AccessToken) -> Self {
+        let expires_at = match token.expires_in {
+            Some(seconds) => {
+                Instant::now() + Duration::from_secs(seconds.saturating_sub(60).max(1))
+            }
+            None => Instant::now() + STATIC_TOKEN_TTL,
+        };
+        Self {
+            token: token.token.clone(),
+            expires_at: Some(expires_at),
+        }
+    }
+
+    /// A cache entry is usable only while it carries a *future* deadline.
+    /// `None` is explicitly invalid: absence of an expiry must never mean
+    /// "valid forever" (the old `is_none_or` behaviour did exactly that).
     fn is_valid(&self) -> bool {
-        self.expires_at
-            .is_none_or(|expires_at| expires_at > Instant::now())
+        match self.expires_at {
+            Some(expires_at) => expires_at > Instant::now(),
+            None => false,
+        }
     }
 }
 
@@ -636,14 +677,30 @@ fn strip_credentials(settings: &mut Value) {
     }
 }
 
+/// Publish a resolved token for later `Probe` calls.
+///
+/// Only tokens with a provider-declared expiry (i.e. OAuth refresh grants) are
+/// cached: `Probe` carries no settings, so a cached token is the sole way a
+/// later probe of a private URL can authenticate.  A static user-supplied
+/// `access_token` (`expires_in == None`) is deliberately NOT put in this
+/// process-wide cache.  Static credentials belong to the settings of the task
+/// that supplied them; caching one here would let any later, account-less
+/// Probe borrow another account's token and send it to an unrelated private
+/// file ID.  When a static token is encountered we clear any prior entry so a
+/// stale token cannot linger.  This is a deliberate security-first behaviour
+/// change: probing a private link that has only a static token will no longer
+/// find that token in the cache (Probe has no settings to supply it either),
+/// so such a probe will fail rather than authenticate with somebody else's
+/// credential.
 fn cache_token(cache: &Mutex<Option<CachedToken>>, token: &oauth::AccessToken) {
-    let expires_at = token
-        .expires_in
-        .map(|seconds| Instant::now() + Duration::from_secs(seconds.saturating_sub(60).max(1)));
-    *cache.lock().unwrap() = Some(CachedToken {
-        token: token.token.clone(),
-        expires_at,
-    });
+    let mut guard = cache.lock().unwrap();
+    if token.expires_in.is_none() {
+        // Static token: keep it out of the shared cache and drop any stale
+        // entry it might otherwise silently inherit.
+        *guard = None;
+        return;
+    }
+    *guard = Some(CachedToken::new(token));
 }
 
 #[derive(Debug)]
@@ -1035,6 +1092,88 @@ mod tests {
         assert!(prepared.token.is_none());
         assert_eq!(authorization(&prepared.task), None);
         assert!(prepared.task.settings.get("access_token").is_none());
+    }
+
+    // --- P1 token-cache regression tests (缺陷 1 / 缺陷 2) -------------------
+
+    fn token(value: &str, expires_in: Option<u64>) -> oauth::AccessToken {
+        oauth::AccessToken {
+            token: value.into(),
+            expires_in,
+        }
+    }
+
+    #[test]
+    fn cached_token_with_no_expiry_is_never_everlasting() {
+        // The old `is_none_or` made a None deadline valid forever. Build an
+        // entry the way the production constructor does (conservative TTL)
+        // and assert it has a finite lifetime.
+        let cached = CachedToken::new(&token("static", None));
+        let expires_at = cached.expires_at.expect("static token gets a TTL");
+        assert!(expires_at <= Instant::now() + STATIC_TOKEN_TTL);
+        assert!(expires_at > Instant::now());
+        // "Valid forever" is no longer expressible: even a manually created
+        // entry with no deadline is rejected by is_valid (test below), and
+        // every constructor path yields a concrete deadline.
+        assert!(cached.is_valid());
+    }
+
+    #[test]
+    fn is_valid_rejects_missing_expiry() {
+        // None must mean invalid, never "valid forever".
+        let expired_or_none = CachedToken {
+            token: "no-expiry".into(),
+            expires_at: None,
+        };
+        assert!(!expired_or_none.is_valid());
+    }
+
+    #[test]
+    fn is_valid_rejects_past_expiry() {
+        let already_expired = CachedToken {
+            token: "old".into(),
+            expires_at: Some(Instant::now() - Duration::from_secs(1)),
+        };
+        assert!(!already_expired.is_valid());
+        let still_valid = CachedToken {
+            token: "fresh".into(),
+            expires_at: Some(Instant::now() + Duration::from_secs(60)),
+        };
+        assert!(still_valid.is_valid());
+    }
+
+    #[test]
+    fn refresh_token_still_caches_and_is_readable() {
+        let cache = Mutex::new(None);
+        cache_token(&cache, &token("refresh-derived", Some(3600)));
+        let guard = cache.lock().unwrap();
+        let cached = guard.as_ref().expect("refresh token is cached");
+        assert_eq!(cached.token, "refresh-derived");
+        assert!(cached.is_valid());
+        // Provider-declared lifetime is honoured (minus the safety margin),
+        // not clamped to the short static-token TTL.
+        assert!(cached.expires_at.unwrap() > Instant::now() + STATIC_TOKEN_TTL);
+    }
+
+    #[test]
+    fn static_token_is_not_written_to_shared_cache() {
+        let cache = Mutex::new(None);
+        // Start from a legitimate cached refresh token, then feed a static
+        // token: the shared cache must end up empty, never holding the static
+        // credential that Probe could borrow across accounts.
+        cache_token(&cache, &token("refresh-derived", Some(3600)));
+        assert!(cache.lock().unwrap().is_some());
+
+        cache_token(&cache, &token("static-secret", None));
+        let guard = cache.lock().unwrap();
+        assert!(guard.is_none(), "static token leaked into shared cache");
+
+        // Simulate the Probe-side reader: no token may be returned.
+        let readable = guard
+            .as_ref()
+            .filter(|cached| cached.is_valid())
+            .map(|cached| cached.token.clone());
+        assert_eq!(readable, None);
     }
 }
 
