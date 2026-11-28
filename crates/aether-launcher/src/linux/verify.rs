@@ -92,24 +92,32 @@ pub fn open_trusted(dir: &Path, program: &str) -> Result<Payload, String> {
     Ok(Payload { file, path, sha256 })
 }
 
-/// SHA-256 recorded for `program` in the manifest's `runtimes` map. Every
-/// platform entry is searched: a match on any signed entry is a match on the
-/// release's own bytes, and a platform mismatch cannot produce one.
-fn manifest_sha256(manifest: &serde_json::Value, program: &str) -> Option<String> {
-    let runtimes = manifest.get("runtimes")?.as_object()?;
-    for bundle in runtimes.values() {
-        let Some(files) = bundle.get("files").and_then(serde_json::Value::as_object) else {
-            continue;
-        };
-        if let Some(sha) = files
-            .get(program)
-            .and_then(|entry| entry.get("sha256"))
-            .and_then(serde_json::Value::as_str)
-        {
-            return Some(sha.to_string());
-        }
+/// Manifest key for the current platform. Mirrors the Linux branch of
+/// `aether_plugin_sdk::current_platform_key()` (the daemon uses that function
+/// when writing the manifest). Keeping the two lines here avoids pulling the
+/// SDK's hmac/msgpack/serde stack into the small, security-critical launcher.
+/// The launcher is Linux-only, so anything else is simply "unknown".
+fn platform_key() -> &'static str {
+    match (std::env::consts::OS, std::env::consts::ARCH) {
+        ("linux", "x86_64") => "linux-x86_64",
+        ("linux", "aarch64") => "linux-aarch64",
+        _ => "unknown",
     }
-    None
+}
+
+/// SHA-256 recorded for `program` in the *current platform's* runtime bundle.
+/// Bundles for other architectures carry different bytes; taking their hash
+/// would reject the correct copy (and, with a matching payload, could accept
+/// the wrong architecture).
+fn manifest_sha256(manifest: &serde_json::Value, program: &str) -> Option<String> {
+    let sha = manifest
+        .get("runtimes")?
+        .get(platform_key())?
+        .get("files")?
+        .get(program)?
+        .get("sha256")?
+        .as_str()?;
+    Some(sha.to_string())
 }
 
 fn verify_signature(
@@ -189,8 +197,51 @@ mod tests {
             .collect()
     }
 
-    /// Writes a signed manifest describing `files` (program → payload bytes).
+    /// Writes a signed manifest with a bundle for each supported platform.
+    /// `files` describes the payload bytes for the current platform (as in the
+    /// original helper); the other platform gets deliberately different bytes,
+    /// so picking the wrong bundle can never pass the hash check. The map is
+    /// a `BTreeMap` (no `preserve_order` feature), so `linux-aarch64` sorts
+    /// before `linux-x86_64` — exactly the ordering that caused the bug.
     fn signed_manifest(dir: &Path, version: &str, files: &[(&str, &[u8])]) {
+        let mut x86_files = serde_json::Map::new();
+        let mut arm_files = serde_json::Map::new();
+        for (name, contents) in files {
+            let own_hash = hex_sha256(contents);
+            let other_hash = hex_sha256(format!("{name}-other-platform").as_bytes());
+            let (x86_hash, arm_hash) = if platform_key() == "linux-aarch64" {
+                (other_hash, own_hash)
+            } else {
+                (own_hash, other_hash)
+            };
+            let entry = |sha: String| {
+                serde_json::json!({
+                    "url": format!("https://example.test/{name}"),
+                    "sha256": sha,
+                })
+            };
+            x86_files.insert((*name).to_string(), entry(x86_hash));
+            arm_files.insert((*name).to_string(), entry(arm_hash));
+        }
+        let manifest = serde_json::json!({
+            "version": version,
+            "runtimes": {
+                "linux-aarch64": { "files": arm_files },
+                "linux-x86_64": { "files": x86_files },
+            },
+        });
+        write_signed(dir, &manifest);
+    }
+
+    /// Writes a signed manifest with only the *other* platform's bundle, for
+    /// the "current platform missing" case. On an x86_64 runner that is an
+    /// aarch64-only manifest, the shape of the real bug report.
+    fn other_platform_only_manifest(dir: &Path, version: &str, files: &[(&str, &[u8])]) {
+        let platform = if platform_key() == "linux-aarch64" {
+            "linux-x86_64"
+        } else {
+            "linux-aarch64"
+        };
         let mut entries = serde_json::Map::new();
         for (name, contents) in files {
             entries.insert(
@@ -203,11 +254,13 @@ mod tests {
         }
         let manifest = serde_json::json!({
             "version": version,
-            "runtimes": {
-                "linux-x86_64": { "files": entries },
-            },
+            "runtimes": { platform: { "files": entries } },
         });
-        let bytes = serde_json::to_vec_pretty(&manifest).expect("manifest encodes");
+        write_signed(dir, &manifest);
+    }
+
+    fn write_signed(dir: &Path, manifest: &serde_json::Value) {
+        let bytes = serde_json::to_vec_pretty(manifest).expect("manifest encodes");
         let signature = signing_key().sign(&bytes);
         use base64::Engine as _;
         let signature = base64::engine::general_purpose::STANDARD.encode(signature.to_bytes());
@@ -231,6 +284,63 @@ mod tests {
         let opened = open_verified(&dir, "aether", &signing_key().verifying_key())
             .expect("signed copy verifies");
         assert_eq!(opened.sha256, hash);
+    }
+
+    #[test]
+    fn verifies_x86_64_copy_against_its_own_platform_hash() {
+        // Real manifests carry all four programs for every platform; the
+        // aarch64 bundle sorts first in the BTreeMap. Only the current
+        // platform's hash may be used.
+        let root = tempfile::tempdir().expect("temp dir");
+        let dir = version_dir(root.path(), "0.7.0");
+        let bytes = b"x86-64-runtime-bytes";
+        let own_hash = payload(&dir, "aether", bytes);
+        signed_manifest(
+            &dir,
+            "0.7.0",
+            &[
+                ("aether", bytes),
+                ("aether-daemon", b"x86-64-daemon"),
+                ("aether-cli", b"x86-64-cli"),
+                ("aether-native-host", b"x86-64-host"),
+            ],
+        );
+
+        let manifest: serde_json::Value =
+            serde_json::from_slice(&fs::read(dir.join(MANIFEST_FILE)).expect("manifest"))
+                .expect("json");
+        let arm_hash = manifest["runtimes"]["linux-aarch64"]["files"]["aether"]["sha256"]
+            .as_str()
+            .expect("aarch64 hash")
+            .to_string();
+        let x86_hash = manifest["runtimes"]["linux-x86_64"]["files"]["aether"]["sha256"]
+            .as_str()
+            .expect("x86_64 hash")
+            .to_string();
+        assert_ne!(arm_hash, x86_hash, "platform hashes must differ");
+
+        let opened = open_verified(&dir, "aether", &signing_key().verifying_key())
+            .expect("x86_64 copy verifies against its own platform hash");
+        assert_eq!(opened.sha256, x86_hash);
+        assert_eq!(opened.sha256, own_hash);
+        assert_ne!(opened.sha256, arm_hash);
+    }
+
+    #[test]
+    fn rejects_copy_when_current_platform_missing() {
+        // An aarch64-only manifest on an x86_64 host has the right bytes but
+        // no entry for the running platform: no cross-platform fallback.
+        let root = tempfile::tempdir().expect("temp dir");
+        let dir = version_dir(root.path(), "0.7.0");
+        payload(&dir, "aether", b"runtime-bytes");
+        other_platform_only_manifest(&dir, "0.7.0", &[("aether", b"runtime-bytes")]);
+
+        let error = open_verified(&dir, "aether", &signing_key().verifying_key())
+            .expect_err("missing current platform bundle refused");
+        assert!(
+            error.contains("没有") || error.contains("sha256"),
+            "unexpected error: {error}"
+        );
     }
 
     #[test]
