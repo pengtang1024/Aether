@@ -257,21 +257,15 @@ impl Plugin for CloudPlugin {
                 input,
                 proxy,
             } => {
-                let (supported, url, filename, reason) = self.probe(ctx, &input, &proxy)?;
+                let outcome = self.probe(ctx, &input, &proxy)?;
                 ctx.send(&PluginEvent::ProbeResult {
                     request_id,
-                    supported,
-                    protocol: supported.then(|| self.provider.id().to_string()),
+                    supported: outcome.supported,
+                    protocol: outcome.supported.then(|| self.provider.id().to_string()),
                     priority: 45,
-                    metadata: supported.then(|| Metadata {
-                        final_url: url.clone().unwrap_or(input),
-                        size: None,
-                        etag: None,
-                        content_type: None,
-                        files: vec![],
-                    }),
-                    suggested_filename: filename,
-                    reason,
+                    metadata: outcome.metadata(),
+                    suggested_filename: outcome.filename,
+                    reason: outcome.reason,
                 })?;
             }
             HostCommand::Start {
@@ -408,8 +402,81 @@ impl Plugin for CloudPlugin {
     }
 }
 
-/// `(supported, final_url, filename, reason)`.
-type ProbeOutcome = (bool, Option<String>, Option<String>, Option<String>);
+/// Everything the `Probe` command learns about a candidate URL.
+///
+/// The old representation was a 4-tuple that silently threw away the size,
+/// ETag and content type returned by `probe_with`, so the daemon's disk-space
+/// pre-check never fired for cloud tasks. Keeping the fields together here
+/// makes that loss impossible by construction.
+#[derive(Debug, Clone)]
+struct ProbeOutcome {
+    supported: bool,
+    filename: Option<String>,
+    reason: Option<String>,
+    size: Option<u64>,
+    etag: Option<String>,
+    content_type: Option<String>,
+    final_url: String,
+}
+
+impl ProbeOutcome {
+    /// An unsupported URL carries no metadata (the SDK/Host convention).
+    fn unsupported(reason: impl Into<String>) -> Self {
+        Self {
+            supported: false,
+            filename: None,
+            reason: Some(reason.into()),
+            size: None,
+            etag: None,
+            content_type: None,
+            final_url: String::new(),
+        }
+    }
+
+    /// A URL we still consider addable, but for which no network probe ran
+    /// (private file without token, bearer-header or resolve error).
+    /// `final_url` is the URL we already have, not a redirection result.
+    fn without_probe(final_url: impl Into<String>, reason: Option<String>) -> Self {
+        Self {
+            supported: true,
+            filename: None,
+            reason,
+            size: None,
+            etag: None,
+            content_type: None,
+            final_url: final_url.into(),
+        }
+    }
+
+    /// Build the SDK `Metadata` only for supported URLs; preserve the
+    /// `supported == false => metadata == None` contract expected by the Host.
+    fn metadata(&self) -> Option<Metadata> {
+        self.supported.then(|| Metadata {
+            final_url: self.final_url.clone(),
+            size: self.size,
+            etag: self.etag.clone(),
+            content_type: self.content_type.clone(),
+            files: vec![],
+        })
+    }
+}
+
+/// Copy the fields of an HTTP probe result that interest the daemon/UI.
+///
+/// Kept as a small pure helper so the network-free mapping is directly
+/// testable, and wired into [`direct_probe`] below.
+fn metadata_from_probe(probe: &aether_plugin_http::client::ProbeInfo) -> ProbeOutcome {
+    ProbeOutcome {
+        supported: probe.supported,
+        filename: probe.filename.clone(),
+        reason: probe.reason.clone(),
+        size: probe.size,
+        etag: probe.etag.clone(),
+        content_type: probe.content_type.clone(),
+        // The redirect-resolved address, never the URL we requested.
+        final_url: probe.final_url.clone(),
+    }
+}
 
 impl CloudPlugin {
     fn probe(
@@ -420,7 +487,7 @@ impl CloudPlugin {
     ) -> Result<ProbeOutcome, SdkError> {
         let target = match classify(self.provider, input) {
             Ok(target) => target,
-            Err(error) => return Ok((false, None, None, Some(error))),
+            Err(error) => return Ok(ProbeOutcome::unsupported(error)),
         };
 
         if let Target::Public(url) = target {
@@ -433,10 +500,8 @@ impl CloudPlugin {
                 let client = self.client_for(ctx, proxy)?;
                 return Ok(direct_probe(&client, &gdrive_uc_url(id), &HeaderMap::new()));
             }
-            return Ok((
-                true,
-                Some(input.to_string()),
-                None,
+            return Ok(ProbeOutcome::without_probe(
+                input,
                 Some(PRIVATE_NEEDS_TOKEN.to_string()),
             ));
         };
@@ -447,9 +512,7 @@ impl CloudPlugin {
                 let headers = if resolved.bearer {
                     match bearer_headers(&token) {
                         Ok(headers) => headers,
-                        Err(error) => {
-                            return Ok((true, Some(input.to_string()), None, Some(error)))
-                        }
+                        Err(error) => return Ok(ProbeOutcome::without_probe(input, Some(error))),
                     }
                 } else {
                     HeaderMap::new()
@@ -457,7 +520,7 @@ impl CloudPlugin {
                 Ok(direct_probe(&client, &resolved.url, &headers))
             }
             // A stale or revoked token must not make the URL look unsupported.
-            Err(error) => Ok((true, Some(input.to_string()), None, Some(error))),
+            Err(error) => Ok(ProbeOutcome::without_probe(input, Some(error))),
         }
     }
 }
@@ -469,12 +532,7 @@ fn init(ctx: &PluginContext) -> Result<&aether_plugin_sdk::Init, SdkError> {
 
 fn direct_probe(client: &Client, url: &str, headers: &HeaderMap) -> ProbeOutcome {
     let probe = aether_plugin_http::client::probe_with(client, url, headers);
-    (
-        probe.supported,
-        Some(url.to_string()),
-        probe.filename,
-        probe.reason,
-    )
+    metadata_from_probe(&probe)
 }
 
 /// What the user gave us before any network access.
@@ -1456,6 +1514,111 @@ mod tests {
         // Unknown task IDs are a no-op and must not panic or alter others.
         update_task_budget(&tasks, "missing", budget(9, 999_999));
         assert_eq!(*worker_budget.lock().unwrap(), updated);
+    }
+
+    // --- P2 probe-metadata regression tests (缺陷 7) --------------------------
+
+    /// Minimal inline HEAD server: `/start` redirects to `/final`, which
+    /// answers with `Content-Length`, `ETag` and `Content-Type`. Reqwest
+    /// follows the redirect, so `probe_with` reports `/final` as final URL.
+    fn probe_server_with_metadata() -> (String, std::thread::JoinHandle<()>) {
+        use std::io::{BufRead, BufReader, Write as _};
+        use std::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind probe server");
+        let addr = listener.local_addr().expect("probe server address");
+        let handle = std::thread::spawn(move || {
+            for _ in 0..2 {
+                let (mut stream, _) = listener.accept().expect("probe request");
+                let mut reader = BufReader::new(stream.try_clone().expect("clone stream"));
+                let mut request_line = String::new();
+                reader.read_line(&mut request_line).expect("request line");
+                loop {
+                    let mut line = String::new();
+                    if reader.read_line(&mut line).expect("request header") == 0
+                        || line == "\r\n"
+                        || line == "\n"
+                    {
+                        break;
+                    }
+                }
+                let response = if request_line.contains("/start") {
+                    "HTTP/1.1 302 Found\r\nLocation: /final\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                } else {
+                    "HTTP/1.1 200 OK\r\nContent-Type: application/pdf\r\nContent-Length: 4096\r\nETag: \"etag-pdf\"\r\nConnection: close\r\n\r\n"
+                };
+                stream
+                    .write_all(response.as_bytes())
+                    .expect("write response");
+                stream.flush().expect("flush response");
+            }
+        });
+        (format!("http://{addr}"), handle)
+    }
+
+    #[test]
+    fn direct_probe_carries_full_probe_metadata() {
+        // The old 4-tuple dropped size/etag/content_type and used the request
+        // URL as final_url. Assert every field survives into `Metadata`.
+        let (base, handle) = probe_server_with_metadata();
+        let outcome = direct_probe(&client(), &format!("{base}/start"), &HeaderMap::new());
+
+        assert!(outcome.supported, "{outcome:?}");
+        let metadata = outcome.metadata().expect("supported probe has metadata");
+        assert_eq!(metadata.size, Some(4096));
+        assert_eq!(metadata.etag.as_deref(), Some("\"etag-pdf\""));
+        assert_eq!(metadata.content_type.as_deref(), Some("application/pdf"));
+        assert_eq!(metadata.final_url, format!("{base}/final"));
+        assert_ne!(metadata.final_url, format!("{base}/start"));
+        handle.join().expect("probe server thread");
+    }
+
+    #[test]
+    fn metadata_from_probe_maps_all_fields_including_final_url() {
+        // Pure mapping test: no server needed. Covers the exact helper that
+        // `direct_probe` calls, so the redirect URL comes from `ProbeInfo`.
+        let probe = aether_plugin_http::client::ProbeInfo {
+            supported: true,
+            protocol: Some("http".into()),
+            http_version: Some("http/1.1".into()),
+            final_url: "https://cdn.example/resolved.bin".into(),
+            size: Some(12_345),
+            etag: Some("W/\"v2\"".into()),
+            content_type: Some("video/mp4".into()),
+            filename: Some("resolved.bin".into()),
+            accept_ranges: true,
+            reason: None,
+        };
+        let outcome = metadata_from_probe(&probe);
+        assert_eq!(outcome.filename.as_deref(), Some("resolved.bin"));
+        assert_eq!(outcome.reason, None);
+        assert_eq!(outcome.size, Some(12_345));
+        assert_eq!(outcome.etag.as_deref(), Some("W/\"v2\""));
+        assert_eq!(outcome.content_type.as_deref(), Some("video/mp4"));
+        let metadata = outcome.metadata().expect("supported probe has metadata");
+        assert_eq!(metadata.final_url, "https://cdn.example/resolved.bin");
+        assert_eq!(metadata.size, Some(12_345));
+        assert_eq!(metadata.etag.as_deref(), Some("W/\"v2\""));
+        assert_eq!(metadata.content_type.as_deref(), Some("video/mp4"));
+    }
+
+    #[test]
+    fn probe_paths_without_network_probe_have_no_metadata_fields() {
+        // classify failure keeps the SDK's supported=false => metadata=None
+        // contract; private-file fallback stays supported with empty fields.
+        let unsupported = ProbeOutcome::unsupported("not a Google Drive link");
+        assert!(!unsupported.supported);
+        assert!(unsupported.metadata().is_none());
+
+        let private =
+            ProbeOutcome::without_probe("onedrive://ITEM", Some(PRIVATE_NEEDS_TOKEN.to_string()));
+        assert!(private.supported);
+        let metadata = private.metadata().expect("private URL stays supported");
+        assert_eq!(metadata.final_url, "onedrive://ITEM");
+        assert_eq!(metadata.size, None);
+        assert_eq!(metadata.etag, None);
+        assert_eq!(metadata.content_type, None);
+        assert!(metadata.files.is_empty());
     }
 }
 
