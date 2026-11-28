@@ -466,24 +466,91 @@ pub fn filename_from_url(url: &reqwest::Url) -> Option<String> {
     sanitize_filename(&decoded)
 }
 
-pub fn filename_from_disposition(value: &str) -> Option<String> {
-    for part in value.split(';') {
-        let part = part.trim();
-        let raw = if let Some(rest) = part.strip_prefix("filename*=") {
-            // RFC 5987: UTF-8''name
-            rest.rsplit("''").next().unwrap_or(rest)
-        } else if let Some(rest) = part.strip_prefix("filename=") {
-            rest
-        } else {
+/// Split a `Content-Disposition` value on `;` while honoring quoted strings.
+///
+/// RFC 6266 quoted-string values may themselves contain `;` (for example
+/// `filename="report;final.zip"`), so a bare `str::split(';')` truncates them.
+/// Backslash escapes inside quotes are tracked as well so an escaped quote
+/// cannot accidentally end the quoted region.
+fn split_disposition_params(value: &str) -> Vec<&str> {
+    let mut parts = Vec::new();
+    let mut start = 0;
+    let mut in_quotes = false;
+    let mut escaped = false;
+
+    for (index, ch) in value.char_indices() {
+        if escaped {
+            escaped = false;
             continue;
-        };
-        let raw = raw.trim().trim_matches('"').trim_matches('\'');
-        let decoded = percent_decode_str(raw).decode_utf8_lossy();
-        if let Some(name) = sanitize_filename(&decoded) {
-            return Some(name);
+        }
+        match ch {
+            '\\' if in_quotes => escaped = true,
+            '"' => in_quotes = !in_quotes,
+            ';' if !in_quotes => {
+                parts.push(&value[start..index]);
+                // `;` is a single ASCII byte, so this is a char boundary.
+                start = index + 1;
+            }
+            _ => {}
         }
     }
-    None
+    parts.push(&value[start..]);
+    parts
+}
+
+/// Strip the optional surrounding quotes from a parameter value.
+fn unquote_param_value(raw: &str) -> &str {
+    let raw = raw.trim();
+    if raw.len() >= 2 && raw.starts_with('"') && raw.ends_with('"') {
+        &raw[1..raw.len() - 1]
+    } else {
+        raw
+    }
+}
+
+/// Decode an RFC 5987 extended value: `charset'language'percent-encoded-value`.
+///
+/// `language` may be empty (`UTF-8''name`) or present (`UTF-8'en'name`); the
+/// filename is always the third field. Malformed values fall back to decoding
+/// the whole string, preserving the previous best-effort behavior.
+fn decode_rfc5987(raw: &str) -> String {
+    let encoded = raw.splitn(3, '\'').nth(2).unwrap_or(raw);
+    percent_decode_str(encoded).decode_utf8_lossy().into_owned()
+}
+
+pub fn filename_from_disposition(value: &str) -> Option<String> {
+    let mut extended = None;
+    let mut plain = None;
+
+    for part in split_disposition_params(value) {
+        let Some((name, raw_value)) = part.trim().split_once('=') else {
+            continue;
+        };
+        let raw_value = unquote_param_value(raw_value);
+        let name = name.trim();
+
+        // Parameter names are case-insensitive per RFC 2045/6266.
+        if name.eq_ignore_ascii_case("filename*") {
+            if extended.is_none() {
+                extended = Some(raw_value);
+            }
+        } else if name.eq_ignore_ascii_case("filename") {
+            if plain.is_none() {
+                plain = Some(raw_value);
+            }
+        }
+    }
+
+    // RFC 6266: filename* (RFC 5987) takes precedence over filename, no
+    // matter which order the two parameters appear in the header.
+    extended
+        .map(decode_rfc5987)
+        .and_then(|name| sanitize_filename(&name))
+        .or_else(|| {
+            plain
+                .map(|raw| percent_decode_str(raw).decode_utf8_lossy())
+                .and_then(|name| sanitize_filename(&name))
+        })
 }
 
 #[cfg(test)]
@@ -500,6 +567,67 @@ mod tests {
             filename_from_disposition("attachment; filename*=UTF-8''na%C3%AFve.txt").as_deref(),
             Some("naïve.txt")
         );
+    }
+
+    #[test]
+    fn disposition_keeps_semicolon_inside_quotes() {
+        // sanitize_filename only replaces < > : " | ? * and control chars;
+        // ';' is left untouched, so the full quoted name survives.
+        assert_eq!(
+            filename_from_disposition("attachment; filename=\"report;final.zip\"").as_deref(),
+            Some("report;final.zip")
+        );
+    }
+
+    #[test]
+    fn disposition_parameter_names_are_case_insensitive() {
+        assert_eq!(
+            filename_from_disposition("attachment; Filename=\"a.txt\"").as_deref(),
+            Some("a.txt")
+        );
+        assert_eq!(
+            filename_from_disposition("attachment; FILENAME=\"b.txt\"").as_deref(),
+            Some("b.txt")
+        );
+        assert_eq!(
+            filename_from_disposition("attachment; FILENAME*=UTF-8''c.txt").as_deref(),
+            Some("c.txt")
+        );
+    }
+
+    #[test]
+    fn disposition_prefers_extended_filename_in_either_order() {
+        let plain_first = "attachment; filename=old.txt; filename*=UTF-8''new%20name.txt";
+        let extended_first = "attachment; filename*=UTF-8''new%20name.txt; filename=old.txt";
+        assert_eq!(
+            filename_from_disposition(plain_first).as_deref(),
+            Some("new name.txt")
+        );
+        assert_eq!(
+            filename_from_disposition(extended_first).as_deref(),
+            Some("new name.txt")
+        );
+        // Mixed case on the extended parameter name as well.
+        assert_eq!(
+            filename_from_disposition("attachment; FileName*=UTF-8''new%20name.txt; filename=old.txt")
+                .as_deref(),
+            Some("new name.txt")
+        );
+    }
+
+    #[test]
+    fn disposition_decodes_rfc5987_utf8() {
+        // sanitize_filename keeps non-ASCII characters as-is.
+        assert_eq!(
+            filename_from_disposition("attachment; filename*=UTF-8''%E4%B8%AD%E6%96%87.txt").as_deref(),
+            Some("中文.txt")
+        );
+    }
+
+    #[test]
+    fn disposition_without_filename_returns_none() {
+        assert_eq!(filename_from_disposition("attachment"), None);
+        assert_eq!(filename_from_disposition("attachment; size=42"), None);
     }
 
     #[test]
