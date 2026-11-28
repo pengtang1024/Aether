@@ -59,10 +59,7 @@ fn identical_proxies_are_stable() {
     );
     // Direct-vs-Direct must not accidentally turn into "no proxy".
     let direct = ProxyConfig::direct();
-    assert_eq!(
-        effective_proxy(Some(&direct), Some(&direct)),
-        Some(direct)
-    );
+    assert_eq!(effective_proxy(Some(&direct), Some(&direct)), Some(direct));
 }
 
 #[test]

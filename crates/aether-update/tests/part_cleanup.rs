@@ -82,8 +82,8 @@ fn temp_dir(label: &str) -> PathBuf {
 
 fn client(addr: SocketAddr, root: &Path) -> UpdateClient {
     let signing = SigningKey::from_bytes(&[7_u8; 32]);
-    let public_key = base64::engine::general_purpose::STANDARD
-        .encode(signing.verifying_key().as_bytes());
+    let public_key =
+        base64::engine::general_purpose::STANDARD.encode(signing.verifying_key().as_bytes());
     UpdateClient::new(
         &format!("http://{addr}/update.json"),
         &public_key,
@@ -137,8 +137,15 @@ fn interrupted_download_leaves_no_part_file() {
 
     assert!(result.is_err(), "a truncated response must be an error");
     let part = root.join("interrupted.bin.part");
-    assert!(!part.exists(), "stale temp file remains: {}", part.display());
-    assert!(!root.join("interrupted.bin").exists(), "target must not exist");
+    assert!(
+        !part.exists(),
+        "stale temp file remains: {}",
+        part.display()
+    );
+    assert!(
+        !root.join("interrupted.bin").exists(),
+        "target must not exist"
+    );
     fs::remove_dir_all(root).ok();
 }
 
@@ -159,6 +166,9 @@ fn successful_download_renames_and_leaves_no_part_file() {
 
     assert_eq!(target, root.join("asset.bin"));
     assert_eq!(fs::read(&target).unwrap(), body);
-    assert!(!root.join("asset.bin.part").exists(), "temp file was not renamed away");
+    assert!(
+        !root.join("asset.bin.part").exists(),
+        "temp file was not renamed away"
+    );
     fs::remove_dir_all(root).ok();
 }

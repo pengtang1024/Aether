@@ -14,9 +14,7 @@ use std::sync::{Arc, Mutex};
 
 use aether_plugin_cloud::{CloudPlugin, Provider};
 use aether_plugin_sdk::plugin::run;
-use aether_plugin_sdk::{
-    Budget, HostCommand, Limits, LogLevel, PluginEvent, TaskPaths, TaskSpec,
-};
+use aether_plugin_sdk::{Budget, HostCommand, Limits, LogLevel, PluginEvent, TaskPaths, TaskSpec};
 
 /// Shared writer so emitted frames can be decoded after `run` returns.
 #[derive(Clone, Default)]
@@ -89,7 +87,9 @@ fn drive(commands: &[HostCommand]) -> Vec<PluginEvent> {
     while !rest.is_empty() {
         let len = u32::from_be_bytes([rest[0], rest[1], rest[2], rest[3]]) as usize;
         let frame = &rest[..4 + len];
-        events.push(aether_plugin_sdk::ipc::decode_frame::<PluginEvent>(frame).expect("decode event"));
+        events.push(
+            aether_plugin_sdk::ipc::decode_frame::<PluginEvent>(frame).expect("decode event"),
+        );
         rest = &rest[4 + len..];
     }
     events
@@ -109,7 +109,9 @@ fn start_with_non_default_budget_is_accepted_over_protocol() {
     // field was accepted rather than rejected as a protocol error.
     assert!(matches!(events.first(), Some(PluginEvent::Hello { .. })));
     assert!(
-        events.iter().any(|e| matches!(e, PluginEvent::Ready { .. })),
+        events
+            .iter()
+            .any(|e| matches!(e, PluginEvent::Ready { .. })),
         "Start with a daemon budget must be accepted, not error"
     );
     // The worker runs on a background thread and may emit its Failed event
@@ -121,12 +123,15 @@ fn start_with_non_default_budget_is_accepted_over_protocol() {
 fn set_budget_after_start_is_accepted_over_protocol() {
     let events = drive(&[
         init_command(),
-        start_command("budget-task", Budget {
-            connections: 2,
-            per_host_connections: 3,
-            download_bps: 50_000,
-            upload_bps: 1_000,
-        }),
+        start_command(
+            "budget-task",
+            Budget {
+                connections: 2,
+                per_host_connections: 3,
+                download_bps: 50_000,
+                upload_bps: 1_000,
+            },
+        ),
         HostCommand::SetBudget {
             task_id: "budget-task".into(),
             budget: Budget {
@@ -139,7 +144,9 @@ fn set_budget_after_start_is_accepted_over_protocol() {
     ]);
 
     assert!(
-        events.iter().any(|e| matches!(e, PluginEvent::Ready { .. })),
+        events
+            .iter()
+            .any(|e| matches!(e, PluginEvent::Ready { .. })),
         "SetBudget on a started task must be accepted, not error"
     );
 }
@@ -154,5 +161,7 @@ fn set_budget_for_unknown_task_is_a_no_op() {
             budget: Budget::default(),
         },
     ]);
-    assert!(events.iter().any(|e| matches!(e, PluginEvent::Ready { .. })));
+    assert!(events
+        .iter()
+        .any(|e| matches!(e, PluginEvent::Ready { .. })));
 }

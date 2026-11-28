@@ -34,8 +34,14 @@ fn rejects_invalid_speed_limit_values() {
     for settings in invalid {
         let error = parse_speed_limit(&settings).expect_err("invalid limit must be rejected");
         let message = error.to_string();
-        assert!(message.contains("max_speed_bps"), "unexpected error: {message}");
-        assert!(message.contains("non-negative integer"), "unexpected error: {message}");
+        assert!(
+            message.contains("max_speed_bps"),
+            "unexpected error: {message}"
+        );
+        assert!(
+            message.contains("non-negative integer"),
+            "unexpected error: {message}"
+        );
     }
 }
 
@@ -50,7 +56,10 @@ fn rejects_numbers_outside_u64_range() {
 
 #[test]
 fn accepts_zero_and_positive_integers() {
-    assert_eq!(parse_speed_limit(&json!({ "max_speed_bps": 0 })).unwrap(), 0);
+    assert_eq!(
+        parse_speed_limit(&json!({ "max_speed_bps": 0 })).unwrap(),
+        0
+    );
     assert_eq!(
         parse_speed_limit(&json!({ "max_speed_bps": 1024 })).unwrap(),
         1024

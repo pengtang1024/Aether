@@ -609,8 +609,10 @@ mod tests {
         );
         // Mixed case on the extended parameter name as well.
         assert_eq!(
-            filename_from_disposition("attachment; FileName*=UTF-8''new%20name.txt; filename=old.txt")
-                .as_deref(),
+            filename_from_disposition(
+                "attachment; FileName*=UTF-8''new%20name.txt; filename=old.txt"
+            )
+            .as_deref(),
             Some("new name.txt")
         );
     }
@@ -619,7 +621,8 @@ mod tests {
     fn disposition_decodes_rfc5987_utf8() {
         // sanitize_filename keeps non-ASCII characters as-is.
         assert_eq!(
-            filename_from_disposition("attachment; filename*=UTF-8''%E4%B8%AD%E6%96%87.txt").as_deref(),
+            filename_from_disposition("attachment; filename*=UTF-8''%E4%B8%AD%E6%96%87.txt")
+                .as_deref(),
             Some("中文.txt")
         );
     }

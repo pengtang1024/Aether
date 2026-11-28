@@ -471,10 +471,9 @@ mod imp {
     fn reveal_notice(outcome: crate::platform::RevealOutcome) -> String {
         use crate::platform::RevealOutcome;
         match outcome {
-            RevealOutcome::Opened(_) => crate::i18n::tr(
-                "已在文件管理器中定位到文件",
-                "Revealed in the file manager",
-            ),
+            RevealOutcome::Opened(_) => {
+                crate::i18n::tr("已在文件管理器中定位到文件", "Revealed in the file manager")
+            }
             RevealOutcome::Failed(path) => crate::i18n::tr(
                 format!("无法打开：{}", path.display()),
                 format!("Could not open: {}", path.display()),
@@ -506,9 +505,8 @@ mod imp {
                 .and_then(|record| record.filename.clone())
                 .filter(|name| !name.is_empty());
             let path = crate::platform::reveal_task_path(&dir, file.as_deref());
-            let outcome = crate::platform::reveal_task(path, |path| {
-                crate::platform::open_path(path)
-            });
+            let outcome =
+                crate::platform::reveal_task(path, |path| crate::platform::open_path(path));
             self.notice = Some(reveal_notice(outcome));
         }
 
@@ -1312,9 +1310,15 @@ mod imp {
                 "/downloads/movie.mp4",
             )));
             assert!(failed.contains("无法打开"), "unexpected notice: {failed}");
-            assert!(!failed.contains("已在文件管理器"), "false success: {failed}");
+            assert!(
+                !failed.contains("已在文件管理器"),
+                "false success: {failed}"
+            );
             let missing = reveal_notice(crate::platform::RevealOutcome::NoPath);
-            assert!(!missing.contains("已在文件管理器"), "false success: {missing}");
+            assert!(
+                !missing.contains("已在文件管理器"),
+                "false success: {missing}"
+            );
             let ok = reveal_notice(crate::platform::RevealOutcome::Opened(PathBuf::from(
                 "/downloads",
             )));
