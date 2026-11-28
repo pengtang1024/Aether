@@ -61,9 +61,10 @@ impl Aria2Plugin {
             Some(client) => bridge::handle(client, self.blobs.as_ref(), &session, request),
             None => bridge_error("daemon client unavailable"),
         };
-        // A transport failure should not poison the next request: drop the
-        // connection so the following call reconnects.
-        if reply.get("error").is_some() {
+        // Only a transport failure should poison the connection: drop it so
+        // the next call reconnects. A JSON-RPC business error (bad GID, bad
+        // parameters, unsupported method, ...) leaves a healthy client intact.
+        if mapping::is_transport_error(&reply) {
             self.client = None;
         }
         reply

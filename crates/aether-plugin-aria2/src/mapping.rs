@@ -60,6 +60,54 @@ pub fn status(state: &str) -> &'static str {
     }
 }
 
+/// Spread a task-level downloaded byte count over its files by size weight.
+///
+/// Each file gets `floor(downloaded * size / total)`, computed in `u128` so a
+/// large torrent cannot overflow. A file never reports more than its own
+/// length, and an unknown/zero total yields all zeros.
+pub fn apportion_completed(downloaded: u64, total: u64, sizes: &[u64]) -> Vec<u64> {
+    if total == 0 {
+        return vec![0; sizes.len()];
+    }
+    let downloaded = downloaded.min(total);
+    let total = u128::from(total);
+    sizes
+        .iter()
+        .map(|&size| {
+            let share = u128::from(size) * u128::from(downloaded) / total;
+            share.min(u128::from(size)) as u64
+        })
+        .collect()
+}
+
+/// Classify a bridge reply as a transport failure worth dropping the cached
+/// daemon connection for.
+///
+/// `bridge::handle` flattens both JSON-RPC business errors and
+/// `DaemonClient::call` transport failures into the same `error` object. The
+/// transport strings are the only distinguishing signal available here;
+/// daemon business errors carry their own message and must keep the client.
+pub fn is_transport_error(reply: &Value) -> bool {
+    let Some(message) = reply
+        .get("error")
+        .and_then(Value::as_object)
+        .and_then(|error| error.get("message"))
+        .and_then(Value::as_str)
+    else {
+        return false;
+    };
+    const TRANSPORT_PREFIXES: &[&str] = &[
+        "cannot reach the daemon at",
+        "daemon write failed:",
+        "daemon read failed:",
+        "daemon closed the connection",
+        "daemon reply:",
+    ];
+    TRANSPORT_PREFIXES
+        .iter()
+        .any(|prefix| message.starts_with(prefix))
+}
+
 /// Build the aria2 `tellStatus`-shaped object. `keys` matches aria2's
 /// projection parameter: absent means the full object.
 pub fn task_object(task: &Value, keys: Option<&[String]>, download_dir: &str) -> Value {
@@ -96,25 +144,36 @@ pub fn task_object(task: &Value, keys: Option<&[String]>, download_dir: &str) ->
     let completed_state = state == "completed";
 
     let file_objects = match files {
-        Some(files) if !files.is_empty() => files
-            .iter()
-            .enumerate()
-            .map(|(index, file)| {
-                let relative = file
-                    .get("relative_path")
-                    .and_then(Value::as_str)
-                    .unwrap_or(filename);
-                let size = file.get("size").and_then(Value::as_u64).unwrap_or(0);
-                json!({
-                    "index": (index + 1).to_string(),
-                    "path": Path::new(dir).join(relative).to_string_lossy(),
-                    "length": size.to_string(),
-                    "completedLength": if completed_state { size.to_string() } else { "0".into() },
-                    "selected": "true",
-                    "uris": [{ "uri": url, "status": "used" }],
+        Some(files) if !files.is_empty() => {
+            let sizes = files
+                .iter()
+                .map(|file| file.get("size").and_then(Value::as_u64).unwrap_or(0))
+                .collect::<Vec<_>>();
+            let shares = if completed_state {
+                sizes.clone()
+            } else {
+                apportion_completed(completed, total, &sizes)
+            };
+            files
+                .iter()
+                .enumerate()
+                .map(|(index, file)| {
+                    let relative = file
+                        .get("relative_path")
+                        .and_then(Value::as_str)
+                        .unwrap_or(filename);
+                    let size = sizes[index];
+                    json!({
+                        "index": (index + 1).to_string(),
+                        "path": Path::new(dir).join(relative).to_string_lossy(),
+                        "length": size.to_string(),
+                        "completedLength": shares[index].min(size).to_string(),
+                        "selected": "true",
+                        "uris": [{ "uri": url, "status": "used" }],
+                    })
                 })
-            })
-            .collect::<Vec<_>>(),
+                .collect::<Vec<_>>()
+        }
         _ => vec![json!({
             "index": "1",
             "path": Path::new(dir).join(filename).to_string_lossy(),
@@ -225,5 +284,98 @@ mod tests {
             "https://example.test/x.bin"
         );
         assert_eq!(redact_uri("not a uri"), "not a uri");
+    }
+
+    fn bt_task(state: &str, downloaded: u64) -> Value {
+        json!({
+            "id": "task-1",
+            "state": state,
+            "filename": "bundle",
+            "target_dir": "/tmp/dl",
+            "total": 1000,
+            "downloaded": downloaded,
+            "files": [
+                { "relative_path": "a.bin", "size": 200 },
+                { "relative_path": "b.bin", "size": 300 },
+                { "relative_path": "c.bin", "size": 500 },
+            ],
+        })
+    }
+
+    fn file_completed(object: &Value) -> Vec<u64> {
+        object["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|file| file["completedLength"].as_str().unwrap().parse().unwrap())
+            .collect()
+    }
+
+    #[test]
+    fn multi_file_progress_is_apportioned_by_size() {
+        let object = task_object(&bt_task("running", 300), None, "/fallback");
+        let completed = file_completed(&object);
+        assert_eq!(completed, vec![60, 90, 150]);
+        assert!(completed.iter().any(|&value| value > 0));
+        for (&value, length) in completed.iter().zip([200, 300, 500]) {
+            assert!(value <= length);
+        }
+    }
+
+    #[test]
+    fn multi_file_completed_state_reports_full_length() {
+        let object = task_object(&bt_task("completed", 1000), None, "/fallback");
+        assert_eq!(file_completed(&object), vec![200, 300, 500]);
+    }
+
+    #[test]
+    fn unknown_or_zero_total_yields_zero_progress() {
+        let mut task = bt_task("running", 500);
+        task["total"] = json!(0);
+        assert_eq!(
+            file_completed(&task_object(&task, None, "/fallback")),
+            vec![0, 0, 0]
+        );
+    }
+
+    #[test]
+    fn apportion_never_exceeds_length_after_rounding() {
+        let shares = apportion_completed(999, 1000, &[1, 1, 998]);
+        assert!(shares.iter().zip([1, 1, 998]).all(|(&c, len)| c <= len));
+        assert_eq!(
+            apportion_completed(1000, 1000, &[1, 1, 998]),
+            vec![1, 1, 998]
+        );
+    }
+
+    #[test]
+    fn single_file_branch_keeps_raw_downloaded() {
+        let task = json!({
+            "id": "task-2", "state": "running", "filename": "one.bin",
+            "total": 100, "downloaded": 40,
+        });
+        let object = task_object(&task, None, "/fallback");
+        assert_eq!(object["files"][0]["completedLength"], json!("40"));
+    }
+
+    #[test]
+    fn transport_errors_are_distinguished_from_business_errors() {
+        let business = json!({"error": {"code": 1, "message": "GID abc not found"}});
+        assert!(!is_transport_error(&business));
+        assert!(!is_transport_error(&json!({
+            "error": {"code": -32601, "message": "method not found: nope"}
+        })));
+        assert!(!is_transport_error(&json!({"result": "OK"})));
+        for message in [
+            "cannot reach the daemon at /tmp/x.sock",
+            "daemon write failed: broken pipe",
+            "daemon read failed: connection reset",
+            "daemon closed the connection",
+            "daemon reply: expected value",
+        ] {
+            assert!(is_transport_error(
+                &json!({"error": {"code": 1, "message": message}})
+            ));
+        }
     }
 }

@@ -1,5 +1,8 @@
 //! Read-only aria2 queries over the daemon's task list.
 
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::OnceLock;
+
 use serde_json::{json, Value};
 
 use crate::bridge::{RpcError, RpcResult};
@@ -95,6 +98,11 @@ pub fn global_stat(client: &mut DaemonClient) -> RpcResult {
     };
     let waiting = count("queued") + count("paused");
     let stopped = count("completed") + count("failed") + count("canceled");
+    // The daemon's task_summary only sees rows that still exist, so purging
+    // history would otherwise make numStoppedTotal go backwards. aria2's field
+    // is a process-lifetime cumulative count; without a durable counter in the
+    // daemon, track the high-water mark observed by this plugin process.
+    let stopped_total = update_stopped_peak(stopped);
     let speed = summary
         .get("download_speed_bps")
         .and_then(Value::as_u64)
@@ -105,8 +113,25 @@ pub fn global_stat(client: &mut DaemonClient) -> RpcResult {
         "numActive": count("running").to_string(),
         "numWaiting": waiting.to_string(),
         "numStopped": stopped.to_string(),
-        "numStoppedTotal": stopped.to_string(),
+        "numStoppedTotal": stopped_total.to_string(),
     }))
+}
+
+/// Process-local high-water mark for `numStoppedTotal`.
+///
+/// This is monotonic within one plugin process. A plugin restart resets it to
+/// the current stopped-row count, so it is a "historical peak since start"
+/// rather than a strict all-time cumulative total (the daemon deletes purged
+/// rows outright and exposes no persisted counter).
+fn stopped_peak() -> &'static AtomicU64 {
+    static PEAK: OnceLock<AtomicU64> = OnceLock::new();
+    PEAK.get_or_init(|| AtomicU64::new(0))
+}
+
+pub(crate) fn update_stopped_peak(stopped: u64) -> u64 {
+    let peak = stopped_peak();
+    peak.fetch_max(stopped, Ordering::SeqCst);
+    peak.load(Ordering::SeqCst)
 }
 
 pub fn files(client: &mut DaemonClient, params: &[Value]) -> RpcResult {
@@ -230,4 +255,28 @@ fn keys_param(params: &[Value], index: usize) -> Option<Vec<String>> {
                 .collect()
         })
         .filter(|keys: &Vec<String>| !keys.is_empty())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stopped_total_is_monotonic_across_purges() {
+        // Drive the real helper so the test covers the state that global_stat
+        // uses. Seed the process-wide peak above any value observed here, so
+        // the result is independent of other tests in the same test binary.
+        let seed = 10_000;
+        let peak = update_stopped_peak(seed);
+        assert!(peak >= seed);
+
+        // A purge makes the current stopped count drop; the reported total
+        // must not follow it down.
+        let after_purge = update_stopped_peak(3_000);
+        assert_eq!(after_purge, peak);
+        // A later new high-water mark is still recorded.
+        let higher = update_stopped_peak(seed + 1);
+        assert!(higher > seed);
+        assert_eq!(update_stopped_peak(0), higher);
+    }
 }
