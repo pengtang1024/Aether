@@ -685,8 +685,16 @@ fn rollout_bucket(version: &str) -> u8 {
     let host = std::env::var("HOSTNAME")
         .or_else(|_| std::env::var("COMPUTERNAME"))
         .unwrap_or_else(|_| "aether".to_string());
+    bucket_from_host_version(&host, version)
+}
+
+/// Deterministic rollout bucket for a given host and version. The hostname
+/// never leaves the machine — it only feeds a local hash. Using the first four
+/// digest bytes keeps the modulo-100 bias negligible (~1/2^32) instead of the
+/// ~17% skew produced by taking a single byte (0..255) modulo 100.
+fn bucket_from_host_version(host: &str, version: &str) -> u8 {
     let digest = Sha256::digest(format!("{host}\n{version}").as_bytes());
-    digest[0] % 100
+    (u32::from_be_bytes([digest[0], digest[1], digest[2], digest[3]]) % 100) as u8
 }
 
 #[cfg(test)]
@@ -707,6 +715,42 @@ mod rollout_tests {
         // The bucket comparison must agree with the boundary semantics.
         assert!(in_rollout("1.2.3", first + 1));
         assert!(!in_rollout("1.2.3", first));
+    }
+
+    #[test]
+    fn bucket_from_host_version_is_fixed() {
+        let cases = [
+            (("host-a", "1.2.3"), 94u8),
+            (("aether", "9.9.9"), 85),
+            (("DESKTOP-ABC", "0.3.0"), 51),
+            (("", ""), 13),
+        ];
+        for ((host, version), expected) in cases {
+            assert_eq!(
+                bucket_from_host_version(host, version),
+                expected,
+                "bucket for ({host:?}, {version:?})",
+            );
+        }
+    }
+
+    #[test]
+    fn bucket_distribution_is_uniform() {
+        let mut counts = [0u32; 100];
+        for i in 0..10_000 {
+            let host = format!("host-{i}");
+            let bucket = bucket_from_host_version(&host, "1.2.3");
+            counts[bucket as usize] += 1;
+        }
+        // Fixed (non-random) samples: no flakiness. With the four-byte hash the
+        // deterministic min/max over these 10k hosts are 67 and 129, so a
+        // 60..=140 window verifies uniformity while keeping margin.
+        for (bucket, count) in counts.iter().enumerate() {
+            assert!(
+                (*count >= 60 && *count <= 140),
+                "bucket {bucket} appeared {count} times, expected ~100",
+            );
+        }
     }
 
     #[test]
