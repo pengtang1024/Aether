@@ -138,9 +138,7 @@ mod tests {
             .split_once("Credential=")
             .expect("authorization contains Credential")
             .1;
-        rest.split_once('/')
-            .expect("credential contains a slash")
-            .1
+        rest.split_once('/').expect("credential contains a slash").1
     }
 
     #[test]

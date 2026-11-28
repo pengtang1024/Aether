@@ -347,7 +347,8 @@ mod tests {
 
     #[test]
     fn decodes_utf8_percent_encoded_credentials() {
-        let target = parse_target("webdavs://%E4%B8%AD:%E6%96%87@example.com/dav/file.bin").unwrap();
+        let target =
+            parse_target("webdavs://%E4%B8%AD:%E6%96%87@example.com/dav/file.bin").unwrap();
         assert_eq!(target.auth(), Some(("中", "文")));
     }
 
