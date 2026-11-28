@@ -376,46 +376,72 @@ function shExpMatch(str, shexp) {
 }
 function alert() {}
 var PAC_WEEKDAYS = { SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6 };
-function weekdayRange(wd1, wd2, gmt) {
+function pacIsGmt(value) {
+  return typeof value === "string" &&
+    (value.toUpperCase() === "GMT" || value.toUpperCase() === "PST");
+}
+function weekdayRange(wd1, wd2, wd3) {
   var first = PAC_WEEKDAYS[String(wd1).toUpperCase()];
-  var last = (wd2 === undefined || typeof wd2 !== "string") ? first : PAC_WEEKDAYS[String(wd2).toUpperCase()];
   if (first === undefined) { return false; }
+  // A trailing "GMT"/"PST" is a timezone marker, not an end weekday;
+  // only a genuine second weekday turns this into a range.
+  var hasRange = typeof wd2 === "string" && !pacIsGmt(wd2);
+  var last = hasRange ? PAC_WEEKDAYS[wd2.toUpperCase()] : first;
   if (last === undefined) { return false; }
+  var useGmt = pacIsGmt(wd2) || pacIsGmt(wd3);
   var now = new Date();
-  var today = (gmt === "GMT") ? now.getUTCDay() : now.getDay();
+  var today = useGmt ? now.getUTCDay() : now.getDay();
   if (first <= last) { return today >= first && today <= last; }
   return today >= first || today <= last;
 }
 function timeRange(h1, m1, s1, h2, m2, s2, gmt) {
   var args = [];
   for (var i = 0; i < arguments.length; i++) {
+    if (pacIsGmt(arguments[i])) { continue; }
     if (typeof arguments[i] === "number") { args.push(arguments[i]); }
   }
   if (args.length === 0) { return true; }
+  // PAC forms: h; h1,h2; h1,m1,h2,m2; h1,m1,s1,h2,m2,s2.
+  // Bounds are inclusive down to the unit the caller gave.
   if (args.length === 1) { args = [args[0], 0, 0, args[0], 59, 59]; }
-  else if (args.length === 2) { args = [args[0], args[1], 0, args[0], args[1], 59]; }
+  else if (args.length === 2) { args = [args[0], 0, 0, args[1], 59, 59]; }
+  else if (args.length === 4) { args = [args[0], args[1], 0, args[2], args[3], 59]; }
+  else if (args.length === 5) { args = [args[0], args[1], args[2], args[3], args[4], args[4]]; }
+  else if (args.length === 6) { args = [args[0], args[1], args[2], args[3], args[4], args[5]]; }
+  var useGmt = pacIsGmt(gmt);
   var now = new Date();
-  var nowSeconds = ((gmt === "GMT") ? now.getUTCHours() : now.getHours()) * 3600 +
-    ((gmt === "GMT") ? now.getUTCMinutes() : now.getMinutes()) * 60 +
-    ((gmt === "GMT") ? now.getUTCSeconds() : now.getSeconds());
+  var hh = useGmt ? now.getUTCHours() : now.getHours();
+  var mm = useGmt ? now.getUTCMinutes() : now.getMinutes();
+  var ss = useGmt ? now.getUTCSeconds() : now.getSeconds();
+  var nowSeconds = hh * 3600 + mm * 60 + ss;
   var start = args[0] * 3600 + args[1] * 60 + args[2];
   var end = args[3] * 3600 + args[4] * 60 + args[5];
   if (start <= end) { return nowSeconds >= start && nowSeconds <= end; }
   return nowSeconds >= start || nowSeconds <= end;
 }
-function dateRange(y1, m1, d1, y2, m2, d2, gmt) {
+function dateRange(d1, m1, y1, d2, m2, y2, gmt) {
   var args = [];
   for (var i = 0; i < arguments.length; i++) {
+    if (pacIsGmt(arguments[i])) { continue; }
     if (typeof arguments[i] === "number") { args.push(arguments[i]); }
   }
+  var useGmt = pacIsGmt(gmt);
   var now = new Date();
-  var today = (gmt === "GMT") ? now.getUTCDate() : now.getDate();
+  var today = useGmt ? now.getUTCDate() : now.getDate();
+  if (args.length === 0) { return true; }
   if (args.length === 1) { return today === args[0]; }
   if (args.length === 2) { return today >= args[0] && today <= args[1]; }
   if (args.length >= 6) {
-    var current = ((gmt === "GMT") ? Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
+    var current = (useGmt ? Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())
       : Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000;
-    function stamp(y, mo, d) { return Date.UTC(y, mo - 1, d) / 86400000; }
+    // PAC order is day, month, year. Two-digit years follow the common
+    // strftime/%y "69 pivot" convention: 00-68 -> 2000-2068, 69-99 -> 1969-1999
+    // (so 30 -> 2030, 70 -> 1970). Plain JS Date.UTC maps 00-99 to 1900-1999,
+    // so normalize explicitly.
+    function year(value) {
+      return value >= 0 && value < 100 ? (value < 69 ? 2000 + value : 1900 + value) : value;
+    }
+    function stamp(d, mo, y) { return Date.UTC(year(y), mo - 1, d) / 86400000; }
     return current >= stamp(args[0], args[1], args[2]) &&
       current <= stamp(args[3], args[4], args[5]);
   }
@@ -429,6 +455,117 @@ mod tests {
 
     fn resolve_inline(script: &str, url: &str) -> Result<ProxyConfig, PacError> {
         PacResolver::new(None, Some(script.to_string())).resolve(url, true)
+    }
+
+    /// Replace the global `Date` constructor inside the PAC script, after
+    /// `PAC_HELPERS` is already installed. The helpers call `new Date()` at
+    /// evaluation time, so they pick up this fixed clock. UTC getters come
+    /// from a real QuickJS `Date` at `utc`; local getters are pinned explicitly
+    /// so the tests do not depend on the machine's `TZ` setting.
+    fn fixed_clock(
+        utc: (i32, i32, i32, i32, i32),
+        local: (i32, i32, i32, i32, i32, i32),
+    ) -> String {
+        let (uy, um, ud, uh, umin) = utc;
+        let (ly, lm, ld, lw, lh, lmin) = local;
+        format!(
+            r#"
+var __RealDate = Date;
+var __fixedUtcMs = __RealDate.UTC({uy}, {um} - 1, {ud}, {uh}, {umin}, 0);
+function __FixedDate() {{
+  var d = new __RealDate(__fixedUtcMs);
+  d.getFullYear = function() {{ return {ly}; }};
+  d.getMonth = function() {{ return {lm}; }};
+  d.getDate = function() {{ return {ld}; }};
+  d.getDay = function() {{ return {lw}; }};
+  d.getHours = function() {{ return {lh}; }};
+  d.getMinutes = function() {{ return {lmin}; }};
+  d.getSeconds = function() {{ return 0; }};
+  return d;
+}}
+__FixedDate.UTC = __RealDate.UTC;
+__FixedDate.parse = __RealDate.parse;
+__FixedDate.now = function() {{ return __fixedUtcMs; }};
+__FixedDate.prototype = __RealDate.prototype;
+Date = __FixedDate;
+"#
+        )
+    }
+
+    fn decide(clock: &str, expr: &str) -> Result<ProxyConfig, PacError> {
+        let script = format!(
+            "{clock}\nfunction FindProxyForURL() {{ return ({expr}) ? \"PROXY yes:9\" : \"DIRECT\"; }}"
+        );
+        resolve_inline(&script, "http://x/")
+    }
+
+    fn assert_proxy(expr: &str, clock: &str, expected_proxy: bool) {
+        let proxy = decide(clock, expr).unwrap();
+        if expected_proxy {
+            assert_eq!(proxy.url.as_deref(), Some("http://yes:9"), "expr: {expr}");
+        } else {
+            assert_eq!(proxy.mode, ProxyMode::Direct, "expr: {expr}");
+        }
+    }
+
+    #[test]
+    fn fixed_clock_injection_is_deterministic() {
+        let clock = fixed_clock((2026, 11, 29, 2, 30), (2026, 10, 29, 0, 10, 30));
+        assert_proxy("new Date().getUTCHours() === 2", &clock, true);
+        assert_proxy("new Date().getUTCDay() === 0", &clock, true);
+        assert_proxy("new Date().getHours() === 10", &clock, true);
+    }
+
+    #[test]
+    fn time_range_uses_standard_two_and_four_argument_semantics() {
+        // 09:00:00-17:59:59 / 09:00:00-17:00:59 around a 10:30 / 20:30 clock.
+        let morning = fixed_clock((2026, 11, 29, 2, 30), (2026, 10, 29, 0, 10, 30));
+        let evening = fixed_clock((2026, 11, 29, 12, 30), (2026, 10, 29, 0, 20, 30));
+        assert_proxy("timeRange(9, 17)", &morning, true);
+        assert_proxy("timeRange(9, 0, 17, 0)", &morning, true);
+        assert_proxy("timeRange(9, 17)", &evening, false);
+        assert_proxy("timeRange(9, 0, 17, 0)", &evening, false);
+        // One argument means the whole named hour.
+        assert_proxy("timeRange(10)", &morning, true);
+        // The trailing GMT marker switches to UTC (02:30 / 12:30 here).
+        assert_proxy("timeRange(9, 17, 'GMT')", &morning, true);
+        assert_proxy("timeRange(9, 17, 'GMT')", &evening, false);
+        // Six arguments use exact seconds; bounds are ordered (as in MDN).
+        assert_proxy("timeRange(10, 29, 0, 10, 31, 0)", &morning, true);
+        assert_proxy("timeRange(2, 0, 0, 22, 0, 0)", &morning, true);
+        assert_proxy("timeRange(10, 29, 0, 10, 31, 0)", &evening, false);
+    }
+
+    #[test]
+    fn weekday_range_treats_gmt_as_a_timezone_marker() {
+        let sunday = fixed_clock((2026, 11, 29, 2, 30), (2026, 10, 29, 0, 10, 30));
+        assert_proxy("weekdayRange('SUN')", &sunday, true);
+        assert_proxy("weekdayRange('SUN', 'GMT')", &sunday, true);
+        assert_proxy("weekdayRange('SUN', 'SAT')", &sunday, true);
+        let monday = fixed_clock((2026, 11, 30, 12, 0), (2026, 10, 30, 1, 20, 0));
+        assert_proxy("weekdayRange('SUN', 'GMT')", &monday, false);
+        let wednesday = fixed_clock((2026, 12, 2, 12, 0), (2026, 11, 2, 3, 20, 0));
+        assert_proxy("weekdayRange('MON', 'FRI', 'GMT')", &wednesday, true);
+        assert_proxy("weekdayRange('MON', 'FRI')", &wednesday, true);
+    }
+
+    #[test]
+    fn date_range_uses_day_month_year_order() {
+        // 2021-06-15 (Tuesday) under a fixed UTC clock.
+        let clock = fixed_clock((2021, 6, 15, 12, 0), (2021, 5, 15, 2, 12, 0));
+        assert_proxy("dateRange(1, 1, 2020, 31, 12, 2030)", &clock, true);
+        assert_proxy("dateRange(15, 6, 2021, 15, 6, 2021)", &clock, true);
+        assert_proxy("dateRange(29, 11, 2026, 29, 11, 2026)", &clock, false);
+        // Two-digit years use the POSIX/strftime 69-pivot convention:
+        // 30 -> 2030, 70 -> 1970, 21 -> 2021.
+        assert_proxy("dateRange(1, 1, 30, 31, 12, 30)", &clock, false);
+        assert_proxy("dateRange(1, 1, 70, 31, 12, 70)", &clock, false);
+        assert_proxy("dateRange(1, 1, 21, 31, 12, 21)", &clock, true);
+        assert_proxy("dateRange(1, 1, 69, 31, 12, 69)", &clock, false);
+        // One/two argument forms still operate on the day of the month.
+        assert_proxy("dateRange(15)", &clock, true);
+        assert_proxy("dateRange(1, 20)", &clock, true);
+        assert_proxy("dateRange(16, 20)", &clock, false);
     }
 
     #[test]
