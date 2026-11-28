@@ -2,7 +2,7 @@
 
 use std::fs::{self, OpenOptions};
 use std::io::{Read, Seek, SeekFrom};
-use std::net::TcpStream;
+use std::net::{TcpStream, ToSocketAddrs};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -20,6 +20,7 @@ use url::Url;
 
 const CHUNK: usize = 64 * 1024;
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 const NO_CREDENTIALS: &str = "no credentials: set a password, sftp_key, or an SSH agent";
 
 #[derive(Debug, Clone)]
@@ -180,6 +181,20 @@ pub fn is_sftp_url(input: &str) -> bool {
     input.starts_with("sftp://")
 }
 
+/// Discard a staging file whose contents are known to be unusable.
+///
+/// After a checksum mismatch the bytes on disk can never satisfy the expected
+/// digest. Keeping the file would make every later attempt "resume" from EOF
+/// and re-hash the same bad bytes, failing instantly forever. Removal is
+/// idempotent: a file that is already gone needs no cleanup.
+pub fn cleanup_staging_on_checksum_failure(path: &Path) -> std::io::Result<()> {
+    match fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(error),
+    }
+}
+
 pub fn probe(input: &str) -> SftpProbe {
     let target = match Target::parse(input) {
         Ok(target) => target,
@@ -295,11 +310,18 @@ fn run_inner(
         if !control.wait_until_running() {
             return Err(SftpError::Canceled);
         }
+        // A failed remote read is a network interruption: the staged prefix is
+        // still valid, so leave it in place and let a later attempt resume.
         let read = remote.read(&mut buffer)?;
         if read == 0 {
             break;
         }
-        std::io::Write::write_all(&mut file, &buffer[..read])?;
+        if let Err(error) = std::io::Write::write_all(&mut file, &buffer[..read]) {
+            // A failed local write can leave a torn staging file. Resuming from
+            // such bytes would produce a corrupt download on the next attempt.
+            let _ = cleanup_staging_on_checksum_failure(&file_path);
+            return Err(SftpError::Io(error));
+        }
         done += read as u64;
 
         if last_progress.elapsed() >= PROGRESS_INTERVAL {
@@ -321,13 +343,25 @@ fn run_inner(
         }
     }
 
-    file.sync_all()?;
-    let checksum = aether_plugin_sdk::checksum::sha256_file(&file_path)?;
+    if let Err(error) = file.sync_all() {
+        let _ = cleanup_staging_on_checksum_failure(&file_path);
+        return Err(SftpError::Io(error));
+    }
+    let checksum = match aether_plugin_sdk::checksum::sha256_file(&file_path) {
+        Ok(checksum) => checksum,
+        Err(error) => {
+            let _ = cleanup_staging_on_checksum_failure(&file_path);
+            return Err(SftpError::Io(error));
+        }
+    };
     if let Some(expected) = &task.checksum {
         if expected.algorithm != ChecksumAlgorithm::Sha256 {
             return Err(SftpError::Protocol("only SHA-256 is supported".into()));
         }
         if !checksum.eq_ignore_ascii_case(&expected.value) {
+            // Match the FTP plugin: never leave bytes that can never pass
+            // verification behind, or a retry would re-hash them at EOF.
+            let _ = cleanup_staging_on_checksum_failure(&file_path);
             return Err(SftpError::ChecksumMismatch);
         }
     }
@@ -356,8 +390,44 @@ fn connect_and_stat(target: &Target) -> Result<u64, SftpError> {
     Ok(stat.size.unwrap_or(0))
 }
 
+/// Resolve a host/port pair and open a TCP connection under a bounded timeout.
+///
+/// `TcpStream::connect` has no timeout of its own: against a black-holed route
+/// the kernel retries SYN for roughly two minutes, blocking the plugin's
+/// single-threaded command loop. `connect_timeout` bounds that wait.
+pub fn connect_with_timeout(host: &str, port: u16) -> Result<TcpStream, SftpError> {
+    let mut last_error: Option<std::io::Error> = None;
+    let mut resolved = false;
+    // ToSocketAddrs may yield several addresses (IPv6 then IPv4, etc.). Try
+    // each in turn, but keep one overall deadline so all attempts together
+    // stay bounded by CONNECT_TIMEOUT.
+    let deadline = Instant::now() + CONNECT_TIMEOUT;
+    let addresses = (host, port)
+        .to_socket_addrs()
+        .map_err(|_| SftpError::ResolveFailed(host.to_owned()))?;
+    for address in addresses {
+        resolved = true;
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Err(SftpError::ConnectTimeout(host.to_owned(), port));
+        }
+        match TcpStream::connect_timeout(&address, remaining) {
+            Ok(stream) => return Ok(stream),
+            Err(error) => last_error = Some(error),
+        }
+    }
+    if resolved {
+        match last_error {
+            Some(error) => Err(SftpError::Io(error)),
+            None => Err(SftpError::ConnectTimeout(host.to_owned(), port)),
+        }
+    } else {
+        Err(SftpError::ResolveFailed(host.to_owned()))
+    }
+}
+
 fn connect(target: &Target, auth: &AuthPlan) -> Result<(Session, TcpStream), SftpError> {
-    let tcp = TcpStream::connect((target.host.as_str(), target.port))?;
+    let tcp = connect_with_timeout(&target.host, target.port)?;
     tcp.set_read_timeout(Some(Duration::from_secs(60)))?;
     let mut session = Session::new()?;
     session.set_tcp_stream(tcp.try_clone()?);
@@ -435,6 +505,12 @@ pub enum SftpError {
     #[error("io error: {0}")]
     Io(#[from] std::io::Error),
 
+    #[error("failed to resolve SFTP host {0}")]
+    ResolveFailed(String),
+
+    #[error("timed out connecting to SFTP host {0}:{1}")]
+    ConnectTimeout(String, u16),
+
     #[error("url error: {0}")]
     Url(#[from] url::ParseError),
 
@@ -458,6 +534,13 @@ impl SftpError {
             Self::ChecksumMismatch => PluginError::new(ErrorKind::Checksum, "SHA-256 mismatch"),
             Self::Ssh(error) => PluginError::new(ErrorKind::Protocol, error.to_string()),
             Self::Io(error) => PluginError::new(ErrorKind::Internal, error.to_string()),
+            Self::ResolveFailed(host) => {
+                PluginError::new(ErrorKind::Dns, format!("cannot resolve SFTP host {host}"))
+            }
+            Self::ConnectTimeout(host, port) => PluginError::new(
+                ErrorKind::Timeout,
+                format!("connection to SFTP host {host}:{port} timed out"),
+            ),
             Self::Url(error) => PluginError::new(ErrorKind::Protocol, error.to_string()),
             Self::Sdk(error) => PluginError::new(ErrorKind::Internal, error.to_string()),
             Self::Protocol(message) => PluginError::new(ErrorKind::Protocol, message.clone()),
