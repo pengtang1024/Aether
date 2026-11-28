@@ -661,9 +661,22 @@ impl TaskStore {
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
         }
+        // The backup holds the same credentials as the main database (cookies,
+        // Authorization headers, proxy passwords, OAuth refresh tokens).
+        // Create it owner-only before SQLite touches it: on Unix the default
+        // open mode would otherwise be 0666 & ~umask (0644 under umask 022),
+        // leaving a window where a local user could open the file and keep the
+        // fd even after a later chmod.
+        restrict_file_permissions(path)?;
         let mut destination = Connection::open(path)?;
+        // Tighten again immediately after open and before any plaintext is
+        // written, in case SQLite's VFS adjusted the mode on creation. The
+        // backups are as sensitive as the live store, never world-readable.
+        restrict_file_permissions(path)?;
         let backup = rusqlite::backup::Backup::new(&self.connection, &mut destination)?;
         backup.run_to_completion(256, std::time::Duration::from_millis(5), None)?;
+        // If the backup fails midway the file is already 0600, so keeping the
+        // (possibly partial) copy is the safe choice — no credentials leak.
         Ok(())
     }
 
@@ -988,6 +1001,52 @@ mod tests {
         assert_eq!(restored.list_tasks(10).expect("list").len(), 1);
         assert_eq!(restored.integrity_check().expect("check"), "ok");
         let _ = std::fs::remove_file(&path);
+    }
+
+    /// A backup carries the same plaintext credentials as the live database
+    /// (settings hold cookies, Authorization headers, proxy passwords and
+    /// OAuth refresh tokens), so it must land owner-only just like the main
+    /// file and must still be a usable SQLite database afterwards.
+    #[cfg(unix)]
+    #[test]
+    fn backup_with_sensitive_settings_is_owner_only_and_valid() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let mut store = TaskStore::open_in_memory().expect("memory store");
+        let mut task = new_task("t-sensitive-backup");
+        task.settings = serde_json::json!({
+            "cookie": "session=hunter2",
+            "authorization": "Bearer secret-token",
+            "proxy_password": "hunter2",
+            "refresh_token": "oauth-refresh-secret",
+        });
+        store.create_task(&task).expect("create");
+
+        let dir = std::env::temp_dir().join(format!(
+            "aether-backup-perms-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("backup.db");
+        store.backup_to(&path).expect("backup");
+
+        assert_eq!(
+            std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o600,
+            "backup file must be owner-only"
+        );
+
+        let restored = TaskStore::open(&path).expect("backup opens");
+        assert_eq!(restored.integrity_check().expect("check"), "ok");
+        let tasks = restored.list_tasks(10).expect("list");
+        assert_eq!(tasks.len(), 1);
+        assert_eq!(tasks[0].settings, task.settings, "settings survive backup");
+
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]
