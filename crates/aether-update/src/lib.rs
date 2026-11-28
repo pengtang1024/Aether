@@ -346,39 +346,50 @@ impl UpdateClient {
         let target = directory.join(filename);
         let temp = directory.join(format!("{filename}.part"));
 
-        let mut response = self.http.get(url).send()?.error_for_status()?;
-        let mut file = fs::File::create(&temp)?;
-        let mut digest = Sha256::new();
-        let mut written = 0_u64;
-        let mut buffer = [0_u8; 64 * 1024];
-        loop {
-            let read = response.read(&mut buffer)?;
-            if read == 0 {
-                break;
+        // Keep every fallible step inside one closure so that any error —
+        // including mid-stream read/write failures — goes through the single
+        // cleanup point below. Only a fully verified artifact is renamed into
+        // place; the successful path leaves no `.part` behind.
+        let result = (|| -> Result<PathBuf, UpdateError> {
+            let mut response = self.http.get(url).send()?.error_for_status()?;
+            let mut file = fs::File::create(&temp)?;
+            let mut digest = Sha256::new();
+            let mut written = 0_u64;
+            let mut buffer = [0_u8; 64 * 1024];
+            loop {
+                let read = response.read(&mut buffer)?;
+                if read == 0 {
+                    break;
+                }
+                file.write_all(&buffer[..read])?;
+                digest.update(&buffer[..read]);
+                written += read as u64;
+                on_progress(written, size);
             }
-            file.write_all(&buffer[..read])?;
-            digest.update(&buffer[..read]);
-            written += read as u64;
-            on_progress(written, size);
-        }
-        file.sync_all()?;
+            file.sync_all()?;
+            // Drop the handle before cleanup: on Windows an open file can't be
+            // removed. The closure ends right after this on every path.
+            drop(file);
 
-        if let Some(size) = size {
-            if written != size {
-                let _ = fs::remove_file(&temp);
-                return Err(UpdateError::SizeMismatch {
-                    expected: size,
-                    actual: written,
-                });
+            if let Some(size) = size {
+                if written != size {
+                    return Err(UpdateError::SizeMismatch {
+                        expected: size,
+                        actual: written,
+                    });
+                }
             }
-        }
-        let actual = hex(&digest.finalize());
-        if !actual.eq_ignore_ascii_case(sha256) {
+            let actual = hex(&digest.finalize());
+            if !actual.eq_ignore_ascii_case(sha256) {
+                return Err(UpdateError::ChecksumMismatch);
+            }
+            fs::rename(&temp, &target)?;
+            Ok(target)
+        })();
+        if result.is_err() {
             let _ = fs::remove_file(&temp);
-            return Err(UpdateError::ChecksumMismatch);
         }
-        fs::rename(&temp, &target)?;
-        Ok(target)
+        result
     }
 
     /// Replace an AppImage atomically, keeping `<target>.old` for rollback.
