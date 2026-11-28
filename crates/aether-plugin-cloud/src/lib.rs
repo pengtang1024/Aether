@@ -316,7 +316,11 @@ impl Plugin for CloudPlugin {
                             Err(error) => {
                                 let _ = sender.send(&PluginEvent::Failed {
                                     task_id: thread_task_id,
-                                    error: PluginError::new(error.kind, error.message),
+                                    error: plugin_error_for(
+                                        error.kind,
+                                        &error.message,
+                                        error.http_status,
+                                    ),
                                 });
                                 return;
                             }
@@ -798,6 +802,10 @@ struct PreparedTask {
 struct PrepareError {
     kind: ErrorKind,
     message: String,
+    /// Structured HTTP status, when the source error carries one (OAuth
+    /// `Provider` responses do). Dropbox temp-link failures only produce text,
+    /// so their status is recovered by the text fallback in `plugin_error_for`.
+    http_status: Option<u16>,
 }
 
 impl PrepareError {
@@ -805,7 +813,67 @@ impl PrepareError {
         Self {
             kind,
             message: message.into(),
+            http_status: None,
         }
+    }
+
+    fn with_status(kind: ErrorKind, message: impl Into<String>, status: u16) -> Self {
+        Self {
+            kind,
+            message: message.into(),
+            http_status: Some(status),
+        }
+    }
+}
+
+/// Mirrors `aether_plugin_http::download::retryable_status`: transient rate
+/// limits and server-side failures are worth another attempt; 4xx (except the
+/// retryable 408/425) are deterministic.
+fn is_retryable_status(status: u16) -> bool {
+    matches!(status, 408 | 425 | 429 | 500..=599)
+}
+
+/// Recover an HTTP status from a message when the source error had no
+/// structured field. Both error texts produced here use the shape
+/// `... returned HTTP <status>: ...`; scanning for the word `HTTP` followed by
+/// a number avoids matching arbitrary digits in a provider detail string.
+fn status_from_message(message: &str) -> Option<u16> {
+    let mut words = message.split_whitespace();
+    while let Some(word) = words.next() {
+        if word.eq_ignore_ascii_case("HTTP") {
+            if let Some(status) = words
+                .next()
+                .and_then(|next| next.trim_end_matches(':').parse().ok())
+            {
+                return Some(status);
+            }
+        }
+    }
+    None
+}
+
+fn message_mentions_timeout(message: &str) -> bool {
+    let lower = message.to_ascii_lowercase();
+    lower.contains("timed out") || lower.contains("timeout")
+}
+
+/// Pure classification used by the `Start` failure path.
+///
+/// Structured status wins. When the source only gives us text (Dropbox temp
+/// links), we parse `HTTP <status>` and treat timeout wording as a transport
+/// failure. This is the same kind of text fallback aria2 uses for its
+/// `is_transport_error`: it is deliberately narrow, so a provider detail that
+/// merely mentions a number cannot mark a deterministic error retryable.
+pub fn plugin_error_for(kind: ErrorKind, message: &str, http_status: Option<u16>) -> PluginError {
+    let status = http_status.or_else(|| status_from_message(message));
+    let retryable = match status {
+        Some(status) => is_retryable_status(status),
+        None => kind == ErrorKind::Timeout || message_mentions_timeout(message),
+    };
+    let error = PluginError::new(kind, message).retryable(retryable);
+    match status {
+        Some(status) => error.with_status(status),
+        None => error,
     }
 }
 
@@ -830,7 +898,17 @@ fn prepare_task(
     )
     .map_err(|error| {
         let kind = oauth_kind(&error);
-        PrepareError::new(kind, error.to_string())
+        let message = error.to_string();
+        // `Provider` carries a structured status; keep it so the Start path
+        // can mark 429/5xx retryable and preserve the status code.
+        let status = match &error {
+            oauth::OAuthError::Provider { status, .. } => Some(*status),
+            _ => None,
+        };
+        match status {
+            Some(status) => PrepareError::with_status(kind, message, status),
+            None => PrepareError::new(kind, message),
+        }
     })?;
 
     let Some(token) = token else {
@@ -1149,6 +1227,66 @@ mod tests {
         );
         let body: Value = serde_json::from_str(&requests[0].body).unwrap();
         assert_eq!(body, json!({ "path": "/folder/file.bin" }));
+    }
+
+    // --- P2 retryable-error regression tests (缺陷 4) -----------------------
+
+    #[test]
+    fn prepare_task_preserves_structured_oauth_status_for_retry() {
+        // OAuth Provider errors carry `status` as a structured field. Assert
+        // prepare_task keeps it, then feed the exact tuple the Start worker
+        // sends to `plugin_error_for`: 429 must come back retryable with the
+        // status intact.
+        let server =
+            Server::start(|_| Response::json(r#"{"error":"rate_limited"}"#).with_status(429));
+        let error = prepare_task(
+            &client(),
+            Provider::GDrive,
+            Target::GDriveFile("ABC123".into()),
+            task(
+                "gdrive://ABC123",
+                json!({
+                    "oauth_client_id": "cid",
+                    "oauth_client_secret": "secret",
+                    "oauth_refresh_token": "refresh",
+                    "oauth_token_url": server.url("/token"),
+                }),
+            ),
+            DEFAULT_ENDPOINTS,
+        )
+        .unwrap_err();
+
+        assert_eq!(error.http_status, Some(429));
+        let plugin_error = plugin_error_for(error.kind, &error.message, error.http_status);
+        assert!(plugin_error.retryable);
+        assert_eq!(plugin_error.http_status, Some(429));
+    }
+
+    #[test]
+    fn dropbox_temp_link_429_is_recovered_from_message_text() {
+        // Dropbox temp-link failures have no structured status; the classifier
+        // must recover it from the `returned HTTP <status>` message text.
+        let server = Server::start(|_| Response::binary(Vec::new()).with_status(503));
+        let error = prepare_task(
+            &client(),
+            Provider::Dropbox,
+            Target::DropboxPath("/folder/file.bin".into()),
+            task(
+                "dropbox:///folder/file.bin",
+                json!({ "access_token": "tok-dropbox" }),
+            ),
+            Endpoints {
+                gdrive_api: &server.base(),
+                onedrive_graph: &server.base(),
+                dropbox_api: &server.base(),
+            },
+        )
+        .unwrap_err();
+
+        assert_eq!(error.http_status, None, "Dropbox path is text-only");
+        let plugin_error = plugin_error_for(error.kind, &error.message, error.http_status);
+        assert!(plugin_error.retryable);
+        assert_eq!(plugin_error.http_status, Some(503));
     }
 
     #[test]
