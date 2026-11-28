@@ -94,6 +94,33 @@ const DEFAULT_ENDPOINTS: Endpoints<'static> = Endpoints {
     dropbox_api: DROPBOX_API_BASE,
 };
 
+/// Store the daemon-supplied budget alongside the task's control/progress so
+/// later `SetBudget` commands can reach the worker through the same `Arc`.
+fn insert_task_record(
+    tasks: &mut HashMap<String, TaskRecord>,
+    task_id: String,
+    control: Arc<TaskControl>,
+    progress: SharedProgress,
+    budget: Arc<Mutex<Budget>>,
+) {
+    tasks.insert(
+        task_id,
+        TaskRecord {
+            control,
+            progress,
+            budget,
+        },
+    );
+}
+
+/// Replace a running task's budget in place. The download thread holds a
+/// clone of the same `Arc`, so it observes the new limit on its next read.
+fn update_task_budget(tasks: &HashMap<String, TaskRecord>, task_id: &str, budget: Budget) {
+    if let Some(record) = tasks.get(task_id) {
+        *record.budget.lock().unwrap() = budget;
+    }
+}
+
 pub struct CloudPlugin {
     provider: Provider,
     tasks: HashMap<String, TaskRecord>,
@@ -107,6 +134,9 @@ pub struct CloudPlugin {
 struct TaskRecord {
     control: Arc<TaskControl>,
     progress: SharedProgress,
+    /// Shared with the download thread so `SetBudget` updates the live
+    /// throttle without restarting the task (same pattern as the HTTP plugin).
+    budget: Arc<Mutex<Budget>>,
 }
 
 #[derive(Debug, Clone)]
@@ -204,7 +234,12 @@ impl Plugin for CloudPlugin {
                     reason,
                 })?;
             }
-            HostCommand::Start { task, paths, .. } => {
+            HostCommand::Start {
+                task,
+                paths,
+                budget,
+                ..
+            } => {
                 let target = match classify(self.provider, &task.url) {
                     Ok(target) => target,
                     Err(_) => {
@@ -227,6 +262,12 @@ impl Plugin for CloudPlugin {
                 let progress = shared_progress();
                 let thread_control = control.clone();
                 let thread_progress = progress.clone();
+                // Share the daemon-supplied budget with the worker so a
+                // `SetBudget` command changes the throttle while it runs.
+                // `run_with_budget` re-reads `download_bps` from this mutex on
+                // every read chunk instead of freezing it at start time.
+                let budget = Arc::new(Mutex::new(budget));
+                let thread_budget = budget.clone();
                 let provider = self.provider;
                 let cache = self.token.clone();
                 std::thread::spawn(move || {
@@ -244,18 +285,19 @@ impl Plugin for CloudPlugin {
                     if let Some(token) = prepared.token.as_ref() {
                         cache_token(&cache, token);
                     }
-                    aether_plugin_http::download::run(
+                    aether_plugin_http::download::run_with_budget(
                         sender,
                         client,
+                        None,
+                        Arc::new(aether_plugin_http::gate::HostGate::default()),
                         prepared.task,
                         paths,
-                        Budget::default(),
+                        thread_budget,
                         thread_control,
                         thread_progress,
                     );
                 });
-                self.tasks
-                    .insert(record_id, TaskRecord { control, progress });
+                insert_task_record(&mut self.tasks, record_id, control, progress, budget);
             }
             HostCommand::Pause { task_id } => {
                 if let Some(record) = self.tasks.get(&task_id) {
@@ -272,7 +314,9 @@ impl Plugin for CloudPlugin {
                     record.control.cancel();
                 }
             }
-            HostCommand::SetBudget { .. } => {}
+            HostCommand::SetBudget { task_id, budget } => {
+                update_task_budget(&self.tasks, &task_id, budget);
+            }
             HostCommand::Snapshot { task_id, .. } => {
                 let Some(record) = self.tasks.get(&task_id) else {
                     return Ok(());
@@ -1174,6 +1218,65 @@ mod tests {
             .filter(|cached| cached.is_valid())
             .map(|cached| cached.token.clone());
         assert_eq!(readable, None);
+    }
+
+    // --- P2 budget regression tests (缺陷 5) --------------------------------
+
+    fn budget(connections: u32, download_bps: u64) -> Budget {
+        Budget {
+            connections,
+            per_host_connections: 2,
+            download_bps,
+            upload_bps: 0,
+        }
+    }
+
+    #[test]
+    fn start_record_holds_the_command_budget_not_default() {
+        // Call the exact helper `Start` uses. The old code discarded the
+        // command's budget and passed `Budget::default()` (connections=4,
+        // download_bps=0) to the worker, making the global limit a no-op.
+        let from_daemon = budget(2, 150_000);
+        let worker_budget = Arc::new(Mutex::new(from_daemon));
+        let mut tasks = HashMap::new();
+        insert_task_record(
+            &mut tasks,
+            "t1".into(),
+            Arc::new(TaskControl::new()),
+            shared_progress(),
+            worker_budget.clone(),
+        );
+
+        let record = tasks.get("t1").expect("record stored");
+        assert_eq!(*record.budget.lock().unwrap(), from_daemon);
+        assert_ne!(*record.budget.lock().unwrap(), Budget::default());
+        assert_eq!(record.budget.lock().unwrap().download_bps, 150_000);
+        // The worker's clone points at the same value.
+        assert_eq!(*worker_budget.lock().unwrap(), from_daemon);
+    }
+
+    #[test]
+    fn set_budget_replaces_shared_value_seen_by_worker() {
+        // Call the exact helper `SetBudget` uses. It writes through the same
+        // Arc the worker holds, so the live throttle sees the new value.
+        let worker_budget = Arc::new(Mutex::new(budget(3, 40_000)));
+        let mut tasks = HashMap::new();
+        insert_task_record(
+            &mut tasks,
+            "t1".into(),
+            Arc::new(TaskControl::new()),
+            shared_progress(),
+            worker_budget.clone(),
+        );
+
+        let updated = budget(1, 320_000);
+        update_task_budget(&tasks, "t1", updated);
+        assert_eq!(*worker_budget.lock().unwrap(), updated);
+        assert_eq!(worker_budget.lock().unwrap().download_bps, 320_000);
+
+        // Unknown task IDs are a no-op and must not panic or alter others.
+        update_task_budget(&tasks, "missing", budget(9, 999_999));
+        assert_eq!(*worker_budget.lock().unwrap(), updated);
     }
 }
 
