@@ -142,9 +142,8 @@ impl Plugin for BaiduPlugin {
                     .unwrap_or(DEFAULT_API)
                     .to_string();
                 let init = init(ctx)?.clone();
-                let client = client::build_client(&init).map_err(|error| {
-                    SdkError::Protocol(redact_secrets(&error.to_string()))
-                })?;
+                let client = client::build_client(&init)
+                    .map_err(|error| SdkError::Protocol(redact_secrets(&error.to_string())))?;
                 let resolved = match resolve(&client, &fs_id, &token, &api) {
                     Ok(info) => info,
                     Err(error) => {
@@ -160,9 +159,7 @@ impl Plugin for BaiduPlugin {
                 };
                 let download_client =
                     client::build_client_custom(&init, Some("pan.baidu.com"), None)
-                        .map_err(|error| {
-                            SdkError::Protocol(redact_secrets(&error.to_string()))
-                        })?;
+                        .map_err(|error| SdkError::Protocol(redact_secrets(&error.to_string())))?;
                 let mut task = task;
                 task.url = with_token(&resolved.dlink, &token);
                 task.filename = Some(resolved.name);
@@ -359,8 +356,8 @@ fn redact_secrets(text: &str) -> String {
         let mut end = start;
         while end < bytes.len() {
             match bytes[end] {
-                b'&' | b' ' | b'\t' | b'\r' | b'\n' | b'"' | b'\'' | b')' | b'>' | b'<'
-                | b'#' | b',' | b';' => break,
+                b'&' | b' ' | b'\t' | b'\r' | b'\n' | b'"' | b'\'' | b')' | b'>' | b'<' | b'#'
+                | b',' | b';' => break,
                 _ => end += 1,
             }
         }
@@ -457,7 +454,8 @@ mod tests {
 
     #[test]
     fn redacts_multiple_sensitive_params() {
-        let text = "https://x.test/cb?access_token=AAA&sign=BBB&nonce=CCC&password=DDD&keep=visible";
+        let text =
+            "https://x.test/cb?access_token=AAA&sign=BBB&nonce=CCC&password=DDD&keep=visible";
         let clean = redact_secrets(text);
         for secret in ["AAA", "BBB", "CCC", "DDD"] {
             assert!(!clean.contains(secret), "leaked {secret} in {clean}");
