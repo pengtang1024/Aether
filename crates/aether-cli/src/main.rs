@@ -31,7 +31,7 @@ fn run() -> Result<(), String> {
 
     match command {
         "list" => {
-            let root = plugin_dir(&args);
+            let root = plugin_dir(&args)?;
             let registry = PluginRegistry::discover(&[root]).map_err(|error| error.to_string())?;
             for entry in registry.iter() {
                 println!(
@@ -46,7 +46,7 @@ fn run() -> Result<(), String> {
         }
         "probe" => {
             let url = args.get(1).ok_or("probe needs a URL")?;
-            let root = plugin_dir(&args);
+            let root = plugin_dir(&args)?;
             let data_dir = std::env::temp_dir().join("aether-probe-data");
             let mut manager = manager(&root, &data_dir)?;
             let outcomes = manager.probe(url);
@@ -73,9 +73,9 @@ fn run() -> Result<(), String> {
         }
         "download" => {
             let url = args.get(1).ok_or("download needs a URL")?;
-            let output = option(&args, "--dir").unwrap_or_else(|| "downloads".into());
-            let root = plugin_dir(&args);
-            let forced = option(&args, "--plugin");
+            let output = option(&args, "--dir")?.unwrap_or_else(|| "downloads".into());
+            let root = plugin_dir(&args)?;
+            let forced = option(&args, "--plugin")?;
             download(url, Path::new(&output), &root, forced.as_deref())
         }
         "remote" => remote(&args[1..]),
@@ -83,10 +83,10 @@ fn run() -> Result<(), String> {
             let source = args
                 .get(1)
                 .ok_or("import needs a file path or - for stdin")?;
-            let socket = option(&args, "--socket")
+            let socket = option(&args, "--socket")?
                 .map(PathBuf::from)
                 .unwrap_or_else(aether_daemon::client::default_socket);
-            let dir = option(&args, "--dir").map(PathBuf::from);
+            let dir = option(&args, "--dir")?.map(PathBuf::from);
             let apply_settings = args.iter().any(|arg| arg == "--settings");
             import(source, &socket, dir.as_deref(), apply_settings)
         }
@@ -94,7 +94,7 @@ fn run() -> Result<(), String> {
             let target = args
                 .get(1)
                 .ok_or("diag needs a file path or - for stdout")?;
-            let socket = option(&args, "--socket")
+            let socket = option(&args, "--socket")?
                 .map(PathBuf::from)
                 .unwrap_or_else(aether_daemon::client::default_socket);
             diag(target, &socket)
@@ -103,27 +103,27 @@ fn run() -> Result<(), String> {
             let target = args
                 .get(1)
                 .ok_or("export needs a file path or - for stdout")?;
-            let socket = option(&args, "--socket")
+            let socket = option(&args, "--socket")?
                 .map(PathBuf::from)
                 .unwrap_or_else(aether_daemon::client::default_socket);
             export(target, &socket)
         }
         "tasks" => {
-            let output = option(&args, "--dir").unwrap_or_else(|| "downloads".into());
+            let output = option(&args, "--dir")?.unwrap_or_else(|| "downloads".into());
             list_tasks(Path::new(&output))
         }
         "logs" => {
             let task_id = args.get(1).ok_or("logs needs a task id")?;
-            let output = option(&args, "--dir").unwrap_or_else(|| "downloads".into());
-            let limit = option(&args, "--limit")
+            let output = option(&args, "--dir")?.unwrap_or_else(|| "downloads".into());
+            let limit = option(&args, "--limit")?
                 .and_then(|value| value.parse().ok())
                 .unwrap_or(50);
             show_logs(Path::new(&output), task_id, limit)
         }
         "resume" => {
             let task_id = args.get(1).ok_or("resume needs a task id")?;
-            let output = option(&args, "--dir").unwrap_or_else(|| "downloads".into());
-            let root = plugin_dir(&args);
+            let output = option(&args, "--dir")?.unwrap_or_else(|| "downloads".into());
+            let root = plugin_dir(&args)?;
             resume(task_id, Path::new(&output), &root)
         }
         _ => usage(),
@@ -441,17 +441,31 @@ fn manager(plugins: &Path, data_dir: &Path) -> Result<PluginManager, String> {
     ))
 }
 
-fn plugin_dir(args: &[String]) -> PathBuf {
-    option(args, "--plugins")
+fn plugin_dir(args: &[String]) -> Result<PathBuf, String> {
+    Ok(option(args, "--plugins")?
         .map(PathBuf::from)
-        .unwrap_or_else(default_plugins_dir)
+        .unwrap_or_else(default_plugins_dir))
 }
 
-fn option(args: &[String], name: &str) -> Option<String> {
-    args.iter()
-        .position(|arg| arg == name)
-        .and_then(|index| args.get(index + 1))
-        .cloned()
+/// Fetch the value of a `--name value` option.
+///
+/// A token that looks like another flag is never accepted as a value, and a
+/// missing value is an error rather than a silent fall back to a default.
+/// `run` propagates the error to `main`, which prints `aether-cli: ...` on
+/// stderr and exits non-zero.
+fn option(args: &[String], name: &str) -> Result<Option<String>, String> {
+    let Some(index) = args.iter().position(|arg| arg == name) else {
+        return Ok(None);
+    };
+    match args.get(index + 1) {
+        Some(value) if !value.starts_with("--") => Ok(Some(value.clone())),
+        Some(other) => Err(format!(
+            "option {name} needs a value, got another flag {other:?}"
+        )),
+        None => Err(format!(
+            "option {name} needs a value (missing at end of command)"
+        )),
+    }
 }
 
 fn usage() -> Result<(), String> {
@@ -473,7 +487,7 @@ fn remote(args: &[String]) -> Result<(), String> {
     // `--socket ip:port` (optionally `tcp://ip:port`) selects RPC over TCP;
     // anything else is the local socket/pipe path. The token comes from
     // `--token` or `AETHER_RPC_TOKEN`.
-    let endpoint = option(args, "--socket");
+    let endpoint = option(args, "--socket")?;
     let rpc_addr = endpoint
         .as_deref()
         .map(|value| value.trim_start_matches("tcp://"))
@@ -498,7 +512,7 @@ fn remote(args: &[String]) -> Result<(), String> {
     let json_output = args.iter().any(|arg| arg == "--json");
     let mut client = match &rpc_addr {
         Some(addr) => {
-            let token = option(args, "--token")
+            let token = option(args, "--token")?
                 .or_else(|| std::env::var("AETHER_RPC_TOKEN").ok())
                 .unwrap_or_default();
             Client::connect_rpc(addr, &token)
@@ -518,13 +532,13 @@ fn remote(args: &[String]) -> Result<(), String> {
                 .get(1)
                 .filter(|value| !value.starts_with("--"))
                 .ok_or("remote add needs a URL")?;
-            let dir = option(args, "--dir").or_else(|| option(args, "--out"));
-            let settings = match option(args, "--settings") {
+            let dir = option(args, "--dir")?.or(option(args, "--out")?);
+            let settings = match option(args, "--settings")? {
                 Some(raw) => serde_json::from_str(&raw)
                     .map_err(|error| format!("--settings must be JSON: {error}"))?,
                 None => json!({}),
             };
-            let priority = option(args, "--priority")
+            let priority = option(args, "--priority")?
                 .map(|value| {
                     value
                         .parse::<i32>()
@@ -536,7 +550,7 @@ fn remote(args: &[String]) -> Result<(), String> {
                 .add_task_with_priority(
                     url,
                     dir.as_deref().map(Path::new),
-                    option(args, "--plugin").as_deref(),
+                    option(args, "--plugin")?.as_deref(),
                     priority,
                     settings,
                 )
@@ -584,7 +598,7 @@ fn remote(args: &[String]) -> Result<(), String> {
         }
         "logs" => {
             let task_id = target()?;
-            let limit = option(args, "--limit")
+            let limit = option(args, "--limit")?
                 .and_then(|value| value.parse().ok())
                 .unwrap_or(50);
             let logs = client
@@ -756,11 +770,33 @@ fn remote(args: &[String]) -> Result<(), String> {
             println!("{value}");
         }
         "watch" => {
-            // One JSON event per line; stop with Ctrl-C.
+            // One JSON event per line; stop with Ctrl-C or when the daemon's
+            // event channel closes.
             let subscription = client.subscribe().map_err(|error| error.to_string())?;
+            const POLL: Duration = Duration::from_secs(30);
             loop {
-                if let Ok(event) = subscription.recv_timeout(Duration::from_secs(30)) {
-                    println!("{event}");
+                let started = std::time::Instant::now();
+                match subscription.recv_timeout(POLL) {
+                    Ok(event) => println!("{event}"),
+                    Err(_) if started.elapsed() >= POLL => {
+                        // A genuine poll timeout: the daemon is still there,
+                        // just quiet. Keep watching.
+                    }
+                    Err(_) => {
+                        // The channel dropped (daemon gone / EOF / broken
+                        // pipe). `recv_timeout` maps both timeout and
+                        // disconnect to the same DaemonError, but a drop
+                        // returns long before the full poll interval, so
+                        // this is the disconnect case. Without this break
+                        // the loop would spin at 100% CPU on an immediate
+                        // error with no diagnostic at all. Do not print the
+                        // inner error: it says "subscription timeout" even
+                        // for a disconnect, which would mislead the user.
+                        return Err(
+                            "remote watch stopped: event stream disconnected (daemon may have exited)"
+                                .into(),
+                        );
+                    }
                 }
             }
         }
