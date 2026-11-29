@@ -143,8 +143,8 @@ mod tests {
     fn trims_trailing_dot_after_multibyte_truncation_without_panic() {
         // 100 Chinese chars = 300 bytes plus a trailing dot; truncation cuts
         // to 66 chars (198 bytes). Must not panic and must not end with a dot.
-        let result = sanitize_filename(&("中".repeat(100) + "."))
-            .expect("filename should be sanitized");
+        let result =
+            sanitize_filename(&("中".repeat(100) + ".")).expect("filename should be sanitized");
         assert!(result.len() <= 200, "byte length must be capped at 200");
         assert!(!result.ends_with('.'), "trailing dot must be trimmed");
         assert!(std::str::from_utf8(result.as_bytes()).is_ok());
