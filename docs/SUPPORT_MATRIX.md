@@ -24,7 +24,7 @@
 | HTTP/2 | http | Core | **已实现** | reqwest 启用 `http2`，TLS ALPN 协商；HTTP/3 未启用 |
 | HTTP/3 / QUIC | http | Core | P1/P2 | 可选；UDP 失败回退 h2 |
 | FTP / FTPS | ftp | Optional | **已实现** | FTP + 显式 FTPS、REST/SIZE、SHA-256；MDTM 待补 |
-| SFTP | sftp | Optional | **已实现** | 密码 / 私钥（`sftp_key` + passphrase）/ SSH agent；seek 续传；known_hosts 校验待补 |
+| SFTP | sftp | Optional | **已实现** | 密码 / 私钥（`sftp_key` + passphrase）/ SSH agent；seek 续传；SSH host key 校验（默认 TOFU 留痕、变更 fail-closed；可选 `sftp_host_key_fingerprint` 显式 pin） |
 | WebDAV | webdav | Optional | **已实现** | webdav(s) 方案、Basic Auth、Range；PROPFIND Depth:0 取大小/ETag（403/405 回退 HEAD）；PUT/锁待补 |
 | S3 / 兼容对象存储 | s3 | Optional | **已实现** | SigV4 GET/HEAD、并发 Range 分片（1–8 连接）、续传；自定义 CA/分片上传待补 |
 | Metalink | metalink | Optional | **已实现（HTTP 内置）** | v3/v4、优先级选源、SHA-256 |

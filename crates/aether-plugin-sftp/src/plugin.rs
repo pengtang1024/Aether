@@ -6,7 +6,7 @@ use std::thread;
 
 use aether_plugin_sdk::task::{shared_progress, SharedProgress, TaskControl};
 use aether_plugin_sdk::{
-    Capability, HostCommand, Metadata, Plugin, PluginContext, PluginEvent, SdkError,
+    Capability, HostCommand, Init, Metadata, Plugin, PluginContext, PluginEvent, SdkError,
 };
 
 use crate::sftp;
@@ -49,6 +49,11 @@ impl Plugin for SftpPlugin {
 
     fn capabilities(&self) -> &[Capability] {
         CAPABILITIES
+    }
+
+    fn on_init(&mut self, _ctx: &mut PluginContext, init: &Init) -> Result<(), SdkError> {
+        sftp::set_data_dir(&init.data_dir);
+        Ok(())
     }
 
     fn on_command(

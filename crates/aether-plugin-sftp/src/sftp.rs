@@ -1,20 +1,22 @@
 //! SFTP URL parsing and download using libssh2.
 
+use std::collections::BTreeMap;
+use std::fmt::Write as _;
 use std::fs::{self, OpenOptions};
 use std::io::{Read, Seek, SeekFrom};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use aether_plugin_sdk::fsutil::sanitize_filename;
 use aether_plugin_sdk::task::{ProgressSnapshot, SharedProgress, TaskControl};
 use aether_plugin_sdk::{
-    Checksum, ChecksumAlgorithm, ErrorKind, FileInfo, Metadata, PluginError, PluginEvent,
+    Checksum, ChecksumAlgorithm, ErrorKind, FileInfo, LogLevel, Metadata, PluginError, PluginEvent,
     PluginSender, TaskPaths, TaskSpec,
 };
 use percent_encoding::percent_decode_str;
-use ssh2::Session;
+use ssh2::{CheckResult, HashType, HostKeyType, KnownHostFileKind, Session};
 use thiserror::Error;
 use url::Url;
 
@@ -22,6 +24,288 @@ const CHUNK: usize = 64 * 1024;
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 const NO_CREDENTIALS: &str = "no credentials: set a password, sftp_key, or an SSH agent";
+
+/// Optional settings key holding a pinned SHA-256 host-key fingerprint.
+pub const AUTH_HOST_KEY_FINGERPRINT_SETTING: &str = "sftp_host_key_fingerprint";
+
+/// Name of the trust-on-first-use file inside the plugin's data directory.
+pub const SFTP_KNOWN_HOSTS_FILE: &str = "sftp-known-hosts";
+
+/// Remediation text shared by every host-key rejection path.
+const HOST_KEY_REMEDIATION: &str = "To reset trust, delete the 'sftp-known-hosts' file in the \
+     plugin data directory and re-verify the new fingerprint out of band, or set/fix the \
+     'sftp_host_key_fingerprint' setting to the correct SHA-256 fingerprint.";
+
+/// Plugin data directory, recorded by `SftpPlugin::on_init` for host-key trust.
+static DATA_DIR: OnceLock<PathBuf> = OnceLock::new();
+
+/// Record the plugin data directory (called once from `on_init`).
+pub fn set_data_dir(path: impl Into<PathBuf>) {
+    let _ = DATA_DIR.set(path.into());
+}
+
+/// SHA-256 hex fingerprint of a raw SSH host-key blob (tools use this for pins).
+pub fn sha256_hex_fingerprint(key: &[u8]) -> String {
+    aether_plugin_sdk::checksum::sha256_bytes(key)
+}
+
+/// Alias with the SSH-specific name used by the verification layer/tests.
+pub fn fingerprint_from_raw_key(key: &[u8]) -> String {
+    sha256_hex_fingerprint(key)
+}
+
+/// Read a settings field as an optional string; blank/non-string means absent.
+pub fn optional_text_setting(settings: &serde_json::Value, key: &str) -> Option<String> {
+    settings
+        .get(key)
+        .and_then(serde_json::Value::as_str)
+        .filter(|value| !value.trim().is_empty())
+        .map(ToOwned::to_owned)
+}
+
+/// How a host key is trusted for one connection.
+#[derive(Debug, Clone, Copy)]
+pub enum PinConfig<'a> {
+    /// No explicit pin: fall back to trust-on-first-use.
+    None,
+    /// Operator-supplied SHA-256 fingerprint (hex, optionally colon-separated
+    /// or `SHA256:`-prefixed). Must match, otherwise fail closed.
+    Pinned(&'a str),
+}
+
+/// Result of a successful host-key check.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum HostKeyVerification {
+    /// The key matched a pin or an already-trusted entry.
+    Trusted { fingerprint: String },
+    /// First use: the key was recorded in the trust file and accepted.
+    FirstTrusted { fingerprint: String },
+}
+
+/// Location of the TOFU trust file (inside the plugin data directory).
+#[derive(Debug, Clone)]
+pub struct KnownHostStore {
+    path: PathBuf,
+}
+
+impl KnownHostStore {
+    pub fn new(path: impl Into<PathBuf>) -> Self {
+        Self { path: path.into() }
+    }
+
+    /// Resolve the store from the plugin data directory recorded at init.
+    pub fn from_data_dir() -> Option<Self> {
+        DATA_DIR
+            .get()
+            .map(|dir| Self::new(dir.join(SFTP_KNOWN_HOSTS_FILE)))
+    }
+
+    fn persist(&self, known_hosts: &ssh2::KnownHosts) -> Result<(), SftpError> {
+        let mapped = |e: std::io::Error| {
+            SftpError::HostKeyCheckFailed(format!("cannot create trust directory: {e}"))
+        };
+        if let Some(parent) = self.path.parent() {
+            fs::create_dir_all(parent).map_err(mapped)?;
+            restrict(parent, true);
+        }
+        known_hosts
+            .write_file(&self.path, KnownHostFileKind::OpenSSH)
+            .map_err(|e| SftpError::HostKeyCheckFailed(format!("cannot write trust file: {e}")))?;
+        restrict(&self.path, false);
+        Ok(())
+    }
+}
+
+/// Restrict a file or directory to owner-only access (best effort on non-Unix).
+fn restrict(path: &Path, directory: bool) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = if directory { 0o700 } else { 0o600 };
+        let _ = fs::set_permissions(path, fs::Permissions::from_mode(mode));
+    }
+    #[cfg(not(unix))]
+    let _ = (path, directory);
+}
+
+/// Minimal base64 decoder for keys stored by libssh2 in known_hosts format.
+/// Avoids a new dependency just to read back a stored key for mismatch reporting.
+fn decode_base64(value: &str) -> Option<Vec<u8>> {
+    fn val(byte: u8) -> Option<u8> {
+        match byte {
+            b'A'..=b'Z' => Some(byte - b'A'),
+            b'a'..=b'z' => Some(byte - b'a' + 26),
+            b'0'..=b'9' => Some(byte - b'0' + 52),
+            b'+' => Some(62),
+            b'/' => Some(63),
+            _ => None,
+        }
+    }
+    let mut out = Vec::new();
+    let mut accumulator = 0u32;
+    let mut bits = 0u32;
+    for byte in value.bytes() {
+        if byte == b'=' || byte.is_ascii_whitespace() {
+            continue;
+        }
+        let digit = val(byte)? as u32;
+        accumulator = (accumulator << 6) | digit;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push((accumulator >> bits) as u8);
+        }
+    }
+    Some(out)
+}
+
+/// Normalise a fingerprint string into comparable lowercase hex.
+fn normalized_fingerprint(value: &str) -> String {
+    value
+        .strip_prefix("SHA256:")
+        .or_else(|| value.strip_prefix("sha256:"))
+        .unwrap_or(value)
+        .chars()
+        .filter(|c| c.is_ascii_hexdigit())
+        .flat_map(|c| c.to_lowercase())
+        .collect()
+}
+
+fn host_identity(host: &str, port: u16) -> String {
+    format!("[{host}]:{port}")
+}
+
+/// Verify a host key using a fingerprint already computed by
+/// `Session::host_key_hash(HashType::Sha256)`. The raw key/type is retained for
+/// known_hosts storage and `check_port`.
+pub fn verify_host_key_with_fingerprint(
+    fingerprint: &str,
+    host_key: Option<(&[u8], HostKeyType)>,
+    pin: PinConfig<'_>,
+    store: &KnownHostStore,
+    host: &str,
+    port: u16,
+) -> Result<HostKeyVerification, SftpError> {
+    let Some((key, key_type)) = host_key else {
+        return Err(SftpError::HostKeyCheckFailed(
+            "ssh2 reported no host key after handshake".into(),
+        ));
+    };
+
+    // Explicit pin wins over TOFU.
+    if let PinConfig::Pinned(expected_pin) = pin {
+        let expected = normalized_fingerprint(expected_pin);
+        if expected.is_empty() {
+            return Err(SftpError::HostKeyCheckFailed(
+                "configured host key fingerprint is not valid hex".into(),
+            ));
+        }
+        let actual = normalized_fingerprint(fingerprint);
+        let accepted = actual == expected;
+        return if accepted {
+            Ok(HostKeyVerification::Trusted {
+                fingerprint: fingerprint.to_owned(),
+            })
+        } else {
+            Err(SftpError::HostKeyMismatch {
+                host: host.to_owned(),
+                expected: expected_pin.to_owned(),
+                actual: fingerprint.to_owned(),
+            })
+        };
+    }
+
+    // TOFU: load the trust file, if any. A corrupt file must fail closed.
+    let session =
+        Session::new().map_err(|e| SftpError::HostKeyCheckFailed(format!("ssh2 init: {e}")))?;
+    let mut known_hosts = session
+        .known_hosts()
+        .map_err(|e| SftpError::HostKeyCheckFailed(format!("known_hosts init: {e}")))?;
+    if store.path.exists() {
+        known_hosts
+            .read_file(&store.path, KnownHostFileKind::OpenSSH)
+            .map_err(|e| SftpError::HostKeyCheckFailed(format!("cannot read trust file: {e}")))?;
+    }
+
+    match known_hosts.check_port(host, port, key) {
+        CheckResult::Match => Ok(HostKeyVerification::Trusted {
+            fingerprint: fingerprint.to_owned(),
+        }),
+        CheckResult::NotFound => {
+            let identity = host_identity(host, port);
+            known_hosts
+                .add(&identity, key, &identity, key_type.into())
+                .map_err(|e| {
+                    SftpError::HostKeyCheckFailed(format!("cannot record host key: {e}"))
+                })?;
+            store.persist(&known_hosts)?;
+            Ok(HostKeyVerification::FirstTrusted {
+                fingerprint: fingerprint.to_owned(),
+            })
+        }
+        CheckResult::Mismatch => {
+            let identity = host_identity(host, port);
+            let expected = known_hosts
+                .hosts()
+                .ok()
+                .and_then(|hosts| {
+                    hosts
+                        .into_iter()
+                        .find(|entry| {
+                            entry.name() == Some(host) || entry.name() == Some(identity.as_str())
+                        })
+                        .and_then(|entry| decode_base64(entry.key()))
+                })
+                .map(|bytes| sha256_hex_fingerprint(&bytes))
+                .unwrap_or_else(|| "unknown (see sftp-known-hosts)".to_owned());
+            Err(SftpError::HostKeyMismatch {
+                host: host.to_owned(),
+                expected,
+                actual: fingerprint.to_owned(),
+            })
+        }
+        CheckResult::Failure => Err(SftpError::HostKeyCheckFailed(
+            "libssh2 could not check the host key against the trust file".into(),
+        )),
+    }
+}
+
+/// Verify a raw host key, computing its SHA-256 fingerprint internally.
+///
+/// The test-friendly entry point; the real connection path uses
+/// `verify_host_key_with_fingerprint` with the key type reported by ssh2.
+pub fn verify_host_key(
+    host_key: Option<&[u8]>,
+    pin: PinConfig<'_>,
+    store: &KnownHostStore,
+    host: &str,
+    port: u16,
+) -> Result<HostKeyVerification, SftpError> {
+    let fingerprint = host_key.map(sha256_hex_fingerprint).unwrap_or_default();
+    // A concrete key type is required when libssh2 stores a first-use entry.
+    let key_with_type = host_key.map(|key| (key, HostKeyType::Ed25519));
+    verify_host_key_with_fingerprint(&fingerprint, key_with_type, pin, store, host, port)
+}
+
+/// Convert a first-use event into a structured Log event for the host.
+pub fn first_use_log_event(fingerprint: &str) -> PluginEvent {
+    let mut fields = BTreeMap::new();
+    fields.insert("fingerprint".into(), serde_json::json!(fingerprint));
+    PluginEvent::Log {
+        level: LogLevel::Info,
+        message: format!(
+            "SFTP host key trusted on first use (SHA-256: {fingerprint}). {HOST_KEY_REMEDIATION}"
+        ),
+        fields,
+    }
+}
+
+/// Append host-key remediation guidance to an error message.
+fn with_remediation(message: impl std::fmt::Display) -> String {
+    let mut text = message.to_string();
+    let _ = write!(text, " {HOST_KEY_REMEDIATION}");
+    text
+}
 
 #[derive(Debug, Clone)]
 struct Target {
@@ -126,10 +410,7 @@ fn select_auth(
 }
 
 fn text_setting(settings: &serde_json::Value, key: &str) -> Option<String> {
-    settings
-        .get(key)
-        .and_then(serde_json::Value::as_str)
-        .map(ToOwned::to_owned)
+    optional_text_setting(settings, key)
 }
 
 fn non_empty(value: String) -> Option<String> {
@@ -253,8 +534,12 @@ fn run_inner(
         return Err(SftpError::Canceled);
     }
     let target = Target::parse(&task.url)?;
+    let pin = optional_text_setting(&task.settings, AUTH_HOST_KEY_FINGERPRINT_SETTING);
     let auth = target.auth_plan(&task.settings)?;
-    let (session, _) = connect(&target, &auth)?;
+    let (session, _, first_use_event) = connect(&target, &auth, pin.as_deref())?;
+    if let Some(event) = first_use_event {
+        let _ = sender.send(&event);
+    }
     let sftp = session.sftp()?;
     let mut remote = sftp.open(&target.path)?;
     let size = remote.stat()?.size.unwrap_or(0);
@@ -384,7 +669,7 @@ fn run_inner(
 
 fn connect_and_stat(target: &Target) -> Result<u64, SftpError> {
     let auth = target.auth_plan(&serde_json::Value::Null)?;
-    let (session, _) = connect(target, &auth)?;
+    let (session, _, _) = connect(target, &auth, None)?;
     let sftp = session.sftp()?;
     let stat = sftp.stat(Path::new(&target.path))?;
     Ok(stat.size.unwrap_or(0))
@@ -426,14 +711,52 @@ pub fn connect_with_timeout(host: &str, port: u16) -> Result<TcpStream, SftpErro
     }
 }
 
-fn connect(target: &Target, auth: &AuthPlan) -> Result<(Session, TcpStream), SftpError> {
+fn connect(
+    target: &Target,
+    auth: &AuthPlan,
+    pin: Option<&str>,
+) -> Result<(Session, TcpStream, Option<PluginEvent>), SftpError> {
     let tcp = connect_with_timeout(&target.host, target.port)?;
     tcp.set_read_timeout(Some(Duration::from_secs(60)))?;
     let mut session = Session::new()?;
     session.set_tcp_stream(tcp.try_clone()?);
     session.handshake()?;
+
+    // Verify the host key BEFORE handing over any credential. Both the raw key
+    // (for known_hosts storage / comparison) and the SHA-256 hash (for the
+    // human-readable fingerprint) are required; absence fails closed.
+    let host_key = session.host_key();
+    let fingerprint = host_key
+        .and_then(|_| session.host_key_hash(HashType::Sha256))
+        .map(sha256_hex_fingerprint)
+        .ok_or_else(|| {
+            SftpError::HostKeyCheckFailed(
+                "ssh2 reported no host key or SHA-256 hash after handshake".into(),
+            )
+        })?;
+    let store = KnownHostStore::from_data_dir().ok_or_else(|| {
+        SftpError::HostKeyCheckFailed("plugin data directory is unavailable".into())
+    })?;
+    let pin_config = match pin {
+        Some(value) => PinConfig::Pinned(value),
+        None => PinConfig::None,
+    };
+    let first_use_event = match verify_host_key_with_fingerprint(
+        &fingerprint,
+        host_key,
+        pin_config,
+        &store,
+        &target.host,
+        target.port,
+    )? {
+        HostKeyVerification::FirstTrusted { fingerprint } => {
+            Some(first_use_log_event(&fingerprint))
+        }
+        HostKeyVerification::Trusted { .. } => None,
+    };
+
     authenticate(&session, &target.username, auth)?;
-    Ok((session, tcp))
+    Ok((session, tcp, first_use_event))
 }
 
 fn authenticate(session: &Session, username: &str, auth: &AuthPlan) -> Result<(), SftpError> {
@@ -525,6 +848,16 @@ pub enum SftpError {
 
     #[error("protocol error: {0}")]
     Protocol(String),
+
+    #[error("SSH host key changed for {host}: expected {expected}, actual {actual}")]
+    HostKeyMismatch {
+        host: String,
+        expected: String,
+        actual: String,
+    },
+
+    #[error("SSH host key check failed: {0}")]
+    HostKeyCheckFailed(String),
 }
 
 impl SftpError {
@@ -544,6 +877,20 @@ impl SftpError {
             Self::Url(error) => PluginError::new(ErrorKind::Protocol, error.to_string()),
             Self::Sdk(error) => PluginError::new(ErrorKind::Internal, error.to_string()),
             Self::Protocol(message) => PluginError::new(ErrorKind::Protocol, message.clone()),
+            Self::HostKeyMismatch {
+                host,
+                expected,
+                actual,
+            } => PluginError::new(
+                ErrorKind::RemoteChanged,
+                with_remediation(format!(
+                    "SSH host key changed for {host}: expected {expected}, actual {actual}"
+                )),
+            ),
+            Self::HostKeyCheckFailed(message) => PluginError::new(
+                ErrorKind::RemoteChanged,
+                with_remediation(format!("SSH host key check failed: {message}")),
+            ),
         }
     }
 }

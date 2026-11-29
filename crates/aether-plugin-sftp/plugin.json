@@ -20,7 +20,8 @@
         "fields": [
           { "key": "sftp_key", "type": "string" },
           { "key": "sftp_passphrase", "type": "secret" },
-          { "key": "sftp_agent", "type": "bool", "default": true }
+          { "key": "sftp_agent", "type": "bool", "default": true },
+          { "key": "sftp_host_key_fingerprint", "type": "string" }
         ]
       }
     ]
