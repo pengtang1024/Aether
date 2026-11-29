@@ -367,7 +367,10 @@ fn download_vod(
 
 /// Live (no `#EXT-X-ENDLIST`) behaviour: refresh the media playlist, append
 /// only segments that were not written yet, and keep the task alive until
-/// the publisher ends the stream or the task is canceled.
+/// the publisher ends the stream, `hls_live_idle_polls` consecutive refreshes
+/// bring no new segment, or the task is canceled. Idle completion reuses the
+/// normal endlist completion path so downloaded segments, progress, checksum
+/// and `Completed` are handled identically.
 ///
 /// `transcode_to` is intentionally skipped: a live stream has no stable end
 /// to remux, so the note is reported through `plugin_state` instead.
@@ -427,6 +430,7 @@ fn download_live(
     let mut first_batch = true;
     let mut idle_polls = 0_u64;
     let mut failures = 0_u32;
+    let mut idle_finished = false;
 
     loop {
         match writer.append(&media, control) {
@@ -439,6 +443,21 @@ fn download_live(
                     emit_live_progress(sender, task, &mut snapshot, progress);
                     last_progress = Instant::now();
                     first_batch = false;
+                }
+                // A configured limit of zero keeps the legacy behaviour of
+                // polling forever; any positive limit ends the task normally
+                // after that many consecutive refreshes without new segments.
+                if config.idle_polls > 0 && idle_polls >= config.idle_polls {
+                    let _ = sender.send(&PluginEvent::Log {
+                        level: aether_plugin_sdk::LogLevel::Info,
+                        message: format!(
+                            "live playlist had no new segments for {idle_polls} consecutive polls (limit {}), finishing with downloaded segments",
+                            config.idle_polls
+                        ),
+                        fields: Default::default(),
+                    });
+                    idle_finished = true;
+                    break;
                 }
             }
             Err(MediaError::Canceled) => {
@@ -506,6 +525,7 @@ fn download_live(
         "live": true,
         "idle_polls": idle_polls,
         "idle_poll_limit": config.idle_polls,
+        "finish_reason": if idle_finished { "idle" } else { "endlist" },
     });
     if crate::transcode::target_container(task).is_some() {
         plugin_state["transcode"] = serde_json::json!({
@@ -542,6 +562,9 @@ impl LiveConfig {
         let interval_ms = setting_u64(&task.settings, "hls_live_interval_ms")
             .unwrap_or(LIVE_INTERVAL_DEFAULT_MS)
             .clamp(LIVE_INTERVAL_MIN_MS, LIVE_INTERVAL_MAX_MS);
+        // Zero disables idle detection (legacy "poll forever" behaviour);
+        // any positive value is the number of consecutive empty refreshes
+        // after which the live task finishes normally.
         let idle_polls =
             setting_u64(&task.settings, "hls_live_idle_polls").unwrap_or(LIVE_IDLE_POLLS_DEFAULT);
         Self {
@@ -918,6 +941,13 @@ fn write_state(path: &Path, state: &HlsState) -> Result<(), MediaError> {
 
 #[cfg(test)]
 mod tests {
+    use std::io::Write as _;
+    use std::net::{SocketAddr, TcpListener};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::{Arc, Mutex};
+
+    use aether_plugin_sdk::ipc;
+
     use super::*;
 
     const PLAYLIST: &str = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:0\n#EXTINF:2.0,\nseg0.ts\n#EXTINF:2.0,\nseg1.ts\n#EXT-X-ENDLIST\n";
@@ -1015,5 +1045,291 @@ mod tests {
         })));
         assert_eq!(custom.interval, Duration::from_millis(750));
         assert_eq!(custom.idle_polls, 8);
+
+        // Zero disables idle detection so the pre-fix "poll forever"
+        // behaviour remains available to users who opt out explicitly.
+        let disabled = LiveConfig::from_task(&task(serde_json::json!({
+            "hls_live_idle_polls": 0,
+        })));
+        assert_eq!(disabled.idle_polls, 0);
+    }
+
+    /// Minimal HTTP server for the live-loop tests: the playlist route always
+    /// returns the same live manifest (never `ENDLIST`), while segment routes
+    /// serve fixed bytes. Playlist refreshes are counted so a test can verify
+    /// exactly how many polls ran before the idle limit ended the task.
+    struct LiveFixture {
+        addr: SocketAddr,
+        playlist_hits: Arc<AtomicUsize>,
+    }
+
+    impl LiveFixture {
+        fn playlist_hits(&self) -> usize {
+            self.playlist_hits.load(Ordering::SeqCst)
+        }
+    }
+
+    fn start_live_fixture(playlist: &str, segments: &[(&str, &'static [u8])]) -> LiveFixture {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let playlist = playlist.to_string();
+        let segments: Arc<Vec<(String, &'static [u8])>> = Arc::new(
+            segments
+                .iter()
+                .map(|(path, body)| (path.to_string(), *body))
+                .collect(),
+        );
+        let playlist_hits = Arc::new(AtomicUsize::new(0));
+        let thread_segments = segments.clone();
+        let thread_hits = playlist_hits.clone();
+        thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut stream) = stream else { continue };
+                let segments = thread_segments.clone();
+                let hits = thread_hits.clone();
+                let playlist = playlist.clone();
+                thread::spawn(move || {
+                    let mut request = Vec::new();
+                    let mut buffer = [0_u8; 1024];
+                    let path = loop {
+                        let read = match stream.read(&mut buffer) {
+                            Ok(0) | Err(_) => return,
+                            Ok(read) => read,
+                        };
+                        request.extend_from_slice(&buffer[..read]);
+                        if request.windows(4).any(|window| window == b"\r\n\r\n") {
+                            break String::from_utf8_lossy(&request)
+                                .lines()
+                                .next()
+                                .and_then(|line| line.split_whitespace().nth(1))
+                                .unwrap_or("")
+                                .to_string();
+                        }
+                    };
+                    let (content_type, body): (&str, Vec<u8>) = if path == "/live.m3u8" {
+                        hits.fetch_add(1, Ordering::SeqCst);
+                        (
+                            "application/vnd.apple.mpegurl",
+                            playlist.as_bytes().to_vec(),
+                        )
+                    } else if let Some((_, body)) = segments.iter().find(|(p, _)| p == &path) {
+                        ("video/mp2t", body.to_vec())
+                    } else {
+                        ("text/plain", b"not found".to_vec())
+                    };
+                    let header = format!(
+                        "HTTP/1.1 200 OK\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                        body.len()
+                    );
+                    let _ = stream.write_all(header.as_bytes());
+                    let _ = stream.write_all(&body);
+                });
+            }
+        });
+        LiveFixture {
+            addr,
+            playlist_hits,
+        }
+    }
+
+    /// Runs `download_live` directly against the fixture with a short poll
+    /// interval. Events written by `PluginSender` are decoded from the IPC
+    /// byte stream; an idle-terminated task must emit `Completed` (and never
+    /// `Failed`) within the supplied wall-clock deadline.
+    struct LiveRun {
+        completed: bool,
+        failed: Option<String>,
+        playlist: Option<serde_json::Value>,
+        idle_log: bool,
+        playlist_hits: usize,
+    }
+
+    fn run_live_with_idle_limit(
+        label: &str,
+        idle_polls: Option<u64>,
+        poll_interval_ms: u64,
+        deadline: Duration,
+    ) -> LiveRun {
+        let playlist = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:0\n#EXTINF:2.0,\nseg0.ts\n#EXTINF:2.0,\nseg1.ts\n";
+        let fixture = start_live_fixture(
+            playlist,
+            &[
+                ("/seg0.ts", b"first-segment"),
+                ("/seg1.ts", b"second-segment"),
+            ],
+        );
+        let root = std::env::temp_dir().join(format!(
+            "aether-hls-idle-{label}-{}-{:?}",
+            std::process::id(),
+            Instant::now()
+        ));
+        let staging = root.join("staging");
+        let settings = match idle_polls {
+            Some(limit) => serde_json::json!({
+                "hls_live_interval_ms": poll_interval_ms,
+                "hls_live_idle_polls": limit,
+            }),
+            None => serde_json::json!({ "hls_live_interval_ms": poll_interval_ms }),
+        };
+        let task = TaskSpec {
+            task_id: "live-idle".into(),
+            url: format!("http://{}/live.m3u8", fixture.addr),
+            filename: None,
+            settings,
+            plugin_state: None,
+            expected_size: None,
+            checksum: None,
+            proxy: None,
+        };
+        let paths = TaskPaths {
+            staging: staging.clone(),
+            final_dir: root.join("final"),
+        };
+        let control = Arc::new(TaskControl::new());
+        let progress = aether_plugin_sdk::task::shared_progress();
+        let bytes = Arc::new(Mutex::new(Vec::new()));
+        let writer = SharedEventWriter(bytes.clone());
+        let sender = PluginSender::new(Box::new(writer));
+        let client = reqwest::blocking::Client::new();
+
+        let media_parse = parse_playlist(playlist, &Url::parse(&task.url).unwrap()).unwrap();
+        let HlsPlaylist::Media(first_media) = media_parse else {
+            panic!("expected media playlist");
+        };
+        let playlist_url = Url::parse(&task.url).unwrap();
+
+        let (tx, rx) = std::sync::mpsc::channel();
+        let sender_thread = sender.clone();
+        let control_thread = control.clone();
+        let task_thread = task.clone();
+        let paths_thread = paths.clone();
+        let progress_thread = progress.clone();
+        std::thread::spawn(move || {
+            let result = download_live(
+                &sender_thread,
+                &client,
+                &task_thread,
+                &paths_thread,
+                &control_thread,
+                &progress_thread,
+                *first_media,
+                playlist_url,
+            );
+            let _ = tx.send(result);
+        });
+
+        let started = Instant::now();
+        let mut completed = false;
+        let mut failed = None;
+        let mut plugin_state = None;
+        let mut idle_log = false;
+        while started.elapsed() < deadline {
+            // Decode complete frames only; a partial frame at the tail is
+            // simply retried on the next poll.
+            let snapshot = bytes.lock().unwrap().clone();
+            let mut cursor = std::io::Cursor::new(snapshot);
+            loop {
+                let position = cursor.position() as usize;
+                let frame: PluginEvent = match ipc::read_frame(&mut cursor) {
+                    Ok(Some(event)) => event,
+                    Ok(None) | Err(_) => {
+                        cursor.set_position(position as u64);
+                        break;
+                    }
+                };
+                match frame {
+                    PluginEvent::Completed {
+                        plugin_state: state,
+                        ..
+                    } => {
+                        completed = true;
+                        plugin_state = state;
+                    }
+                    PluginEvent::Failed { error, .. } => failed = Some(format!("{error:?}")),
+                    PluginEvent::Log { message, .. } if message.contains("consecutive polls") => {
+                        idle_log = true;
+                    }
+                    _ => {}
+                }
+            }
+            if completed || failed.is_some() {
+                break;
+            }
+            thread::sleep(Duration::from_millis(10));
+        }
+        if !completed && failed.is_none() {
+            // Unblock a hung worker so the test process can exit; this is the
+            // exact "never ends" symptom the fix must prevent.
+            control.cancel();
+            let _ = rx.recv_timeout(Duration::from_secs(2));
+            panic!("live task did not finish within {:?}", deadline);
+        }
+        let result = rx.recv_timeout(Duration::from_secs(2)).unwrap();
+        assert!(result.is_ok(), "download_live returned error: {result:?}");
+
+        let output = fs::read(staging.join("live.ts")).unwrap();
+        assert_eq!(output, b"first-segmentsecond-segment");
+
+        fs::remove_dir_all(&root).ok();
+        LiveRun {
+            completed,
+            failed,
+            playlist: plugin_state,
+            idle_log,
+            playlist_hits: fixture.playlist_hits(),
+        }
+    }
+
+    #[derive(Clone)]
+    struct SharedEventWriter(Arc<Mutex<Vec<u8>>>);
+
+    impl std::io::Write for SharedEventWriter {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(buf);
+            Ok(buf.len())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn live_task_finishes_on_idle_without_endlist() {
+        let run = run_live_with_idle_limit("default", None, 500, Duration::from_secs(8));
+        assert!(run.completed, "idle live task must complete normally");
+        assert!(run.failed.is_none(), "unexpected failure: {:?}", run.failed);
+        assert!(
+            run.idle_log,
+            "an idle-completion diagnostic should be logged"
+        );
+        let state = run.playlist.expect("Completed must carry plugin_state");
+        assert_eq!(state["finish_reason"], "idle");
+        assert_eq!(state["idle_poll_limit"], 3);
+        assert_eq!(state["segments"], 2);
+        // The initial playlist is passed in directly; the fixture should see
+        // exactly 3 idle refreshes before the limit breaks the loop.
+        assert_eq!(run.playlist_hits, 3);
+    }
+
+    #[test]
+    fn custom_idle_limit_finishes_earlier_than_default() {
+        let custom = run_live_with_idle_limit("custom-2", Some(2), 500, Duration::from_secs(8));
+        let default = run_live_with_idle_limit("default-3", None, 500, Duration::from_secs(8));
+        assert!(custom.completed && default.completed);
+        assert!(custom.failed.is_none() && default.failed.is_none());
+        assert_eq!(
+            custom.playlist.as_ref().unwrap()["idle_poll_limit"],
+            2,
+            "the configured limit must be used, not the default"
+        );
+        assert_eq!(custom.playlist.as_ref().unwrap()["finish_reason"], "idle");
+        assert_eq!(default.playlist.as_ref().unwrap()["idle_poll_limit"], 3);
+        assert!(
+            custom.playlist_hits < default.playlist_hits,
+            "custom limit=2 should finish before default limit=3 (custom {} hits, default {} hits)",
+            custom.playlist_hits,
+            default.playlist_hits
+        );
     }
 }
