@@ -5,6 +5,8 @@ versioning; 0.x releases may still change structure.
 
 ## [Unreleased]
 
+## [0.6.7] - 2026-11-30
+
 ### Security
 
 - 收紧数据库备份文件权限至仅所有者可读写（0600），避免同机其他用户读取 cookies、令牌与代理口令。
