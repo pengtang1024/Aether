@@ -218,6 +218,10 @@ impl TaskStore {
             }
         }
         Self::configure(&connection)?;
+        // Gate before migrate(): an inconsistent database must be rejected
+        // without SQLite writing a single byte (e.g. the v5 branch creating
+        // disabled_plugins on a db that only claims to be v4).
+        Self::validate_schema(&connection)?;
         Self::migrate(&connection)?;
         Ok(Self { connection })
     }
@@ -225,6 +229,7 @@ impl TaskStore {
     pub fn open_in_memory() -> Result<Self, StoreError> {
         let connection = Connection::open_in_memory()?;
         Self::configure(&connection)?;
+        Self::validate_schema(&connection)?;
         Self::migrate(&connection)?;
         Ok(Self { connection })
     }
@@ -233,6 +238,107 @@ impl TaskStore {
         connection.busy_timeout(std::time::Duration::from_secs(5))?;
         connection.execute_batch("PRAGMA foreign_keys = ON;")?;
         Ok(())
+    }
+
+    /// Newest schema version this build can interpret. A database claiming a
+    /// higher version is checked against this known-good shape (forward
+    /// compatible), rather than rejected purely for being "from the future".
+    const LATEST_SCHEMA_VERSION: i64 = 5;
+
+    /// Tables a database at `user_version >= 1` must actually contain.
+    const BASE_TABLES: &[&str] = &["tasks", "task_files", "plugin_settings", "task_logs"];
+
+    /// `tasks` columns introduced by the v1 schema.
+    const BASE_TASK_COLUMNS: &[&str] = &[
+        "id",
+        "url",
+        "plugin_id",
+        "filename",
+        "state",
+        "downloaded",
+        "total",
+        "speed_bps",
+        "error_kind",
+        "error_message",
+        "error_retryable",
+        "settings",
+        "plugin_state",
+        "created_at",
+        "updated_at",
+        "completed_at",
+    ];
+
+    /// Read-only consistency gate: the objects promised by `PRAGMA
+    /// user_version` must really exist. Expected set is a subset of the actual
+    /// set, so extra tables/columns (future versions) are tolerated. Called
+    /// before any migration writes so a broken database is left byte-for-byte
+    /// untouched and the failure is reported at open time instead of on the
+    /// first query.
+    fn validate_schema(connection: &Connection) -> Result<(), StoreError> {
+        let version: i64 = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+        // Version 0 is a fresh database with no promised schema yet.
+        if version <= 0 {
+            return Ok(());
+        }
+        let effective = version.min(Self::LATEST_SCHEMA_VERSION);
+        let mut missing: Vec<String> = Vec::new();
+
+        let tables: Vec<String> = {
+            let mut statement = connection.prepare(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+            )?;
+            let rows = statement
+                .query_map([], |row| row.get(0))?
+                .collect::<Result<_, _>>()?;
+            rows
+        };
+
+        if effective >= 1 {
+            for table in Self::BASE_TABLES {
+                if !tables.iter().any(|name| name == table) {
+                    missing.push(format!("table '{table}'"));
+                }
+            }
+        }
+        if effective >= 5 && !tables.iter().any(|name| name == "disabled_plugins") {
+            missing.push("table 'disabled_plugins'".to_owned());
+        }
+
+        // Only inspect columns when `tasks` is present, so a wholly missing
+        // table does not also emit a confusing pile of missing-column lines.
+        if tables.iter().any(|name| name == "tasks") {
+            let columns: Vec<String> = {
+                let mut statement = connection.prepare("PRAGMA table_info(tasks)")?;
+                let rows = statement
+                    .query_map([], |row| row.get::<_, String>(1))?
+                    .collect::<Result<_, _>>()?;
+                rows
+            };
+            let mut expected: Vec<&str> = Self::BASE_TASK_COLUMNS.to_vec();
+            if effective >= 2 {
+                expected.push("target_dir");
+            }
+            if effective >= 3 {
+                expected.push("retry_attempts");
+                expected.push("retry_at");
+            }
+            if effective >= 4 {
+                expected.push("priority");
+            }
+            for column in expected {
+                if !columns.iter().any(|name| name == column) {
+                    missing.push(format!("column 'tasks.{column}'"));
+                }
+            }
+        }
+
+        if missing.is_empty() {
+            return Ok(());
+        }
+        Err(StoreError::Invalid(format!(
+            "database schema inconsistent: PRAGMA user_version={version} but missing {}; refusing to open to avoid data loss. Restore a backup or use the application version that created this database.",
+            missing.join(", ")
+        )))
     }
 
     fn migrate(connection: &Connection) -> Result<(), StoreError> {
@@ -1281,6 +1387,161 @@ mod tests {
             .query_row("PRAGMA user_version", [], |row| row.get(0))
             .unwrap();
         assert_eq!(version, 5);
+        drop(store);
+        fs::remove_file(&path).ok();
+    }
+
+    /// Build a database file with the supplied DDL and take a byte snapshot,
+    /// so tests can prove that `open` neither repairs nor rewrites a broken DB.
+    fn inconsistent_db(name: &str, setup_sql: &str) -> (std::path::PathBuf, Vec<u8>) {
+        let path = std::env::temp_dir().join(format!(
+            "aether-store-inconsistent-{}-{}-{}.db",
+            std::process::id(),
+            name,
+            now_ms()
+        ));
+        fs::remove_file(&path).ok();
+        {
+            let connection = rusqlite::Connection::open(&path).unwrap();
+            connection.execute_batch(setup_sql).unwrap();
+        }
+        let bytes = fs::read(&path).unwrap();
+        (path, bytes)
+    }
+
+    #[test]
+    fn rejects_user_version_ahead_of_schema() {
+        let (path, before) = inconsistent_db("v4-no-tables", "PRAGMA user_version = 4;");
+        let error = TaskStore::open(&path)
+            .err()
+            .expect("a db claiming v4 with no tables must be rejected");
+        match &error {
+            StoreError::Invalid(message) => {
+                assert!(message.contains("user_version=4"), "unexpected: {message}");
+                assert!(message.contains("tasks"), "unexpected: {message}");
+                assert!(
+                    message.contains("Restore a backup"),
+                    "unexpected: {message}"
+                );
+            }
+            other => panic!("expected StoreError::Invalid, got {other:?}"),
+        }
+        assert_eq!(
+            fs::read(&path).unwrap(),
+            before,
+            "rejected database must not be rewritten"
+        );
+        fs::remove_file(&path).ok();
+    }
+
+    #[test]
+    fn rejects_partial_schema_at_high_version() {
+        let (path, before) = inconsistent_db(
+            "v4-missing-column",
+            r#"
+            CREATE TABLE tasks (
+                id TEXT PRIMARY KEY,
+                url TEXT NOT NULL,
+                plugin_id TEXT NOT NULL,
+                filename TEXT,
+                state TEXT NOT NULL,
+                downloaded INTEGER NOT NULL DEFAULT 0,
+                total INTEGER,
+                speed_bps INTEGER NOT NULL DEFAULT 0,
+                error_kind TEXT,
+                error_message TEXT,
+                error_retryable INTEGER NOT NULL DEFAULT 0,
+                settings TEXT NOT NULL DEFAULT '{}',
+                plugin_state TEXT,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL,
+                completed_at INTEGER,
+                target_dir TEXT,
+                retry_attempts INTEGER NOT NULL DEFAULT 0,
+                retry_at INTEGER
+                -- priority deliberately absent although v4 claims it
+            );
+            CREATE TABLE task_files (
+                task_id TEXT NOT NULL,
+                relative_path TEXT NOT NULL,
+                size INTEGER NOT NULL,
+                checksum TEXT,
+                PRIMARY KEY (task_id, relative_path)
+            );
+            CREATE TABLE plugin_settings (
+                plugin_id TEXT PRIMARY KEY,
+                settings TEXT NOT NULL
+            );
+            CREATE TABLE task_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                task_id TEXT NOT NULL,
+                level TEXT NOT NULL,
+                message TEXT NOT NULL,
+                fields TEXT,
+                created_at INTEGER NOT NULL
+            );
+            PRAGMA user_version = 4;
+            "#,
+        );
+        let error = TaskStore::open(&path)
+            .err()
+            .expect("a db with a missing key column must be rejected");
+        match &error {
+            StoreError::Invalid(message) => {
+                assert!(message.contains("user_version=4"), "unexpected: {message}");
+                assert!(message.contains("priority"), "unexpected: {message}");
+            }
+            other => panic!("expected StoreError::Invalid, got {other:?}"),
+        }
+        assert_eq!(
+            fs::read(&path).unwrap(),
+            before,
+            "rejected database must not be rewritten"
+        );
+        fs::remove_file(&path).ok();
+    }
+
+    #[test]
+    fn rejects_high_version_with_no_tables() {
+        let (path, before) = inconsistent_db("v5-empty", "PRAGMA user_version = 5;");
+        let error = TaskStore::open(&path)
+            .err()
+            .expect("an empty db claiming v5 must be rejected");
+        match &error {
+            StoreError::Invalid(message) => {
+                assert!(message.contains("user_version=5"), "unexpected: {message}");
+                assert!(message.contains("tasks"), "unexpected: {message}");
+            }
+            other => panic!("expected StoreError::Invalid, got {other:?}"),
+        }
+        assert_eq!(
+            fs::read(&path).unwrap(),
+            before,
+            "rejected database must not be rewritten"
+        );
+        fs::remove_file(&path).ok();
+    }
+
+    #[test]
+    fn opens_complete_schema_even_at_future_version() {
+        let path = std::env::temp_dir().join(format!(
+            "aether-store-future-{}-{}.db",
+            std::process::id(),
+            now_ms()
+        ));
+        fs::remove_file(&path).ok();
+        {
+            let mut store = TaskStore::open(&path).expect("fresh store opens");
+            store.create_task(&new_task("future")).expect("create");
+        }
+        {
+            let connection = rusqlite::Connection::open(&path).expect("reopen");
+            connection
+                .execute_batch("PRAGMA user_version = 6;")
+                .expect("bump to future version");
+        }
+        let store = TaskStore::open(&path).expect("a complete v5 schema at version 6 must open");
+        assert_eq!(store.list_tasks(10).expect("list").len(), 1);
         drop(store);
         fs::remove_file(&path).ok();
     }
