@@ -5,7 +5,39 @@ versioning; 0.x releases may still change structure.
 
 ## [Unreleased]
 
-_No unreleased changes._
+### Security
+
+- 收紧数据库备份文件权限至仅所有者可读写（0600），避免同机其他用户读取 cookies、令牌与代理口令。
+- 脱敏 baidupan OAuth `access_token`，错误串、探测原因、任务日志与 UI 不再泄露凭据。
+- 按 UTF-8 字符边界截断 SDK 文件名，含多字节字符的远端文件名不再触发 panic（可由 add RPC 触发的拒绝服务）。
+- 停止复用过期的 cloud 静态 `access_token`：不再永不过期、不再写入进程级共享缓存，撤销或轮换后立即失效。
+- 按当前平台校验启动器用户副本哈希，避免误拒正确副本或接受其它架构的程序。
+
+### Changed
+
+- 改用 SHA-256 前四字节计算灰度分桶，消除单字节取模造成的比例偏斜；同一 host+版本的分桶会重新分配（当前清单 rollout=100，无活跃灰度）。
+
+### Fixed
+
+- 校验 daemon `set_task_limit` 的限速参数，非法值不再静默清除限速并谎报成功。
+- 修复 CLI `watch` 断线后 100% 单核空转与选项缺值被吞（把下一个 flag 当成值）。
+- 修复 UI「打开」按钮只弹成功提示却不打开文件的问题，并按真实失败原因显示文案而非一律「校验失败」。
+- 清理更新下载失败后残留的 `.part` 临时文件，重试不再受旧文件干扰。
+- 按 RFC 6266 解析 HTTP `Content-Disposition`，带引号分号的文件名不再被截断，参数名不再大小写敏感。
+- 修正 PAC `timeRange` / `weekdayRange` / `dateRange` 的标准语义与 GMT 简写标记，标准 PAC 文件不再被误判为不匹配。
+- 为 PAC 拉取失败增加冷却期，探测服务宕机时不再每次解析都联网阻塞 10 秒。
+- 在 cdylib 插件探测期间暂存无关事件，修复并发添加任务失败。
+- 裁剪 SDK 文件名结尾句点，Windows 上的落盘名与任务记录保持一致。
+- macOS「打开」改用 `open -R` 在 Finder 定位文件；通知 AppleScript 正确转义换行，多行错误不再导致通知静默丢失。
+- 修复 SFTP 校验失败后残留 staging 导致的重试必败，并为连接增加超时。
+- 修正 aria2 多文件任务进度恒为 0、停止数统计倒退与业务错误误判为 daemon 断连的问题。
+- 让 cloud 瞬时限流（429/5xx/超时）可重试并保留状态码，不再判为永久失败。
+- 让 cloud 探测与下载遵守 daemon 下发的 per-task/PAC 代理。
+- 让 cloud 下载遵守 daemon 下发的限速预算，`SetBudget` 实时生效。
+- 保留 cloud 探测到的 size/etag/content_type/final_url 元数据，任务不再跳过磁盘空间预检。
+- 校验 S3 单连接下载的完成长度，短响应不再被当作成功而留下残缺文件。
+- 让 S3 SigV4 签名与 `x-amz-date` 共用同一时间戳，不再因跨秒产生随机 403。
+- 解码 WebDAV URL 中的用户名/密码，含特殊字符的凭据不再认证失败。
 
 ## [0.6.6] - 2026-11-17
 
