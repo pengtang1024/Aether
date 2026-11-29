@@ -540,7 +540,10 @@ fn start_delayed_server(data: Vec<u8>, delay: Duration) -> DelayedServer {
             });
         }
     });
-    DelayedServer { addr, _drop_tx: drop_tx }
+    DelayedServer {
+        addr,
+        _drop_tx: drop_tx,
+    }
 }
 
 struct DelayedServer {
@@ -1431,8 +1434,14 @@ fn probe_timeout_fails_over_to_healthy_mirror() {
     let outcome = wait_terminal_within(&mut plugin, deadline);
     plugin.shutdown().unwrap();
     fs::remove_dir_all(&root).ok();
-    assert_eq!(outcome, "completed", "probe timeout must fail over to a healthy mirror");
-    assert!(!mirror.ranges.lock().unwrap().is_empty(), "mirror was never used");
+    assert_eq!(
+        outcome, "completed",
+        "probe timeout must fail over to a healthy mirror"
+    );
+    assert!(
+        !mirror.ranges.lock().unwrap().is_empty(),
+        "mirror was never used"
+    );
 }
 
 #[test]
@@ -1460,7 +1469,10 @@ fn cancel_during_probe_exits_within_seconds() {
     });
     let responded = exit_rx.recv_timeout(Duration::from_secs(4)).is_ok();
     fs::remove_dir_all(&root).ok();
-    assert!(responded, "Cancel during probe did not exit within 4 seconds");
+    assert!(
+        responded,
+        "Cancel during probe did not exit within 4 seconds"
+    );
 }
 
 #[test]
@@ -1480,7 +1492,10 @@ fn probe_timeout_without_mirror_fails_instead_of_succeeding() {
     let outcome = wait_terminal_within(&mut plugin, deadline);
     plugin.shutdown().unwrap();
     fs::remove_dir_all(&root).ok();
-    assert_eq!(outcome, "failed", "a hanging source without mirrors must fail");
+    assert_eq!(
+        outcome, "failed",
+        "a hanging source without mirrors must fail"
+    );
 }
 
 #[test]
@@ -1501,5 +1516,8 @@ fn slow_source_within_probe_timeout_still_succeeds() {
     let outcome = wait_terminal_within(&mut plugin, deadline);
     plugin.shutdown().unwrap();
     fs::remove_dir_all(&root).ok();
-    assert_eq!(outcome, "completed", "a source answering within the timeout must succeed");
+    assert_eq!(
+        outcome, "completed",
+        "a source answering within the timeout must succeed"
+    );
 }
