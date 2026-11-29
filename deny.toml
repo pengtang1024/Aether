@@ -30,6 +30,24 @@ ignore = [
     # Aether's BT listener is TCP-only (ListenerMode::TcpOnly) and does not
     # drive that path. Revisit when librqbit-utp moves to ringbuf >=0.5.2.
     { id = "RUSTSEC-2026-0293", reason = "ringbuf pinned by librqbit-utp 0.7; affected Drop-panic path not used (TCP-only listener)" },
+    # chrono 0.4.45 is unmaintained (informational, no patched version; all
+    # 0.4.x affected). Mixed transitive + direct usage: three transitive
+    # chains (Slint i-slint-core 1.18.1, librqbit-dht 9.1.0, suppaftp 10.0.2)
+    # are pinned upstream and outside our control; our own ~14 call sites in
+    # aether-daemon/aether-plugin-s3 are limited to UTC/local time formatting
+    # and AWS SigV4 timestamps. Migrating our call sites to jiff/time removes
+    # only the direct chains, so upstream coordination is required. Remove
+    # this ignore when Slint/librqbit/suppaftp all upgrade to chrono-free
+    # versions AND our own call sites have migrated to jiff/time.
+    { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained (no patched version, all 0.4.x affected); mixed transitive + direct usage: transitive via Slint i-slint-core 1.18.1, librqbit-dht 9.1.0, suppaftp 10.0.2 plus ~14 direct call sites in aether-daemon/aether-plugin-s3; migrating our code to jiff/time only removes half the chains and needs upstream coordination; remove when those upstreams are chrono-free and our call sites are migrated" },
+    # pin-utils 0.1.1 is unmaintained (upstream rust-lang/pin-utils archived
+    # 2026-10-01, no patched version). The only chain is pin-utils <- spin_on
+    # 0.1.1 <- slint-build/slint-macros 1.18.1, which are build-dependencies
+    # and a proc-macro: build-time only, never in the shipped runtime
+    # artifact. Slint upstream PR #15078 replaces pin_mut! with
+    # core::pin::pin! (merged); remove this ignore when upgrading to Slint
+    # >=1.19 and `cargo tree -i pin-utils` confirms the chain is gone.
+    { id = "RUSTSEC-2026-0441", reason = "pin-utils unmaintained (upstream archived 2026-10-01, no patched version); build-time only, not shipped: sole chain pin-utils <- spin_on 0.1.1 <- slint-build/slint-macros 1.18.1 (build-dependencies and proc-macro, never in runtime artifact); Slint upstream PR #15078 replaces pin_mut! with core::pin::pin! (merged); remove when upgrading to Slint >=1.19 and cargo tree -i pin-utils confirms the chain is gone" },
 ]
 
 [licenses]
