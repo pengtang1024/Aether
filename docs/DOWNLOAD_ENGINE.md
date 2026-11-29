@@ -10,28 +10,29 @@
 
 ## 0. 当前支持状态（先看这里）
 
-**Aether 0.1.0 只有 Host UI mockup，没有任何协议插件。** 文档里写的是目标能力，不是
-已经实现的能力；真实下载从 Host/Plugin P0 + HTTP 插件 P1 开始。
+**当前状态：Host + 17 个第一方插件（16 个下载插件 + 1 个 aria2 RPC 兼容服务插件）已随包接入 daemon 与 Slint 插件页。** 下表只给粗粒度轮廓；逐协议的准确支持级别、已知缺口与明确不做的清单以 [SUPPORT_MATRIX.md](SUPPORT_MATRIX.md) 为唯一来源，本文第 5–8 节描述插件内部实现。
 
-| 能力 | 0.1.0 现状 | 设计目标 |
+| 能力 | 当前状态 | 说明 |
 | --- | --- | --- |
-| 真实 HTTP/HTTPS 下载 | ❌ 未实现（模拟） | Phase 1 |
-| 分段/多连接/断点续传 | ❌ 未实现 | Phase 1 |
-| 文件校验/原子落盘 | ❌ 未实现 | Phase 1 |
-| 真实任务调度/限速/代理 | ✅：daemon 并发上限 + FIFO 队列、任务级 token-bucket 限速、系统/手动/PAC 代理 | Phase 2 |
-| BitTorrent / Magnet | ❌ 未实现 | Phase 3 |
-| FTP/FTPS | ❌ 未实现 | Phase 4 |
-| HLS/DASH | ❌ 未实现 | Phase 4 |
-| Metalink/多镜像 | ❌ 未实现 | Phase 2 |
-| SFTP/WebDAV/S3 | ❌ 未实现 | Phase 5 插件 |
-| yt-dlp/站点提取器 | ❌ 未实现 | Phase 5 插件 |
-| 协议插件（HTTP/BT/FTP/媒体） | ❌ 未实现 | P0–P4 |
-| Host 插件管理/SDK/IPC | ❌ 未实现 | P0 |
-| UI 壳、图标、打包、CI | ✅ 已实现 | 持续 |
+| 真实 HTTP/HTTPS 下载 | 已实现（http 插件） | HTTP/1.1 与 HTTP/2；HTTP/3 未启用 |
+| 分段/多连接/断点续传 | 已实现（http 插件） | 16 MiB 动态工作队列、`If-Range`、checkpoint |
+| 文件校验/原子落盘 | 已实现 | SHA-256 / BLAKE3 / piece hash；staging 原子 rename |
+| 任务调度/限速/代理 | 已实现（daemon + Host） | 并发上限、优先级 aging、token bucket；PAC 仅由启动参数/daemon 设置配置，见 §11.1 |
+| BitTorrent / Magnet | 已实现（基础，bt 插件） | librqbit；BT web seed / v2 不承诺 |
+| FTP/FTPS | 已实现（ftp 插件） | REST/SIZE；MDTM 待补 |
+| HLS/DASH | 已实现（media 插件） | HLS 点播 + 直播；DASH 点播 |
+| Metalink/多镜像 | 已实现（HTTP 内置 + metalink 插件） | v3/v4、piece/SHA-256 校验 |
+| SFTP/WebDAV/S3 | 已实现（各自插件） | 已知缺口见 SUPPORT_MATRIX.md |
+| yt-dlp/站点提取器 | 已实现（extractor 插件） | 站点覆盖取决于 yt-dlp，不保证 |
+| 云盘（gdrive/onedrive/dropbox/百度/阿里） | 已实现（各插件） | 私有文件多为自建 OAuth 应用 + token |
+| thunder/IPFS/RTMP | 已实现（独立可选插件） | 不进入核心引擎 |
+| ED2K / Kad | 未实现 | 不做 |
+| Host 插件管理/SDK/IPC | 已实现 | 安装/验签/更新/回滚；SDK api=2 |
+| UI 壳、图标、打包、CI | 已实现 | Linux/Windows/macOS 产物 |
 
-### 0.1 不在当前设计内的协议/能力
+### 0.1 不纳入核心引擎的协议/能力
 
-这些不是“忘了写”，而是明确不纳入首版核心，避免把“全能”做成不可维护的清单：
+这些不是“忘了写”，而是明确不纳入核心，避免把“全能”做成不可维护的清单（其中 thunder / IPFS / RTMP 已有独立可选插件，见 SUPPORT_MATRIX.md）：
 
 - ED2K / Kad（eMule 网络）；如需要，做独立插件，不进入核心调度。
 - `thunder://`、`QQdl://`、FlashGet 等下载链接封装格式：本质是 URL 解码插件，
@@ -226,13 +227,10 @@ host 任务留出可平分的余量。
 
 ### 5.1 探测
 
-1. `GET` + `Range: bytes=0-0`，`Accept-Encoding: identity`。
-2. 解析：
-   - `206` + `Content-Range: bytes 0-0/N` → 支持分段，总长 N。
-   - `200` + `Content-Length` → 服务器忽略 Range，单流下载。
-   - `416` → 可能是空文件或已满足；回退 HEAD/普通 GET。
-3. 记录 `ETag`、`Last-Modified`、`Content-Disposition`、`Content-Type`、最终 URL。
-4. HEAD 不可靠（403/405）时，只用 Range 探测，不发 HEAD。
+1. **先发 `HEAD`**（`client.rs:334`），解析 `Content-Length` / `Accept-Ranges` / `ETag` 等头。
+2. **HEAD 失败或被拒（403/405/非 2xx 或网络错误）时，才回退 `GET` + `Range: bytes=0-0`，`Accept-Encoding: identity`**（`client.rs:342-348`）；`206` + `Content-Range: bytes 0-0/N` 给出总长 N，`200` + `Content-Length` 表示服务器忽略 Range，按单流下载。
+3. `verify_ranges` 二次校验（`client.rs:423-438`）：HEAD 显示 `Accept-Ranges: bytes` 但尚未实际验证过时，再发一条真实的 1 字节 Range GET；只有拿到 `206` 才保留 `accept_ranges=true`，否则清掉，不开分段（声明不算数，实测才算）。回退探测本身已是 Range 请求，不再重复校验。
+4. 记录 `ETag`、`Last-Modified`、`Content-Disposition`、`Content-Type`、最终 URL 与协商到的 HTTP 版本。
 
 ### 5.2 分段策略（动态工作队列）
 
@@ -511,23 +509,30 @@ CREATE INDEX segments_pending ON segments (task_id, state);
 
 ### 11.1 PAC / 自动代理
 
-PAC 由 **Host 网络层**统一解析，插件只收到最终代理链：
+PAC 由 **Host 网络层**统一解析，插件只收到最终代理链。**PAC 只能通过
+`AETHER_PAC_URL` / `aether-daemon --pac-url` 或 daemon JSON 设置
+（`ProxySetting::Pac`）配置；WPAD 自动发现不支持。** SDK 的 `ProxyMode` 只有
+`System`/`Direct`/`Custom`，没有 PAC 变体，UI 选择 PAC 会被回弹并提示用启动参数
+（`src/wiring/settings/network.rs:28-47`）。
 
-- 模式：系统代理 / 手动 / PAC URL / PAC 文件 / WPAD。
+- 模式：系统代理 / 手动 / 直连（UI 可选）；PAC 不在此枚举内，由独立 daemon
+  设置下发。桌面（GNOME/KDE）设置了带 URL 的自动代理脚本时，`system` 模式也能用上它；
+  **空 URL 即 WPAD 的场景明确不尝试**（`crates/aether-host/src/system_proxy.rs:14,123`，
+  避免劫持面）。
 - 求值：`rquickjs`（QuickJS）执行 `FindProxyForURL(url, host)`，内存上限 16 MiB、
   墙钟 300 ms；脚本没有文件/网络/主环境权限，`dnsResolve` 返回 null、
   `isResolvable` 为 false（避免脚本诱导 daemon 做任意 DNS）。
   已实现 `isPlainHostName`、`dnsDomainIs`、`localHostOrDomainIs`、`dnsDomainLevels`、
-  `shExpMatch`、`weekdayRange`、`timeRange`、`dateRange`、`alert`。
+  `shExpMatch`、`weekdayRange`、`timeRange`、`dateRange`、`alert`。脚本来源支持 URL /
+  `file://` / 内联字符串；这里说的是 PAC 脚本本身的来源，不等于 UI 能配置 PAC 模式。
 - 结果解析为 `PROXY host:port; SOCKS5 host:port; DIRECT`，Host 取**第一条**指令
   （reqwest 无法在代理之间自动切换，链式 failover 未实现）。
-- 缓存：脚本按 TTL（30 分钟）缓存；刷新失败保留旧脚本，绝不因 WPAD 不可达而直连。
+- 缓存：脚本按 TTL（30 分钟）缓存；刷新失败保留旧脚本并进入 60 秒失败冷却
+  （`PAC_FAILURE_COOLDOWN`），绝不因脚本源不可达而直连。
 - 分发：Host 在 `add` 时按 URL 求值，把结果放进 `TaskSpec.proxy`；`Probe` 也带
   同一代理，保证探测和下载走同一条路。插件不再需要理解 PAC。
-- 系统 PAC：Linux 手动填 PAC URL/文件（`AETHER_PAC_URL` 或设置页）；WinHTTP/
-  macOS SystemConfiguration 自动发现仍在 P2。
-- UI：设置页填 PAC URL/文件，用 daemon `resolve_proxy` 测“当前 URL 使用的代理”，
-  解析失败原因见 `pac_error`。
+- 排障：daemon RPC `resolve_proxy`（传 URL）返回当前生效代理与 `pac_error`，
+  可用来核对启动参数/设置是否生效；设置页没有 PAC URL 输入框。
 
 ## 12. 错误模型与重试
 

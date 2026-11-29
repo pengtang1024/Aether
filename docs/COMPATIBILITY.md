@@ -9,8 +9,8 @@ is still optimized for a 900×600+ desktop window.
 
 | Platform | Architecture | Package | Minimum target |
 | --- | --- | --- | --- |
-| Linux | x86_64 | `.deb`, `.AppImage` | Ubuntu 22.04+ / Debian 12+ / glibc 2.35+ |
-| Linux | arm64 | `.deb`, `.AppImage` | Ubuntu 22.04 arm64+ / Raspberry Pi OS Bookworm / glibc 2.35+ |
+| Linux | x86_64 | `.deb`, `.AppImage` | glibc detected from the build artifact into `Depends` (default 2.39; see below) |
+| Linux | arm64 | `.deb`, `.AppImage` | Same; built on ubuntu-22.04-arm runners |
 | Windows | x86_64 | `setup.exe`, portable `.zip` | Windows 10/11 |
 | Windows | arm64 | `setup.exe`, portable `.zip` | Windows 11 on Arm |
 | macOS | universal | `.dmg` | macOS 11+ (Apple Silicon + Intel) |
@@ -27,9 +27,11 @@ publish packages.
   settings or `AETHER_PROXY`); `system` mode honors `HTTP_PROXY`/`ALL_PROXY` and
   falls back to GNOME (`gsettings`) / KDE (`kioslaverc`) desktop settings,
   including a desktop-configured PAC URL.
-  PAC is evaluated in the Host (`rquickjs` sandbox) from a URL, `file://` path or
-  inline script and passed to HTTP/media plugins per task; WPAD autodiscovery is
-  still planned for P2.
+  PAC is only configured via `AETHER_PAC_URL` / `--pac-url` or daemon settings;
+  selecting it in the UI bounces back with a hint. It is evaluated in the Host
+  (`rquickjs` sandbox) and passed to HTTP/media plugins per task. **WPAD
+  autodiscovery is not supported** (an empty script URL is deliberately not
+  autodetected, to avoid a hijack surface).
 - **System tray.** One Slint `SystemTrayIcon` covers all platforms: Linux
   StatusNotifierItem (ksni; needs a host — GNOME requires the AppIndicator
   extension), Windows notification area, macOS `NSStatusItem`. On Linux
@@ -68,9 +70,16 @@ publish packages.
 - Windows installers are **not code-signed**. Authenticode is not planned for
   now (Linux is the priority). Use `SHA256SUMS`; a free OSS certificate may be
   revisited later.
-- Linux `.deb` requires glibc 2.35+ (built on Ubuntu 22.04). The AppImage has
-  the same glibc baseline. Older distros need a Flatpak or a rebuild on an older
-  base image; Flatpak is not part of the current matrix.
+- Linux `.deb` minimum glibc is **detected from the build artifact, not a
+  fixed distro claim**: `make deb` runs `objdump -T target/release/aether`,
+  takes the highest `GLIBC_*` symbol version and writes it into
+  `Depends: libc6 (>= …)`; if detection returns nothing it defaults to
+  **2.39** (`Makefile:15-18`). In CI, the `version` job runs on
+  `ubuntu-24.04` to prepare release metadata, while the actual Linux build
+  jobs run on `ubuntu-22.04` / `ubuntu-22.04-arm`
+  (`.github/workflows/package.yml:21,44,47`). The AppImage's glibc baseline
+  likewise follows the artifact. Older distros need Flatpak or a rebuild on
+  an older base image; Flatpak is not part of the current matrix.
 - macOS Intel support is provided by the universal binary. There is no 32-bit
   Linux/Windows build.
 
@@ -82,7 +91,7 @@ The GitHub Actions workflow is `.github/workflows/package.yml`:
 - Linux arm64: `ubuntu-22.04-arm`
 - Windows x86_64: `windows-latest`
 - Windows arm64: `windows-11-arm`
-- macOS universal: `macos-14`
+- macOS universal: `macos-15`
 - All artifacts are attached to a **draft** GitHub release.
 
 Local Linux checks:

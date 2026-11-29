@@ -200,8 +200,10 @@ scripts/make-update-manifest.py --dist artifacts --version "$VERSION" --out arti
 - **签名**：只有配置了仓库 secret `AETHER_UPDATE_SECRET_KEY` 才签名；没配置时
   打 `::warning::` 并**删除未签名清单**——未签名清单不得随发布流出。
 - 灰度：清单新增 `rollout`（0-100，缺省 100）。daemon 用
-  `sha256(hostname + version) % 100` 做稳定分桶，同一机器同一版本恒定；
-  `rollout=0` 无人、`100` 全量。**签名覆盖 rollout**，调灰度需要重新签名
+  `sha256(host + '\n' + version)` 的**前 4 字节大端 u32 % 100** 做稳定分桶
+  （`crates/aether-update/src/lib.rs:691-697`），同一机器同一版本恒定；取四字节
+  而非单字节是为了避免 `0..255 % 100` 带来的约 17% 比例偏斜。`rollout=0`
+  无人、`100` 全量。**签名覆盖 rollout**，调灰度需要重新签名
   （发布时用离线 key 重跑 `aether-update-sign` 并替换附件）。
 - 插件更新走同一清单的 `plugins` 字段（4.6b），灰度只作用于主程序。
 
