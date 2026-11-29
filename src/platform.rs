@@ -57,6 +57,31 @@ where
     }
 }
 
+/// Arguments for the macOS Finder reveal command: `open -R <path>` selects
+/// and highlights the item in Finder, unlike plain `open <path>` which opens
+/// it with its default application. Kept pure so the argument construction is
+/// testable on a non-macOS host.
+#[cfg(any(target_os = "macos", test))]
+fn reveal_args(path: &Path) -> [&std::ffi::OsStr; 2] {
+    use std::ffi::OsStr;
+    [OsStr::new("-R"), path.as_os_str()]
+}
+
+/// Spawn an opener command with all standard streams detached. `false` means
+/// no process could be started, so callers never claim a successful reveal.
+fn spawn_detached(command: &mut Command) -> bool {
+    command
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .is_ok()
+}
+
+/// Reveal a path in the desktop file manager: on macOS select it in Finder,
+/// elsewhere hand it to the platform's default opener (Linux intentionally
+/// passes a directory to `xdg-open`). This is what the task list's "open"
+/// button and the after-download actions use.
 pub(crate) fn open_path(path: &std::path::Path) -> bool {
     #[cfg(target_os = "linux")]
     let mut command = {
@@ -67,7 +92,7 @@ pub(crate) fn open_path(path: &std::path::Path) -> bool {
     #[cfg(target_os = "macos")]
     let mut command = {
         let mut command = Command::new("open");
-        command.arg(path);
+        command.args(reveal_args(path));
         command
     };
     #[cfg(target_os = "windows")]
@@ -77,18 +102,48 @@ pub(crate) fn open_path(path: &std::path::Path) -> bool {
         command.arg(path);
         command
     };
-    command
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .is_ok()
+    spawn_detached(&mut command)
 }
 
 /// Open an http(s) address with the desktop's default handler. Used by the
-/// About panel; returns false when no opener could be started.
+/// About panel; returns false when no opener could be started. Deliberately
+/// does not use [`open_path`]: that function reveals files in the file
+/// manager (`open -R` on macOS), which is not how a URL should be opened.
 pub(crate) fn open_url(url: &str) -> bool {
-    open_path(Path::new(url))
+    #[cfg(target_os = "macos")]
+    {
+        // Plain `open <url>` -> the default browser; never `open -R`.
+        let mut command = Command::new("open");
+        command.arg(url);
+        spawn_detached(&mut command)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        open_path(Path::new(url))
+    }
+}
+
+/// Escape a string for use inside an AppleScript double-quoted literal.
+/// Backslashes and quotes are escaped first; newlines are then expressed as
+/// `" & return & "` string concatenation, because a bare newline inside the
+/// literal makes `osascript -e` fail to parse and silently drops the notice.
+/// Pure so the generated script can be checked without running osascript.
+#[cfg(any(target_os = "macos", test))]
+fn escape_applescript(text: &str) -> String {
+    text.replace('\\', "\\\\")
+        .replace('"', "\\\"")
+        .replace('\n', "\" & return & \"")
+}
+
+/// Build the AppleScript for a notification. Pure for the same reason as
+/// [`escape_applescript`].
+#[cfg(any(target_os = "macos", test))]
+fn notification_script(title: &str, body: &str) -> String {
+    format!(
+        "display notification \"{}\" with title \"Aether {}\"",
+        escape_applescript(body),
+        escape_applescript(title)
+    )
 }
 
 /// Best-effort desktop notification. Linux uses `notify-send` (libnotify),
@@ -126,13 +181,9 @@ pub(crate) fn send_notification(title: &str, body: &str) {
         };
         #[cfg(target_os = "macos")]
         let mut command = {
-            // AppleScript string escaping: backslash and double quote.
-            let escape = |text: &str| text.replace('\\', "\\\\").replace('"', "\\\"");
-            let script = format!(
-                "display notification \"{}\" with title \"Aether {}\"",
-                escape(body),
-                escape(title)
-            );
+            // Backslash/quote escaping plus newline -> AppleScript `return`
+            // concatenation, so multi-line plugin errors produce valid source.
+            let script = notification_script(title, body);
             let mut command = Command::new("osascript");
             command.args(["-e", &script]);
             command
@@ -258,7 +309,55 @@ pub(crate) fn system_is_dark() -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(any(target_os = "macos", test))]
+    use super::{escape_applescript, notification_script};
     use super::{reveal_task, reveal_task_path, RevealOutcome};
+
+    /// The macOS reveal branch builds its command from `reveal_args`, so a
+    /// pure check of those arguments pins the `open -R` contract on any host
+    /// (the real `open` binary is never invoked here).
+    #[test]
+    fn macos_reveal_args_are_open_minus_r_then_path() {
+        let path = std::path::Path::new("/downloads/movie.mp4");
+        let args = super::reveal_args(path);
+        assert_eq!(args.len(), 2, "reveal needs exactly -R and the path");
+        assert_eq!(args[0], std::ffi::OsStr::new("-R"));
+        assert_eq!(args[1], std::ffi::OsStr::new("/downloads/movie.mp4"));
+    }
+
+    /// A multi-line error notification must not leave a bare newline inside
+    /// the AppleScript string literal; it becomes `" & return & "`, and the
+    /// backslash/quote escaping must still be applied first.
+    #[test]
+    fn applescript_escape_replaces_newlines_with_return_concatenation() {
+        let escaped = escape_applescript("line one\nline \"two\"\\tail");
+        assert!(
+            !escaped.contains('\n'),
+            "no raw newline may survive: {escaped}"
+        );
+        assert!(
+            escaped.contains("\" & return & \""),
+            "must join lines with AppleScript return: {escaped}"
+        );
+        assert!(escaped.contains("\\\""), "quotes still escaped: {escaped}");
+        assert!(
+            escaped.contains("\\\\"),
+            "backslashes still escaped: {escaped}"
+        );
+        assert_eq!(escaped, "line one\" & return & \"line \\\"two\\\"\\\\tail");
+    }
+
+    #[test]
+    fn notification_script_has_no_bare_newlines_in_its_literal() {
+        let script = notification_script("失败\n第二行", "「x」下载失败：err\nline2");
+        assert!(
+            !script.contains('\n'),
+            "script must be a single line: {script}"
+        );
+        assert!(script.contains(" & return & "));
+        assert!(script.starts_with("display notification \""));
+        assert!(script.contains(" with title \"Aether "));
+    }
 
     #[test]
     fn reveal_path_selects_a_directory_or_a_file() {
