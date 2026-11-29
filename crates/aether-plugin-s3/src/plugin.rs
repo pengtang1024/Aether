@@ -3,11 +3,10 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 use std::thread;
-use std::time::Duration;
 
 use aether_plugin_sdk::task::{shared_progress, SharedProgress, TaskControl};
 use aether_plugin_sdk::{
-    Capability, HostCommand, Metadata, Plugin, PluginContext, PluginEvent, SdkError,
+    Capability, HostCommand, Metadata, Plugin, PluginContext, PluginEvent, ProxyConfig, SdkError,
 };
 
 use crate::{download, s3};
@@ -39,6 +38,44 @@ impl S3Plugin {
             .clone()
             .ok_or_else(|| SdkError::Protocol("S3 command before Init".into()))
     }
+
+    /// Build the client for a network operation, honouring both the
+    /// process-level `Init.proxy` and a Host-resolved per-task (PAC) proxy.
+    ///
+    /// The per-task proxy wins; when it resolves to the same value as the
+    /// process default we reuse the client cached by `on_init`. Otherwise a
+    /// fresh client is built from a clone of `Init` with the proxy overridden,
+    /// via the shared HTTP client builder (no HTTP client API changes).
+    fn client_for(
+        &self,
+        ctx: &PluginContext,
+        proxy: &Option<ProxyConfig>,
+    ) -> Result<reqwest::blocking::Client, SdkError> {
+        let init = ctx
+            .init()
+            .ok_or_else(|| SdkError::Protocol("S3 command before Init".into()))?;
+        let effective = effective_proxy(init.proxy.as_ref(), proxy.as_ref());
+        if effective.as_ref() == init.proxy.as_ref() {
+            self.client()
+        } else {
+            let mut overridden = init.clone();
+            overridden.proxy = effective;
+            aether_plugin_http::client::build_client(&overridden)
+                .map_err(|error| SdkError::Protocol(error.to_string()))
+        }
+    }
+}
+
+/// Pure proxy-decision helper: the Host-resolved per-task (PAC) proxy wins,
+/// otherwise the process-level `Init.proxy` remains the default.
+///
+/// Public so `tests/proxy.rs` can verify the override logic without a network
+/// service or observable client internals.
+pub fn effective_proxy(
+    init_proxy: Option<&ProxyConfig>,
+    task_proxy: Option<&ProxyConfig>,
+) -> Option<ProxyConfig> {
+    task_proxy.cloned().or_else(|| init_proxy.cloned())
 }
 
 impl Default for S3Plugin {
@@ -63,12 +100,10 @@ impl Plugin for S3Plugin {
     fn on_init(
         &mut self,
         _ctx: &mut PluginContext,
-        _init: &aether_plugin_sdk::Init,
+        init: &aether_plugin_sdk::Init,
     ) -> Result<(), SdkError> {
-        let client = reqwest::blocking::Client::builder()
-            .connect_timeout(Duration::from_secs(15))
-            .user_agent("Aether/0.2 (+https://github.com/pengtang1024/Aether)")
-            .build()
+        // `on_init` runs before `ctx.init` is set, so build from the parameter.
+        let client = aether_plugin_http::client::build_client(init)
             .map_err(|error| SdkError::Protocol(error.to_string()))?;
         self.client = Some(client);
         Ok(())
@@ -81,9 +116,11 @@ impl Plugin for S3Plugin {
     ) -> Result<(), SdkError> {
         match command {
             HostCommand::Probe {
-                request_id, input, ..
+                request_id,
+                input,
+                proxy,
             } => {
-                let client = self.client()?;
+                let client = self.client_for(ctx, &proxy)?;
                 let probe = s3::probe(&client, &input, &serde_json::json!({}));
                 ctx.send(&PluginEvent::ProbeResult {
                     request_id,
@@ -107,7 +144,7 @@ impl Plugin for S3Plugin {
                 budget,
                 ..
             } => {
-                let client = self.client()?;
+                let client = self.client_for(ctx, &task.proxy)?;
                 let task_id = task.task_id.clone();
                 let sender = ctx.sender();
                 let control = Arc::new(TaskControl::new());

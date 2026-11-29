@@ -388,6 +388,7 @@ dependencies = [
 name = "aether-plugin-s3"
 version = "0.1.0"
 dependencies = [
+ "aether-plugin-http",
  "aether-plugin-sdk",
  "chrono",
  "hmac",

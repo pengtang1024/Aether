@@ -12,7 +12,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use aether_plugin_sdk::checksum::sha256_bytes;
 use aether_plugin_sdk::{
     current_platform_key, Budget, Checksum, ChecksumAlgorithm, Init, LogLevel, PluginEvent,
-    PluginManifest, PluginProcess, TaskPaths, TaskSpec, API_VERSION,
+    PluginManifest, PluginProcess, ProxyConfig, TaskPaths, TaskSpec, API_VERSION,
 };
 
 const FILE_SIZE: usize = 128 * 1024;
@@ -34,6 +34,9 @@ struct TestServer {
     /// `(start, end_exclusive)` for every ranged GET.
     range_requests: Arc<Mutex<Vec<(usize, usize)>>>,
     requests: Arc<AtomicUsize>,
+    /// Request targets as received. Through a forward proxy these are
+    /// absolute URLs, which proves the proxy was actually used.
+    targets: Arc<Mutex<Vec<String>>>,
 }
 
 fn start_server(data: Vec<u8>) -> TestServer {
@@ -47,9 +50,11 @@ fn start_server_with(data: Vec<u8>, delay: Duration) -> TestServer {
     let authorizations = Arc::new(Mutex::new(Vec::new()));
     let range_requests = Arc::new(Mutex::new(Vec::new()));
     let requests = Arc::new(AtomicUsize::new(0));
+    let targets = Arc::new(Mutex::new(Vec::new()));
     let auths = authorizations.clone();
     let ranges = range_requests.clone();
     let count = requests.clone();
+    let server_targets = targets.clone();
     thread::spawn(move || {
         for stream in listener.incoming() {
             let Ok(stream) = stream else { continue };
@@ -57,7 +62,8 @@ fn start_server_with(data: Vec<u8>, delay: Duration) -> TestServer {
             let auths = auths.clone();
             let ranges = ranges.clone();
             let count = count.clone();
-            thread::spawn(move || handle(stream, &data, &auths, &ranges, &count, delay));
+            let targets = server_targets.clone();
+            thread::spawn(move || handle(stream, &data, &auths, &ranges, &count, &targets, delay));
         }
     });
     TestServer {
@@ -65,6 +71,7 @@ fn start_server_with(data: Vec<u8>, delay: Duration) -> TestServer {
         authorizations,
         range_requests,
         requests,
+        targets,
     }
 }
 
@@ -74,6 +81,7 @@ fn handle(
     auths: &Mutex<Vec<String>>,
     ranges: &Mutex<Vec<(usize, usize)>>,
     requests: &AtomicUsize,
+    targets: &Mutex<Vec<String>>,
     delay: Duration,
 ) {
     requests.fetch_add(1, Ordering::SeqCst);
@@ -92,7 +100,10 @@ fn handle(
     let text = String::from_utf8_lossy(&request);
     let mut lines = text.lines();
     let request_line = lines.next().unwrap_or_default();
-    let method = request_line.split_whitespace().next().unwrap_or("GET");
+    let mut parts = request_line.split_whitespace();
+    let method = parts.next().unwrap_or("GET").to_string();
+    let target = parts.next().unwrap_or("/").to_string();
+    targets.lock().unwrap().push(target);
     let mut range = None;
     for line in lines {
         if let Some((name, value)) = line.split_once(':') {
@@ -184,12 +195,16 @@ fn manifest() -> PluginManifest {
 }
 
 fn init(data_dir: &Path) -> Init {
+    init_with_proxy(data_dir, None)
+}
+
+fn init_with_proxy(data_dir: &Path, proxy: Option<ProxyConfig>) -> Init {
     Init {
         network: None,
         host_version: "0.2.0".into(),
         data_dir: data_dir.to_string_lossy().into_owned(),
         log_level: LogLevel::Debug,
-        proxy: None,
+        proxy,
         limits: Default::default(),
     }
 }
@@ -209,6 +224,16 @@ fn settings(addr: SocketAddr) -> serde_json::Value {
 }
 
 fn task_spec(task_id: &str, url: &str, addr: SocketAddr, checksum: Option<&[u8]>) -> TaskSpec {
+    task_spec_with_proxy(task_id, url, addr, checksum, None)
+}
+
+fn task_spec_with_proxy(
+    task_id: &str,
+    url: &str,
+    addr: SocketAddr,
+    checksum: Option<&[u8]>,
+    proxy: Option<ProxyConfig>,
+) -> TaskSpec {
     TaskSpec {
         task_id: task_id.into(),
         url: url.into(),
@@ -220,7 +245,7 @@ fn task_spec(task_id: &str, url: &str, addr: SocketAddr, checksum: Option<&[u8]>
             algorithm: ChecksumAlgorithm::Sha256,
             value: sha256_bytes(data),
         }),
-        proxy: None,
+        proxy,
     }
 }
 
@@ -243,6 +268,172 @@ fn wait_for_completion(plugin: &mut PluginProcess, task_id: &str) {
         }
     }
     panic!("task {task_id} did not complete");
+}
+
+fn proxy_config(addr: SocketAddr) -> ProxyConfig {
+    ProxyConfig::parse(&format!("http://{addr}")).unwrap()
+}
+
+/// `on_command(Probe)` builds its S3 config from an empty settings object, so
+/// credentials/endpoint come from the `AWS_*` environment. Set them once for
+/// all proxy tests: downloads pass explicit settings and are unaffected.
+const PROXY_ENDPOINT: &str = "http://aether-s3-proxy-test.invalid:9000";
+
+fn enable_probe_env() {
+    std::env::set_var("AWS_ACCESS_KEY_ID", "AKIDEXAMPLE");
+    std::env::set_var("AWS_SECRET_ACCESS_KEY", "secret");
+    std::env::set_var("AWS_REGION", "us-east-1");
+    std::env::set_var("AWS_ENDPOINT_URL", PROXY_ENDPOINT);
+}
+
+fn assert_absolute_targets(server: &TestServer, label: &str) {
+    let targets = server.targets.lock().unwrap().clone();
+    assert!(!targets.is_empty(), "{label} proxy saw no requests");
+    assert!(
+        targets
+            .iter()
+            .all(|target| target == &format!("{PROXY_ENDPOINT}/bucket/path/file.bin")),
+        "{label}: expected absolute-form proxy targets, got {targets:?}"
+    );
+}
+
+/// A forward proxy sees absolute-form request targets; the endpoint host is
+/// deliberately unresolvable, so the only way this test can pass is through
+/// the proxy. Verify both the Probe (HEAD) and the download (GET) take that
+/// route and keep the SigV4 Authorization header.
+#[test]
+fn probes_and_downloads_through_init_proxy() {
+    enable_probe_env();
+    let data = test_data();
+    let proxy = start_server(data.clone());
+    let root = temp_dir("init-proxy");
+    let url = "s3://bucket/path/file.bin";
+    let mut settings = settings(proxy.addr);
+    settings["endpoint"] = serde_json::json!(PROXY_ENDPOINT);
+
+    let mut plugin = PluginProcess::spawn(
+        manifest(),
+        &executable(),
+        init_with_proxy(&root, Some(proxy_config(proxy.addr))),
+    )
+    .unwrap();
+    let probe = plugin.probe(url).unwrap();
+    assert!(
+        probe.supported && probe.reason.is_none(),
+        "Init-proxy probe failed: {probe:?}"
+    );
+
+    let staging = root.join("staging");
+    let mut task = task_spec("task-init-proxy", url, proxy.addr, Some(&data));
+    task.settings = settings;
+    plugin
+        .start_task(task, task_paths(&staging), Budget::default())
+        .unwrap();
+    wait_for_completion(&mut plugin, "task-init-proxy");
+
+    assert_eq!(fs::read(staging.join("file.bin")).unwrap(), data);
+    assert_absolute_targets(&proxy, "Init proxy");
+    let auths = proxy.authorizations.lock().unwrap();
+    assert!(
+        auths.iter().any(|auth| auth.contains("Credential=AKIDEXAMPLE")),
+        "SigV4 Authorization header missing through Init proxy: {auths:?}"
+    );
+
+    plugin.shutdown().unwrap();
+    fs::remove_dir_all(root).ok();
+}
+
+/// The Host resolves a per-task (PAC) proxy for this input; it must be used
+/// for Probe and download even when Init carries no proxy at all.
+#[test]
+fn probes_and_downloads_through_task_proxy() {
+    enable_probe_env();
+    let data = test_data();
+    let proxy = start_server(data.clone());
+    let root = temp_dir("task-proxy");
+    let url = "s3://bucket/path/file.bin";
+    let task_proxy = Some(proxy_config(proxy.addr));
+    let mut settings = settings(proxy.addr);
+    settings["endpoint"] = serde_json::json!(PROXY_ENDPOINT);
+
+    let mut plugin = PluginProcess::spawn(manifest(), &executable(), init(&root)).unwrap();
+    let probe = plugin.probe_with_proxy(url, task_proxy.clone()).unwrap();
+    assert!(
+        probe.supported && probe.reason.is_none(),
+        "task-proxy probe failed: {probe:?}"
+    );
+
+    let staging = root.join("staging");
+    let mut task = task_spec_with_proxy(
+        "task-task-proxy",
+        url,
+        proxy.addr,
+        Some(&data),
+        task_proxy,
+    );
+    task.settings = settings;
+    plugin
+        .start_task(task, task_paths(&staging), Budget::default())
+        .unwrap();
+    wait_for_completion(&mut plugin, "task-task-proxy");
+
+    assert_eq!(fs::read(staging.join("file.bin")).unwrap(), data);
+    assert_absolute_targets(&proxy, "task proxy");
+    let auths = proxy.authorizations.lock().unwrap();
+    assert!(
+        auths.iter().any(|auth| auth.contains("Credential=AKIDEXAMPLE")),
+        "SigV4 Authorization header missing through task proxy: {auths:?}"
+    );
+
+    plugin.shutdown().unwrap();
+    fs::remove_dir_all(root).ok();
+}
+
+/// A Host-resolved task proxy wins over a dead Init proxy: if the plugin
+/// still used Init.proxy, both probe and download would fail to connect.
+#[test]
+fn task_proxy_overrides_a_dead_init_proxy() {
+    enable_probe_env();
+    let data = test_data();
+    let proxy = start_server(data.clone());
+    let root = temp_dir("proxy-precedence");
+    let url = "s3://bucket/path/file.bin";
+    let task_proxy = Some(proxy_config(proxy.addr));
+    let dead = SocketAddr::from(([127, 0, 0, 1], 1));
+    let mut settings = settings(dead);
+    settings["endpoint"] = serde_json::json!(PROXY_ENDPOINT);
+
+    let mut plugin = PluginProcess::spawn(
+        manifest(),
+        &executable(),
+        init_with_proxy(&root, Some(proxy_config(dead))),
+    )
+    .unwrap();
+    let probe = plugin.probe_with_proxy(url, task_proxy.clone()).unwrap();
+    assert!(
+        probe.supported && probe.reason.is_none(),
+        "task proxy did not override dead Init proxy: {probe:?}"
+    );
+
+    let staging = root.join("staging");
+    let mut task = task_spec_with_proxy(
+        "task-precedence",
+        url,
+        dead,
+        Some(&data),
+        task_proxy,
+    );
+    task.settings = settings;
+    plugin
+        .start_task(task, task_paths(&staging), Budget::default())
+        .unwrap();
+    wait_for_completion(&mut plugin, "task-precedence");
+
+    assert_eq!(fs::read(staging.join("file.bin")).unwrap(), data);
+    assert_absolute_targets(&proxy, "precedence task proxy");
+
+    plugin.shutdown().unwrap();
+    fs::remove_dir_all(root).ok();
 }
 
 #[test]
