@@ -11,6 +11,8 @@ use aether_plugin_sdk::{
 
 use crate::extractor;
 
+use serde_json::Value;
+
 const PLUGIN_ID: &str = "extractor";
 const PLUGIN_VERSION: &str = "0.1.0";
 const CAPABILITIES: &[Capability] = &[
@@ -36,13 +38,32 @@ impl ExtractorPlugin {
     }
 
     fn yt_dlp(&self, task: &TaskSpec) -> String {
-        task.settings
-            .get("yt_dlp_path")
-            .and_then(|value| value.as_str())
-            .map(ToOwned::to_owned)
-            .or_else(|| std::env::var("AETHER_YTDLP").ok())
-            .unwrap_or_else(|| "yt-dlp".into())
+        resolve_ytdlp(Some(&task.settings))
     }
+}
+
+/// Shared executable resolver for Probe and Start.
+///
+/// Probe has no settings channel in the protocol, so it passes `None` and
+/// still benefits from the env/bundled layers; Start passes task settings.
+fn resolve_ytdlp(settings: Option<&Value>) -> String {
+    settings
+        .and_then(|value| value.get("yt_dlp_path"))
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|path| !path.is_empty())
+        .map(ToOwned::to_owned)
+        .or_else(|| {
+            std::env::var("AETHER_YTDLP")
+                .ok()
+                .map(|value| value.trim().to_owned())
+                .filter(|path| !path.is_empty())
+        })
+        .or_else(|| {
+            aether_plugin_sdk::tool::bundled("yt-dlp")
+                .map(|path| path.to_string_lossy().into_owned())
+        })
+        .unwrap_or_else(|| "yt-dlp".into())
 }
 
 impl Default for ExtractorPlugin {
@@ -73,7 +94,7 @@ impl Plugin for ExtractorPlugin {
             HostCommand::Probe {
                 request_id, input, ..
             } => {
-                let executable = std::env::var("AETHER_YTDLP").unwrap_or_else(|_| "yt-dlp".into());
+                let executable = resolve_ytdlp(None);
                 let probe = extractor::probe(&input, &executable);
                 ctx.send(&PluginEvent::ProbeResult {
                     request_id,
@@ -172,5 +193,55 @@ impl Plugin for ExtractorPlugin {
             record.control.cancel();
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    use std::sync::Mutex;
+
+    // The existing contract test sets AETHER_YTDLP without unsetting it; keep
+    // env-touching tests in this crate serialized so they cannot race.
+    static ENV_LOCK: Mutex<()> = Mutex::new(());
+
+    #[test]
+    fn resolve_ytdlp_prefers_setting_then_env_then_default() {
+        let _guard = ENV_LOCK.lock().unwrap();
+        std::env::remove_var("AETHER_YTDLP");
+
+        assert_eq!(
+            resolve_ytdlp(Some(&json!({ "yt_dlp_path": "/custom/ytdlp" }))),
+            "/custom/ytdlp"
+        );
+
+        std::env::set_var("AETHER_YTDLP", "/env/ytdlp");
+        assert_eq!(resolve_ytdlp(Some(&json!({}))), "/env/ytdlp");
+        assert_eq!(resolve_ytdlp(None), "/env/ytdlp");
+
+        std::env::remove_var("AETHER_YTDLP");
+        assert_eq!(
+            resolve_ytdlp(None),
+            aether_plugin_sdk::tool::bundled("yt-dlp")
+                .map(|p| p.to_string_lossy().into_owned())
+                .unwrap_or_else(|| "yt-dlp".into())
+        );
+    }
+
+    #[test]
+    fn resolve_ytdlp_trims_and_ignores_empty_setting() {
+        let _guard = ENV_LOCK.lock().unwrap();
+        std::env::set_var("AETHER_YTDLP", "/env/ytdlp");
+
+        assert_eq!(
+            resolve_ytdlp(Some(&json!({ "yt_dlp_path": "  " }))),
+            "/env/ytdlp"
+        );
+        assert_eq!(
+            resolve_ytdlp(Some(&json!({ "yt_dlp_path": "  /trimmed/ytdlp  " }))),
+            "/trimmed/ytdlp"
+        );
+        std::env::remove_var("AETHER_YTDLP");
     }
 }

@@ -16,7 +16,10 @@ use aether_plugin_sdk::{
 use serde_json::Value;
 use thiserror::Error;
 
-const PROBE_TIMEOUT: Duration = Duration::from_secs(30);
+// Keep the local command probe below the host's 10s probe deadline so a slow
+// site falls back to the optimistic, shape-based answer instead of timing out
+// the whole probe at the supervisor level.
+const PROBE_TIMEOUT: Duration = Duration::from_secs(8);
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
 
 pub struct ExtractProbe {
@@ -24,6 +27,17 @@ pub struct ExtractProbe {
     pub filename: Option<String>,
     pub size: Option<u64>,
     pub reason: Option<String>,
+}
+
+/// URL shapes the extractor can hand to yt-dlp.
+///
+/// Probe must not depend on launching the binary: availability errors belong
+/// to Start, where the configured `yt_dlp_path` is actually visible. This
+/// function is the single support decision for both success and failure
+/// branches so a successful probe of a non-http input cannot widen the shape.
+pub fn supported_input(input: &str) -> bool {
+    let lower = input.to_ascii_lowercase();
+    lower.starts_with("http://") || lower.starts_with("https://")
 }
 
 pub fn probe(input: &str, executable: &str) -> ExtractProbe {
@@ -37,7 +51,7 @@ pub fn probe(input: &str, executable: &str) -> ExtractProbe {
         Ok(output) => output,
         Err(error) => {
             return ExtractProbe {
-                supported: false,
+                supported: supported_input(input),
                 filename: None,
                 size: None,
                 reason: Some(error.to_string()),
@@ -47,7 +61,7 @@ pub fn probe(input: &str, executable: &str) -> ExtractProbe {
 
     if !output.status.success() {
         return ExtractProbe {
-            supported: false,
+            supported: supported_input(input),
             filename: None,
             size: None,
             reason: Some(
@@ -64,7 +78,7 @@ pub fn probe(input: &str, executable: &str) -> ExtractProbe {
         Ok(value) => value,
         Err(error) => {
             return ExtractProbe {
-                supported: false,
+                supported: supported_input(input),
                 filename: None,
                 size: None,
                 reason: Some(format!("invalid yt-dlp JSON: {error}")),
@@ -84,7 +98,7 @@ pub fn probe(input: &str, executable: &str) -> ExtractProbe {
         .or_else(|| value.get("filesize_approx").and_then(Value::as_u64));
 
     ExtractProbe {
-        supported: true,
+        supported: supported_input(input),
         filename,
         size,
         reason: None,
@@ -364,5 +378,31 @@ mod tests {
         assert_eq!(parsed.0, 12);
         assert_eq!(parsed.1, Some(1_572_864));
         assert_eq!(parsed.2, 1_258_291);
+    }
+
+    #[test]
+    fn supported_input_accepts_http_and_https() {
+        assert!(supported_input("https://example.com/video"));
+        assert!(supported_input("http://example.com/video"));
+        assert!(supported_input("HTTPS://example.com/video"));
+    }
+
+    #[test]
+    fn supported_input_rejects_other_schemes() {
+        assert!(!supported_input("ftp://example.com/video"));
+        assert!(!supported_input("magnet:?xt=urn:btih:123"));
+        assert!(!supported_input("/tmp/video"));
+        assert!(!supported_input("not a url"));
+    }
+
+    #[test]
+    fn probe_is_supported_when_binary_is_missing() {
+        let probe = probe(
+            "https://example.com/video",
+            "/nonexistent/definitely-not-ytdlp",
+        );
+        assert!(probe.supported);
+        assert!(probe.reason.is_some());
+        assert!(probe.filename.is_none());
     }
 }
