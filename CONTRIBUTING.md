@@ -45,3 +45,26 @@ issue for an exploitable problem.
 AI-assisted patches are welcome under the same terms. You remain responsible
 for the code's correctness, licensing, and provenance, and for signing off the
 commit.
+
+## 验证口径
+
+提交前依次跑以下三条，全部通过才算本地验证完成：
+
+```bash
+cargo fmt --all --check
+cargo check --workspace
+cargo test --workspace
+```
+
+- 必须跑全量：单包 `cargo test -p X` 通过不代表 workspace fmt 通过。本仓多次出现
+  单包测试绿、workspace fmt 失败的情况，不要用单包结果替代全量门禁。
+- 若本机全局 `~/.cargo/config.toml` 的 `target-dir` 指向只读路径，用
+  `CARGO_TARGET_DIR=<工作区内临时目录>` 覆盖；验证结束后删除该临时目录。
+- 需要落地格式化时，只对自己改过的已提交文件执行
+  `rustfmt --edition 2021 <file>`；不要用 `cargo fmt --all` 落地改动，以免把工作区里
+  他人的未提交改动一起格式化。`cargo fmt --all --check` 是只读检查，可以放心跑。
+- 安全、并发、状态机类修复须由独立验证者重跑上述门禁；不要复用实现者的自述作为
+  验收依据。
+- 已知 timing flaky：`aether-plugin-bt` 的 `seeds_until_the_ratio_is_reached` 偶发
+  180s 超时，单独重跑通常 20–30s 通过。遇到时先单独重跑确认不是回归再判定，
+  不要直接归因于自己的改动。
