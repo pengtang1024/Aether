@@ -12,7 +12,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use aether_plugin_sdk::checksum::sha256_bytes;
 use aether_plugin_sdk::{
     current_platform_key, Budget, Checksum, ChecksumAlgorithm, Init, LogLevel, PluginEvent,
-    PluginManifest, PluginProcess, TaskPaths, TaskSpec, API_VERSION,
+    PluginManifest, PluginProcess, ProxyConfig, TaskPaths, TaskSpec, API_VERSION,
 };
 
 const FILE_SIZE: usize = 256 * 1024;
@@ -25,6 +25,8 @@ fn test_data() -> Vec<u8> {
 #[derive(Debug, Clone)]
 struct RequestRecord {
     method: String,
+    /// Request target as it arrived. Through a forward proxy this is the
+    /// absolute-form URL, which proves the proxy was actually used.
     path: String,
     depth: Option<String>,
     authorization: Option<String>,
@@ -45,6 +47,15 @@ struct TestServer {
 impl TestServer {
     fn requests(&self) -> Vec<RequestRecord> {
         self.requests.lock().unwrap().clone()
+    }
+
+    /// Request targets as they arrived. When this server acts as a forward
+    /// proxy these are absolute URLs (`http://host/path`).
+    fn targets(&self) -> Vec<String> {
+        self.requests()
+            .into_iter()
+            .map(|request| request.path)
+            .collect()
     }
 }
 
@@ -335,6 +346,79 @@ fn downloads_via_webdav_scheme() {
     let downloaded = fs::read(staging.join("file.bin")).unwrap();
     assert_eq!(downloaded, data);
     assert_eq!(metadata.size, Some(downloaded.len() as u64));
+
+    plugin.shutdown().unwrap();
+    fs::remove_dir_all(root).ok();
+}
+
+/// A Host-resolved per-task / PAC proxy must be used by both the probe and
+/// the download. The target host is unresolvable, so only routing through the
+/// mock proxy (which records absolute-form targets) can succeed.
+#[test]
+fn honors_a_per_task_proxy_for_probe_and_download() {
+    let data = test_data();
+    let proxy = start_server(data.clone());
+    let root = temp_dir("task-proxy");
+    let url = "webdav://aether-webdav-proxy.invalid/files/file.bin";
+    let task_proxy = Some(
+        ProxyConfig::parse(&format!("http://{}", proxy.addr)).expect("valid proxy config"),
+    );
+
+    let mut plugin = PluginProcess::spawn(manifest(), &executable(), init(&root)).unwrap();
+    // Probe carries the Host-resolved proxy for this input (PAC).
+    let probe = plugin.probe_with_proxy(url, task_proxy.clone()).unwrap();
+    assert!(probe.supported, "per-task proxy probe failed: {probe:?}");
+    let metadata = probe.metadata.as_ref().expect("probe metadata");
+    assert_eq!(metadata.size, Some(FILE_SIZE as u64));
+
+    let staging = root.join("staging");
+    plugin
+        .start_task(
+            TaskSpec {
+                task_id: "task-proxy-1".into(),
+                url: url.into(),
+                filename: None,
+                settings: serde_json::json!({}),
+                plugin_state: None,
+                expected_size: None,
+                checksum: Some(Checksum {
+                    algorithm: ChecksumAlgorithm::Sha256,
+                    value: sha256_bytes(&data),
+                }),
+                proxy: task_proxy,
+            },
+            TaskPaths {
+                staging: staging.clone(),
+                final_dir: PathBuf::from("/tmp/aether-final"),
+            },
+            Budget::default(),
+        )
+        .unwrap();
+
+    let mut completed = false;
+    for _ in 0..50 {
+        match plugin.recv_event(Duration::from_secs(2)).unwrap() {
+            PluginEvent::Completed { task_id, .. } if task_id == "task-proxy-1" => {
+                completed = true;
+                break;
+            }
+            PluginEvent::Failed { task_id, error } if task_id == "task-proxy-1" => {
+                panic!("task through per-task proxy failed: {error:?}")
+            }
+            _ => {}
+        }
+    }
+    assert!(completed, "download through per-task proxy did not complete");
+    assert_eq!(fs::read(staging.join("file.bin")).unwrap(), data);
+
+    let targets = proxy.targets();
+    assert!(!targets.is_empty(), "mock proxy saw no requests");
+    assert!(
+        targets
+            .iter()
+            .all(|target| target == "http://aether-webdav-proxy.invalid/files/file.bin"),
+        "expected absolute-form proxy targets, got {targets:?}"
+    );
 
     plugin.shutdown().unwrap();
     fs::remove_dir_all(root).ok();

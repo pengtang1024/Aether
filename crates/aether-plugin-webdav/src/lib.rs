@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use aether_plugin_sdk::task::{shared_progress, SharedProgress, TaskControl};
 use aether_plugin_sdk::{
-    Capability, HostCommand, Metadata, Plugin, PluginContext, PluginEvent, SdkError,
+    Capability, HostCommand, Metadata, Plugin, PluginContext, PluginEvent, ProxyConfig, SdkError,
 };
 use url::Url;
 
@@ -58,7 +58,9 @@ impl Plugin for WebdavPlugin {
     ) -> Result<(), SdkError> {
         match command {
             HostCommand::Probe {
-                request_id, input, ..
+                request_id,
+                input,
+                proxy,
             } => {
                 let target = match parse_target(&input) {
                     Ok(target) => target,
@@ -75,11 +77,7 @@ impl Plugin for WebdavPlugin {
                         return Ok(());
                     }
                 };
-                let client = aether_plugin_http::client::build_client_with_auth(
-                    init_from_ctx(ctx)?,
-                    target.auth(),
-                )
-                .map_err(|error| SdkError::Protocol(error.to_string()))?;
+                let client = client_for(ctx, &proxy, target.auth())?;
                 let outcome = probe_target(&client, &target);
                 ctx.send(&PluginEvent::ProbeResult {
                     request_id,
@@ -105,10 +103,7 @@ impl Plugin for WebdavPlugin {
                         return Ok(());
                     }
                 };
-                let init = init_from_ctx(ctx)?.clone();
-                let client =
-                    aether_plugin_http::client::build_client_with_auth(&init, target.auth())
-                        .map_err(|error| SdkError::Protocol(error.to_string()))?;
+                let client = client_for(ctx, &task.proxy, target.auth())?;
                 let mut task = task;
                 task.url = target.url.clone();
                 if task.filename.is_none() {
@@ -201,6 +196,44 @@ impl Plugin for WebdavPlugin {
 fn init_from_ctx(ctx: &PluginContext) -> Result<&aether_plugin_sdk::Init, SdkError> {
     ctx.init()
         .ok_or_else(|| SdkError::Protocol("WebDAV command before Init".into()))
+}
+
+/// Build the client used by both WebDAV network paths (probe and download).
+///
+/// Unlike the cloud plugin, WebDAV must keep the HTTP Basic auth derived from
+/// the DAV URL credentials, so this always goes through `build_client_with_auth`
+/// rather than the plain `build_client`. A Host-resolved per-task / PAC proxy
+/// wins over the process-level `Init.proxy`: when the effective proxy differs
+/// from the process default we clone `Init`, replace its proxy and build from
+/// the clone. `init()` is a pure accessor on `PluginContext`.
+fn client_for(
+    ctx: &PluginContext,
+    proxy: &Option<ProxyConfig>,
+    auth: Option<(&str, &str)>,
+) -> Result<reqwest::blocking::Client, SdkError> {
+    let init = init_from_ctx(ctx)?;
+    let effective = effective_proxy(init.proxy.as_ref(), proxy.as_ref());
+    let build = if effective.as_ref() == init.proxy.as_ref() {
+        aether_plugin_http::client::build_client_with_auth(init, auth)
+    } else {
+        let mut overridden = init.clone();
+        overridden.proxy = effective;
+        aether_plugin_http::client::build_client_with_auth(&overridden, auth)
+    };
+    build.map_err(|error| SdkError::Protocol(error.to_string()))
+}
+
+/// Pure proxy-decision helper: the Host-resolved per-task (PAC) proxy always
+/// wins, otherwise the process-level `Init.proxy` remains the default. In
+/// particular a task-level `Some(Direct)` overrides an Init `Custom` proxy.
+///
+/// Exposed publicly so `tests/proxy.rs` can verify the override logic without
+/// a network service or observable client internals.
+pub fn effective_proxy(
+    init_proxy: Option<&ProxyConfig>,
+    task_proxy: Option<&ProxyConfig>,
+) -> Option<ProxyConfig> {
+    task_proxy.cloned().or_else(|| init_proxy.cloned())
 }
 
 struct ProbeOutcome {
