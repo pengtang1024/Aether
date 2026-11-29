@@ -1153,11 +1153,99 @@ pub enum DownloadError {
     Protocol(String),
 }
 
+/// Scrub credential-bearing query values from a diagnostic string before it
+/// reaches `PluginEvent::Failed` (and from there the SQLite task log). reqwest
+/// 0.12 appends the full request URL to its `Display` output, so even a plain
+/// `error.to_string()` can carry `access_token=SECRET` into logs and UI.
+///
+/// Mirrors the baidupan plugin's `redact_secrets`: a value runs from just after
+/// `name=` to `&`, whitespace, a quote, a closing bracket/paren, `#` or end of
+/// text. Keys must start at a query/word boundary so ordinary prose such as
+/// `error code 5` or `mytoken=value` is left untouched.
+fn redact_secrets(text: &str) -> String {
+    const SENSITIVE: &[&str] = &[
+        "access_token",
+        "refresh_token",
+        "auth_token",
+        "access_key",
+        "secret_key",
+        "api_key",
+        "apikey",
+        "client_secret",
+        "password",
+        "passwd",
+        "sign",
+        "signature",
+        "nonce",
+        "session_id",
+        "token",
+    ];
+
+    fn is_boundary(ch: Option<u8>) -> bool {
+        matches!(
+            ch,
+            None | Some(b'?')
+                | Some(b'&')
+                | Some(b'(')
+                | Some(b' ')
+                | Some(b'\t')
+                | Some(b'\r')
+                | Some(b'\n')
+                | Some(b'"')
+                | Some(b'\'')
+                | Some(b'<')
+                | Some(b';')
+        )
+    }
+
+    fn value_end(bytes: &[u8], start: usize) -> usize {
+        let mut end = start;
+        while end < bytes.len() {
+            match bytes[end] {
+                b'&' | b' ' | b'\t' | b'\r' | b'\n' | b'"' | b'\'' | b')' | b'>' | b'<' | b'#'
+                | b',' | b';' => break,
+                _ => end += 1,
+            }
+        }
+        end
+    }
+
+    let bytes = text.as_bytes();
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        let mut matched: Option<(&str, usize)> = None;
+        if is_boundary(i.checked_sub(1).map(|p| bytes[p])) {
+            for &name in SENSITIVE {
+                let after_key = i + name.len();
+                if after_key < bytes.len()
+                    && &bytes[i..after_key] == name.as_bytes()
+                    && bytes[after_key] == b'='
+                {
+                    matched = Some((name, value_end(bytes, after_key + 1)));
+                    break;
+                }
+            }
+        }
+        if let Some((name, end)) = matched {
+            out.push_str(name);
+            out.push('=');
+            out.push_str("REDACTED");
+            i = end;
+        } else {
+            let ch = text[i..].chars().next().unwrap();
+            out.push(ch);
+            i += ch.len_utf8();
+        }
+    }
+    out
+}
+
 impl DownloadError {
     /// reqwest's `Display` stops at the request URL and hides the underlying
     /// cause (DNS failure, TLS handshake, connection refused, …). The message
     /// is all the user ever sees in the task log, so walk the source chain
-    /// into it.
+    /// into it, then scrub any credentials embedded in the request URL.
     fn reqwest_message(error: &reqwest::Error) -> String {
         let mut message = error.to_string();
         let mut source = std::error::Error::source(error);
@@ -1166,7 +1254,7 @@ impl DownloadError {
             message.push_str(&cause.to_string());
             source = cause.source();
         }
-        message
+        redact_secrets(&message)
     }
 
     pub fn to_plugin_error(&self) -> PluginError {
@@ -1291,5 +1379,63 @@ mod tests {
         assert_eq!(host_of("http://127.0.0.1:8080/a?b=1"), "127.0.0.1");
         assert_eq!(host_of("https://example.test/x"), "example.test");
         assert_eq!(host_of("not a url"), "not a url");
+    }
+
+    #[test]
+    fn redacts_access_token_in_error_url() {
+        let text = "error sending request for url (https://example.test/file?access_token=SECRET&keep=ok)";
+        let clean = redact_secrets(text);
+        assert!(!clean.contains("SECRET"), "leaked token in {clean}");
+        assert!(clean.contains("access_token=REDACTED"));
+        assert!(clean.contains("keep=ok"));
+    }
+
+    #[test]
+    fn redacts_multiple_sensitive_params() {
+        let text = "https://x.test/cb?sign=AAA&nonce=BBB&password=CCC&keep=visible";
+        let clean = redact_secrets(text);
+        for secret in ["AAA", "BBB", "CCC"] {
+            assert!(!clean.contains(secret), "leaked {secret} in {clean}");
+        }
+        assert!(clean.contains("sign=REDACTED"));
+        assert!(clean.contains("nonce=REDACTED"));
+        assert!(clean.contains("password=REDACTED"));
+        assert!(clean.contains("keep=visible"));
+    }
+
+    #[test]
+    fn redaction_leaves_ordinary_text_untouched() {
+        let plain = "error sending request: connection refused";
+        assert_eq!(redact_secrets(plain), plain);
+        assert_eq!(
+            redact_secrets("mytoken=value-with-no-boundary"),
+            "mytoken=value-with-no-boundary"
+        );
+        assert_eq!(redact_secrets("error code=5"), "error code=5");
+    }
+
+    /// End-to-end: a real `reqwest::Error` whose Display carries a URL with a
+    /// credential must be scrubbed by `reqwest_message` before it reaches the
+    /// plugin error (and from there the SQLite task log).
+    #[test]
+    fn reqwest_message_redacts_url_credentials() {
+        // Drive an actual request so reqwest builds a genuine error whose
+        // Display includes the full URL (reqwest 0.12 appends "for url (...)").
+        let url = "http://127.0.0.1:1/file?access_token=SECRET&keep=ok";
+        let error = Client::new().get(url).send().unwrap_err();
+        let message = DownloadError::reqwest_message(&error);
+        assert!(!message.contains("SECRET"), "leaked token in {message}");
+        assert!(message.contains("access_token=REDACTED"), "{message}");
+        assert!(message.contains("keep=ok"), "{message}");
+
+        // Same URL must be scrubbed through the public to_plugin_error path
+        // used for Timeout / Connect / Protocol events.
+        let plugin_error = DownloadError::Http(error).to_plugin_error();
+        assert!(
+            !plugin_error.message.contains("SECRET"),
+            "leaked token in {}",
+            plugin_error.message
+        );
+        assert!(plugin_error.message.contains("access_token=REDACTED"));
     }
 }
