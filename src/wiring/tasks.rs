@@ -13,6 +13,22 @@ use crate::state::State;
 use crate::toast::show_toast;
 use crate::AppWindow;
 
+/// Map the new-download dialog's segments ComboBox index to a task-level
+/// `connections` override. Index 0 is "auto" (no override); indices 1–4
+/// select 1/4/8/16 connections; index 5 is the UI's "32" slot, which is
+/// clamped to the daemon's hard cap of 16
+/// (`crates/aether-daemon/src/settings.rs` `CONNECTIONS_MAX`) so the add
+/// request is not rejected. Any out-of-range index means "no override".
+fn segments_index_to_connections(index: i32) -> Option<u32> {
+    match index {
+        1 => Some(1),
+        2 => Some(4),
+        3 => Some(8),
+        4 | 5 => Some(16),
+        _ => None,
+    }
+}
+
 pub(super) fn install(ui: &AppWindow, state: &Rc<RefCell<State>>) {
     {
         let ui_handle = ui.as_weak();
@@ -118,18 +134,20 @@ pub(super) fn install(ui: &AppWindow, state: &Rc<RefCell<State>>) {
     {
         let ui_handle = ui.as_weak();
         let state = state.clone();
-        ui.on_new_download(move |url, path, _segments, limit_kb, _note| {
+        ui.on_new_download(move |url, path, segments, limit_kb, note| {
             let Some(ui) = ui_handle.upgrade() else {
                 return;
             };
             let urls = split_urls(&url);
             let count = urls.len();
+            let connections = segments_index_to_connections(segments);
             {
                 let mut st = state.borrow_mut();
                 st.filter = 0;
                 st.query = String::new();
                 for url in &urls {
-                    st.backend.add_task(url, &path, limit_kb);
+                    st.backend
+                        .add_task(url, &path, limit_kb, connections, &note);
                 }
             }
             ui.set_page(1);
@@ -149,5 +167,24 @@ pub(super) fn install(ui: &AppWindow, state: &Rc<RefCell<State>>) {
             };
             show_toast(&ui, &state, &message);
         });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::segments_index_to_connections;
+
+    #[test]
+    fn segments_index_maps_to_connections_with_daemon_cap() {
+        assert_eq!(segments_index_to_connections(0), None);
+        assert_eq!(segments_index_to_connections(1), Some(1));
+        assert_eq!(segments_index_to_connections(2), Some(4));
+        assert_eq!(segments_index_to_connections(3), Some(8));
+        assert_eq!(segments_index_to_connections(4), Some(16));
+        // UI offers a "32" slot, but the daemon caps connections at 16
+        // (crates/aether-daemon/src/settings.rs:153 CONNECTIONS_MAX), so clamp.
+        assert_eq!(segments_index_to_connections(5), Some(16));
+        assert_eq!(segments_index_to_connections(-1), None);
+        assert_eq!(segments_index_to_connections(99), None);
     }
 }

@@ -8,7 +8,7 @@
 use std::collections::{HashMap, VecDeque};
 
 use aether_daemon::{PluginInfo, Stats};
-use serde_json::Value;
+use serde_json::{json, Value};
 
 use crate::model::Task;
 
@@ -43,6 +43,25 @@ pub struct Snapshot {
 
 pub use imp::Backend;
 
+/// Build the task-level settings JSON for an `add` request. Speed limit is
+/// kept as `max_speed_bps`; the UI's segments choice becomes `connections`
+/// only when it is an explicit override; a non-empty note rides along in the
+/// same free-form settings object (persisted verbatim by the daemon store).
+fn add_task_settings(speed_limit_kb: f32, connections: Option<u32>, note: &str) -> Value {
+    let mut settings = if speed_limit_kb > 0.0 {
+        json!({"max_speed_bps": (speed_limit_kb as u64) * 1024})
+    } else {
+        json!({})
+    };
+    if let Some(connections) = connections {
+        settings["connections"] = json!(connections);
+    }
+    if !note.is_empty() {
+        settings["note"] = json!(note);
+    }
+    settings
+}
+
 /// A task that reached a terminal state, with everything the UI needs to
 /// notify or open it.
 #[derive(Debug, Clone)]
@@ -70,7 +89,7 @@ mod imp {
     use aether_daemon::{DaemonError, PluginInfo, Stats, StoredTask, TaskState};
     use serde_json::{json, Value};
 
-    use super::{Finished, Snapshot};
+    use super::{add_task_settings, Finished, Snapshot};
     use crate::model::{Status, Task, CHUNK_COUNT, HISTORY_LEN};
 
     enum Command {
@@ -78,6 +97,8 @@ mod imp {
             url: String,
             dir: String,
             speed_limit_kb: f32,
+            connections: Option<u32>,
+            note: String,
         },
         Action {
             id: i32,
@@ -203,11 +224,20 @@ mod imp {
             let _ = self.commands.send(Command::Pause(paused));
         }
 
-        pub fn add_task(&self, url: &str, path: &str, speed_limit_kb: f32) {
+        pub fn add_task(
+            &self,
+            url: &str,
+            path: &str,
+            speed_limit_kb: f32,
+            connections: Option<u32>,
+            note: &str,
+        ) {
             let _ = self.commands.send(Command::Add {
                 url: url.to_string(),
                 dir: path.to_string(),
                 speed_limit_kb,
+                connections,
+                note: note.to_string(),
             });
         }
 
@@ -578,14 +608,12 @@ mod imp {
                     url,
                     dir,
                     speed_limit_kb,
+                    connections,
+                    note,
                 } => {
                     let dir = dir.trim();
                     let dir = (!dir.is_empty()).then_some(dir);
-                    let settings = if speed_limit_kb > 0.0 {
-                        json!({"max_speed_bps": (speed_limit_kb as u64) * 1024})
-                    } else {
-                        json!({})
-                    };
+                    let settings = add_task_settings(speed_limit_kb, connections, &note);
                     client.call_with_priority(
                         "add",
                         Some(&url),
@@ -1098,6 +1126,28 @@ mod imp {
             };
         }
 
+        /// The drawer's single "note" slot must carry both the user's tag
+        /// (stored in the task's free-form settings) and the daemon's real
+        /// error message, without one masking the other. When both are empty
+        /// the caller (`detail.rs`) renders its "—" placeholder.
+        fn detail_note(record: &StoredTask) -> String {
+            let user_note = record
+                .settings
+                .get("note")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .trim();
+            let error = record.error_message.as_deref().unwrap_or_default().trim();
+            let mut parts = Vec::new();
+            if !user_note.is_empty() {
+                parts.push(format!("备注：{user_note}"));
+            }
+            if !error.is_empty() {
+                parts.push(format!("错误：{error}"));
+            }
+            parts.join("\n")
+        }
+
         fn materialise(&mut self, task_id: &str, record: &StoredTask) -> Task {
             let id = match self.ids.get(task_id) {
                 Some(id) => *id,
@@ -1127,7 +1177,7 @@ mod imp {
                     .clone()
                     .unwrap_or_else(|| self.download_dir.clone()),
                 plugin_id: record.plugin_id.clone(),
-                note: record.error_message.clone().unwrap_or_default(),
+                note: Self::detail_note(record),
                 total: record.total.unwrap_or(0),
                 done: record.downloaded as f64,
                 status: status_of(record.state),
@@ -1232,7 +1282,7 @@ mod imp {
     #[cfg(test)]
     mod tests {
         use super::*;
-        use crate::backend::split_urls;
+        use crate::backend::{add_task_settings, split_urls};
 
         #[test]
         fn chunk_order_is_a_permutation_and_stable() {
@@ -1323,6 +1373,71 @@ mod imp {
                 "/downloads",
             )));
             assert!(ok.contains("已在文件管理器"), "unexpected notice: {ok}");
+        }
+
+        #[test]
+        fn detail_note_keeps_user_note_and_error() {
+            let record = |note: Value, error: Option<&str>| StoredTask {
+                id: "t".into(),
+                url: "https://host.test/a.bin".into(),
+                plugin_id: "http".into(),
+                filename: None,
+                state: TaskState::Failed,
+                priority: 0,
+                downloaded: 0,
+                total: None,
+                speed_bps: 0,
+                error_kind: None,
+                error_message: error.map(str::to_string),
+                error_retryable: false,
+                settings: json!({ "note": note }),
+                plugin_state: None,
+                target_dir: None,
+                retry_attempts: 0,
+                retry_at: None,
+                created_at: 0,
+                updated_at: 0,
+                completed_at: None,
+                files: Vec::new(),
+            };
+
+            let both =
+                Worker::default().materialise("t", &record(json!("my tag"), Some("404 Not Found")));
+            assert!(
+                both.note.contains("my tag"),
+                "lost user note: {}",
+                both.note
+            );
+            assert!(
+                both.note.contains("404 Not Found"),
+                "masked real error: {}",
+                both.note
+            );
+
+            let note_only = Worker::default().materialise("t", &record(json!("my tag"), None));
+            assert!(note_only.note.contains("my tag"));
+            assert!(!note_only.note.contains("错误"));
+
+            let error_only =
+                Worker::default().materialise("t", &record(Value::Null, Some("404 Not Found")));
+            assert!(error_only.note.contains("404 Not Found"));
+            assert!(!error_only.note.contains("备注"));
+
+            let neither = Worker::default().materialise("t", &record(Value::Null, None));
+            assert_eq!(neither.note, "", "empty note must let detail.rs show —");
+        }
+
+        #[test]
+        fn add_settings_include_note_and_connections() {
+            let settings = add_task_settings(512.0, Some(8), "my tag");
+            assert_eq!(settings["max_speed_bps"], json!(524288));
+            assert_eq!(settings["connections"], json!(8));
+            assert_eq!(settings["note"], json!("my tag"));
+
+            // With no speed limit, no override and an empty note the settings
+            // stay empty — the original behaviour before this fix.
+            let empty = add_task_settings(0.0, None, "");
+            assert_eq!(empty, json!({}));
         }
 
         #[test]
