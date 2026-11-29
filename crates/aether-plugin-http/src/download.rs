@@ -142,7 +142,7 @@ fn run_inner(
     let throttle = Arc::new(Mutex::new(Throttle::new(speed_limit_bps, Instant::now())));
 
     if let Some(info) = metalink::resolve_with(client, &task.url, &extra)
-        .map_err(|error| DownloadError::Protocol(error.to_string()))?
+        .map_err(|error| DownloadError::Protocol(redact_secrets(&error.to_string())))?
     {
         resolved_task.url = info.url;
         resolved_task.filename = Some(info.filename);
@@ -1306,7 +1306,11 @@ impl DownloadError {
                 };
                 PluginError::new(kind, error.to_string()).retryable(false)
             }
-            Self::Protocol(message) => PluginError::new(ErrorKind::Protocol, message.clone()),
+            // Future Protocol constructors may carry unredacted text; scrub
+            // here as well. redact_secrets is idempotent on already-clean text.
+            Self::Protocol(message) => {
+                PluginError::new(ErrorKind::Protocol, redact_secrets(message))
+            }
         }
     }
 }
@@ -1437,5 +1441,147 @@ mod tests {
             plugin_error.message
         );
         assert!(plugin_error.message.contains("access_token=REDACTED"));
+    }
+
+    /// A metalink GET failure is wrapped by `MetalinkError::Http`, whose
+    /// Display embeds the reqwest error (and therefore the full request URL).
+    /// Drive the whole `run_with_budget` path so both the construction site
+    /// (`resolve_with(...).map_err(...)`) and the `Protocol` branch of
+    /// `to_plugin_error` are exercised before the `Failed` frame is emitted.
+    #[derive(Clone, Default)]
+    struct SharedSink(Arc<Mutex<Vec<u8>>>);
+
+    impl io::Write for SharedSink {
+        fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(buf);
+            Ok(buf.len())
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn metalink_failure_redacts_url_credentials_in_failed_event() {
+        let sink = SharedSink::default();
+        let sender = PluginSender::new(Box::new(sink.clone()));
+        // Port 1 refuses the connection; reqwest's Display carries this URL,
+        // including its query credentials, into MetalinkError::Http.
+        let url = "http://127.0.0.1:1/fail.meta4?access_token=SECRET&keep=ok";
+        let task = TaskSpec {
+            task_id: "redact-check".into(),
+            url: url.into(),
+            filename: None,
+            settings: serde_json::json!({}),
+            plugin_state: None,
+            expected_size: None,
+            checksum: None,
+            proxy: None,
+        };
+        let paths = TaskPaths {
+            staging: std::env::temp_dir().join(format!(
+                "aether-metalink-redact-unused-{}-unused",
+                std::process::id()
+            )),
+            final_dir: std::env::temp_dir().join("aether-metalink-redact-final"),
+        };
+        run_with_budget(
+            sender,
+            Client::new(),
+            None,
+            Arc::new(HostGate::default()),
+            task,
+            paths,
+            Arc::new(Mutex::new(Budget::default())),
+            Arc::new(TaskControl::new()),
+            aether_plugin_sdk::task::shared_progress(),
+        );
+
+        let bytes = sink.0.lock().unwrap().clone();
+        let mut cursor = io::Cursor::new(bytes);
+        let failed = loop {
+            let event = aether_plugin_sdk::read_frame::<_, PluginEvent>(&mut cursor)
+                .expect("valid IPC frame")
+                .expect("Failed event frame");
+            if let PluginEvent::Failed { task_id, error } = event {
+                assert_eq!(task_id, "redact-check");
+                break error;
+            }
+        };
+        assert!(
+            !failed.message.contains("SECRET"),
+            "leaked token in {}",
+            failed.message
+        );
+        assert!(
+            failed.message.contains("access_token=REDACTED"),
+            "{}",
+            failed.message
+        );
+        assert!(failed.message.contains("keep=ok"), "{}", failed.message);
+    }
+
+    /// Pins the construction site itself: inspect the raw `DownloadError`
+    /// before `to_plugin_error` can redact anything downstream.
+    #[test]
+    fn metalink_construction_redacts_url_credentials() {
+        let sink = SharedSink::default();
+        let sender = PluginSender::new(Box::new(sink.clone()));
+        let url = "http://127.0.0.1:1/fail.meta4?access_token=SECRET&keep=ok";
+        let task = TaskSpec {
+            task_id: "redact-construction".into(),
+            url: url.into(),
+            filename: None,
+            settings: serde_json::json!({}),
+            plugin_state: None,
+            expected_size: None,
+            checksum: None,
+            proxy: None,
+        };
+        let paths = TaskPaths {
+            staging: std::env::temp_dir().join(format!(
+                "aether-metalink-redact-unused-{}-unused-2",
+                std::process::id()
+            )),
+            final_dir: std::env::temp_dir().join("aether-metalink-redact-final"),
+        };
+        let error = run_inner(
+            &sender,
+            &Client::new(),
+            None,
+            &Arc::new(HostGate::default()),
+            &task,
+            &paths,
+            Arc::new(Mutex::new(Budget::default())),
+            Arc::new(TaskControl::new()),
+            &aether_plugin_sdk::task::shared_progress(),
+        )
+        .expect_err("metalink GET must fail on a refused port");
+        let DownloadError::Protocol(message) = error else {
+            panic!("expected Protocol error, got {error:?}");
+        };
+        assert!(!message.contains("SECRET"), "leaked token in {message}");
+        assert!(message.contains("access_token=REDACTED"), "{message}");
+        assert!(message.contains("keep=ok"), "{message}");
+    }
+
+    /// Proves the consumer-side defense independently of any constructor:
+    /// a future `Protocol(String)` construction site is covered too.
+    #[test]
+    fn protocol_branch_redacts_url_credentials() {
+        let error = DownloadError::Protocol(
+            "protocol error: http error: error sending request for url (https://example.test/a.metalink?access_token=SECRET&keep=ok)"
+                .into(),
+        );
+        let plugin_error = error.to_plugin_error();
+        assert_eq!(plugin_error.kind, ErrorKind::Protocol);
+        assert!(
+            !plugin_error.message.contains("SECRET"),
+            "leaked token in {}",
+            plugin_error.message
+        );
+        assert!(plugin_error.message.contains("access_token=REDACTED"));
+        assert!(plugin_error.message.contains("keep=ok"));
     }
 }
