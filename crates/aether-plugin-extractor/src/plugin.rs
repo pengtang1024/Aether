@@ -9,7 +9,7 @@ use aether_plugin_sdk::{
     Capability, HostCommand, Metadata, Plugin, PluginContext, PluginEvent, SdkError, TaskSpec,
 };
 
-use crate::extractor;
+use crate::extractor::{self, ChildPid};
 
 use serde_json::Value;
 
@@ -28,6 +28,9 @@ pub struct ExtractorPlugin {
 struct TaskRecord {
     control: Arc<TaskControl>,
     progress: SharedProgress,
+    /// Shared PID slot for the running yt-dlp child; lets Pause/Resume signal
+    /// the actual process rather than only toggling the control flag.
+    child_pid: ChildPid,
 }
 
 impl ExtractorPlugin {
@@ -118,33 +121,49 @@ impl Plugin for ExtractorPlugin {
                 let sender = ctx.sender();
                 let control = Arc::new(TaskControl::new());
                 let progress = shared_progress();
+                let child_pid = ChildPid::new();
                 let thread_control = control.clone();
                 let thread_progress = progress.clone();
+                let thread_child_pid = child_pid.clone();
                 thread::spawn(move || {
-                    extractor::run(
+                    extractor::run_with_child_pid(
                         sender,
                         task,
                         paths,
                         thread_control,
                         thread_progress,
                         executable,
+                        thread_child_pid,
                     );
                 });
-                self.tasks.insert(task_id, TaskRecord { control, progress });
+                self.tasks.insert(
+                    task_id,
+                    TaskRecord {
+                        control,
+                        progress,
+                        child_pid,
+                    },
+                );
             }
             HostCommand::Pause { task_id } => {
                 if let Some(record) = self.tasks.get(&task_id) {
                     record.control.pause();
+                    // Freeze the actual process; no-op if it is not running.
+                    record.child_pid.stop();
                 }
             }
             HostCommand::Resume { task_id } => {
                 if let Some(record) = self.tasks.get(&task_id) {
                     record.control.resume();
+                    record.child_pid.cont();
                 }
             }
             HostCommand::Cancel { task_id } => {
                 if let Some(record) = self.tasks.get(&task_id) {
                     record.control.cancel();
+                    // Lift SIGSTOP first so the worker's kill+wait cannot hang
+                    // on a child that is stopped and never scheduled.
+                    record.child_pid.cont();
                 }
             }
             HostCommand::SetBudget { .. } => {}

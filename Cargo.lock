@@ -306,6 +306,7 @@ name = "aether-plugin-extractor"
 version = "0.1.0"
 dependencies = [
  "aether-plugin-sdk",
+ "libc",
  "serde_json",
  "thiserror 2.0.21",
 ]

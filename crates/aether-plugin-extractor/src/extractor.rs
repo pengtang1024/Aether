@@ -4,7 +4,7 @@ use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -21,6 +21,72 @@ use thiserror::Error;
 // the whole probe at the supervisor level.
 const PROBE_TIMEOUT: Duration = Duration::from_secs(8);
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
+
+/// Shared slot holding the PID of the running yt-dlp child. The worker fills
+/// it right after `spawn()` and clears it once the child is reaped; the plugin
+/// command loop reads it to send SIGSTOP/SIGCONT. A cleared slot makes
+/// pause/resume/cancel idempotent after the child has exited.
+#[derive(Clone, Default)]
+pub struct ChildPid {
+    #[cfg(unix)]
+    slot: Arc<Mutex<Option<u32>>>,
+}
+
+impl ChildPid {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn set(&self, pid: u32) {
+        #[cfg(unix)]
+        {
+            *self
+                .slot
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(pid);
+        }
+    }
+
+    pub fn clear(&self) {
+        #[cfg(unix)]
+        {
+            *self
+                .slot
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+        }
+    }
+
+    /// Genuinely freeze the child so it stops writing progress and files.
+    /// No-op when no child is registered (not spawned yet / already reaped).
+    pub fn stop(&self) {
+        #[cfg(unix)]
+        self.signal(libc::SIGSTOP);
+    }
+
+    /// Resume a frozen child. Also used before cancel so `wait()` can reap it.
+    pub fn cont(&self) {
+        #[cfg(unix)]
+        self.signal(libc::SIGCONT);
+    }
+
+    #[cfg(unix)]
+    fn signal(&self, signal: libc::c_int) {
+        let pid = *self
+            .slot
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some(pid) = pid {
+            // SAFETY: a positive pid targets that single process; SIGSTOP and
+            // SIGCONT have no payload. ESRCH (process already exited) is a
+            // benign race and is intentionally ignored — pause/resume stay
+            // idempotent after the child exits.
+            unsafe {
+                libc::kill(pid as libc::pid_t, signal);
+            }
+        }
+    }
+}
 
 pub struct ExtractProbe {
     pub supported: bool,
@@ -113,7 +179,38 @@ pub fn run(
     progress: SharedProgress,
     executable: String,
 ) {
-    match run_inner(&sender, &task, &paths, &control, &progress, &executable) {
+    run_with_child_pid(
+        sender,
+        task,
+        paths,
+        control,
+        progress,
+        executable,
+        ChildPid::new(),
+    );
+}
+
+/// Same as [`run`], but shares the running child's PID with the caller so the
+/// plugin command loop can freeze/resume it. `run` keeps its public signature
+/// and simply supplies a private handle.
+pub(crate) fn run_with_child_pid(
+    sender: PluginSender,
+    task: TaskSpec,
+    paths: TaskPaths,
+    control: Arc<TaskControl>,
+    progress: SharedProgress,
+    executable: String,
+    child_pid: ChildPid,
+) {
+    match run_inner(
+        &sender,
+        &task,
+        &paths,
+        &control,
+        &progress,
+        &executable,
+        &child_pid,
+    ) {
         Ok(()) => {}
         Err(ExtractError::Canceled) => {}
         Err(error) => {
@@ -125,6 +222,16 @@ pub fn run(
     }
 }
 
+/// Clears the shared PID slot on every exit path, so a later pause/resume is
+/// a harmless no-op once the worker has reaped the child.
+struct ChildPidGuard<'a>(&'a ChildPid);
+
+impl Drop for ChildPidGuard<'_> {
+    fn drop(&mut self) {
+        self.0.clear();
+    }
+}
+
 fn run_inner(
     sender: &PluginSender,
     task: &TaskSpec,
@@ -132,6 +239,7 @@ fn run_inner(
     control: &TaskControl,
     progress: &SharedProgress,
     executable: &str,
+    child_pid: &ChildPid,
 ) -> Result<(), ExtractError> {
     if control.is_canceled() {
         return Err(ExtractError::Canceled);
@@ -153,6 +261,10 @@ fn run_inner(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()?;
+
+    // Publish the pid so Pause can SIGSTOP and Resume can SIGCONT the child.
+    child_pid.set(child.id());
+    let _pid_guard = ChildPidGuard(child_pid);
 
     let stdout = child
         .stdout
@@ -179,6 +291,20 @@ fn run_inner(
     for line in BufReader::new(stdout).lines() {
         let line = line?;
         if control.is_canceled() {
+            // A SIGSTOPped child cannot process SIGKILL's reaping handshake
+            // until it is continued; resume first so `wait()` cannot hang.
+            child_pid.cont();
+            let _ = child.kill();
+            let _ = child.wait();
+            if let Some(handle) = stderr_thread {
+                let _ = handle.join();
+            }
+            return Err(ExtractError::Canceled);
+        }
+        // While paused the child is SIGSTOPped, so no new lines arrive; this
+        // also blocks progress reporting and freezes the shared snapshot.
+        if !control.wait_until_running() {
+            child_pid.cont();
             let _ = child.kill();
             let _ = child.wait();
             if let Some(handle) = stderr_thread {
