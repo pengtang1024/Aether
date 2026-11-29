@@ -19,11 +19,11 @@ First-party HTTP/HTTPS download plugin.
 - No HTTP/3 yet (`http3` capability is not claimed).
 - No authentication UI, cookie jar or browser-cookie import; use task settings
   in a later phase.
-- `SetBudget` updates the stored budget but does not resize active ranges yet;
-  the next task start uses the new value.
-- Servers that advertise `Accept-Ranges: bytes` but return `200` for a `Range`
-  request currently fail with `RangeMismatch` instead of restarting single
-  stream.
+- Multi-connection tasks report `RangeMismatch` if the server ignores `Range`
+  and returns `200`; a single-stream task instead discards the partial file and
+  restarts the download from the beginning automatically.
+- `SetBudget` rate limiting takes effect live on every read chunk; a change to
+  the connection count applies to the next task start.
 - SHA-256 only; BLAKE3 is reserved in the protocol.
 
 ## Test

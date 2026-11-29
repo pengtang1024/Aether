@@ -8,9 +8,11 @@ First-party HLS/DASH media plugin.
 - Media playlists with `#EXTINF`, `#EXT-X-MAP` (fMP4 init segment),
   `#EXT-X-BYTERANGE`, `#EXT-X-MEDIA-SEQUENCE` and `#EXT-X-ENDLIST`.
 - AES-128 segment decryption (explicit `IV` or media-sequence IV), PKCS#7.
-- Segment concatenation into one staging file, resume state, pause/resume/cancel
-  and SHA-256 verification.
-- VOD only; live playlists are rejected for now.
+- VOD download with segment concatenation into one staging file, resume state,
+  pause/resume/cancel and SHA-256 verification.
+- Live HLS playlists (no `#EXT-X-ENDLIST`): rolling playlist refresh, dedup by
+  media sequence, and finish when `ENDLIST` appears. Live streams skip
+  `transcode_to` (no stable end) and do not support resume.
 
 ## Implemented (DASH)
 
@@ -23,7 +25,6 @@ First-party HLS/DASH media plugin.
 ## Not yet
 
 - Live DASH (`type="dynamic"`) and multi-Period timelines.
-- Live HLS window refresh.
 - Subtitle/alternate audio rendition selection, fMP4 sample encryption.
 
 ## Test

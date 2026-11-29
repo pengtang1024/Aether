@@ -21,7 +21,10 @@ host → plugin: Init { host_version, data_dir, log_level, proxy, limits }
 plugin → host: Ready { api }
 ```
 
-- `API_VERSION` is `1`; a manifest with a different `api` is rejected.
+- `API_VERSION` is `2`; a manifest must declare `"api": 2` exactly and the
+  `Ready { api }` event echoes the same version. Plugins built against the old
+  `api: 1` wire contract are rejected at load time (`manifest api 1 does not
+  match SDK api 2`).
 - Frames are MessagePack maps with a `type` tag, prefixed by a `u32` big-endian
   length. The maximum payload is 8 MiB.
 - File bytes never travel over IPC. The plugin writes to `TaskPaths.staging`;
