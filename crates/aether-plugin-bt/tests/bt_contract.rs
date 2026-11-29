@@ -14,7 +14,8 @@ use aether_plugin_sdk::{
     PluginEvent, PluginManifest, PluginProcess, TaskPaths, TaskSpec, API_VERSION,
 };
 use librqbit::{
-    AddTorrent, AddTorrentOptions, CreateTorrentOptions, ManagedTorrent, Session, SessionOptions,
+    AddTorrent, AddTorrentOptions, AddTorrentResponse, CreateTorrentOptions, ManagedTorrent,
+    Session, SessionOptions,
 };
 
 const FILE_SIZE: usize = 256 * 1024;
@@ -465,6 +466,77 @@ fn missing_selected_path_fails_the_task() {
     drop(runtime);
     fs::remove_dir_all(root).ok();
     fs::remove_dir_all(seed_root).ok();
+}
+
+/// A finished, non-seeding torrent must be removed from the shared librqbit
+/// session (files kept), otherwise the next task with the same infohash gets
+/// `AlreadyManaged` instead of a fresh `Added` handle.
+#[test]
+fn completed_without_seeding_removes_torrent_from_session() {
+    let runtime = runtime();
+    let data = test_data();
+    let root = temp_dir("cleanup");
+    let file = root.join("seed.bin");
+    fs::write(&file, &data).unwrap();
+    let (torrent_bytes, _info_hash) = make_torrent(&runtime, &file, "seed.bin");
+
+    let session = runtime
+        .block_on(Session::new_with_opts(root.clone(), session_options(None)))
+        .unwrap();
+    let handle = runtime.block_on(async {
+        session
+            .add_torrent(
+                AddTorrent::from_bytes(torrent_bytes.clone()),
+                Some(AddTorrentOptions {
+                    output_folder: Some(root.to_string_lossy().into_owned()),
+                    overwrite: true,
+                    ..Default::default()
+                }),
+            )
+            .await
+            .unwrap()
+            .into_handle()
+            .unwrap()
+    });
+    runtime.block_on(handle.wait_until_initialized()).unwrap();
+    let id = handle.id();
+    assert!(
+        session
+            .get(librqbit::api::TorrentIdOrHash::Id(id))
+            .is_some(),
+        "torrent must be present in the session before cleanup"
+    );
+
+    let sender = aether_plugin_sdk::PluginSender::new(Box::new(std::io::sink()));
+    runtime.block_on(aether_plugin_bt::bt::remove_finished_torrent(
+        &session, &handle, &sender,
+    ));
+
+    assert!(
+        session
+            .get(librqbit::api::TorrentIdOrHash::Id(id))
+            .is_none(),
+        "finished torrent must be removed from the session"
+    );
+    assert_eq!(fs::read(&file).unwrap(), data, "files must be kept");
+
+    let response = runtime.block_on(session.add_torrent(
+        AddTorrent::from_bytes(torrent_bytes),
+        Some(AddTorrentOptions {
+            output_folder: Some(root.to_string_lossy().into_owned()),
+            overwrite: true,
+            ..Default::default()
+        }),
+    ));
+    assert!(
+        matches!(response, Ok(AddTorrentResponse::Added(_, _))),
+        "same infohash must be addable again, not AlreadyManaged"
+    );
+
+    drop(handle);
+    drop(session);
+    drop(runtime);
+    fs::remove_dir_all(root).ok();
 }
 
 /// After the download the plugin seeds until `bt_seed_ratio` is reached. A

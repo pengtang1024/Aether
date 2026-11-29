@@ -338,6 +338,7 @@ async fn run_inner(
     } else {
         None
     };
+    let seeding = seed_report.is_some();
 
     if let Some(indices) = &selected {
         remove_unselected_placeholders(paths, &files, indices);
@@ -355,6 +356,13 @@ async fn run_inner(
                 value: checksum,
             }),
         });
+    }
+
+    // Non-seeding tasks must drop their torrent from the shared session so a
+    // later task with the same infohash can add it again. Files are kept.
+    // Seeding tasks keep their handle (paused at the end of seed_until_limit).
+    if !seeding {
+        remove_finished_torrent(session, &handle, sender).await;
     }
 
     let plugin_state = match seed_report {
@@ -378,6 +386,32 @@ async fn run_inner(
     })?;
 
     Ok(())
+}
+
+/// Remove a finished, non-seeding torrent from the shared librqbit session so
+/// a later task with the same infohash can add it again instead of getting
+/// `AlreadyManaged`. Files are kept (`delete_files = false`). A failed delete
+/// is logged and ignored: a concurrent cancel may already have removed it, and
+/// that must not turn a Completed task into Failed.
+pub async fn remove_finished_torrent(
+    session: &Session,
+    handle: &ManagedTorrent,
+    sender: &PluginSender,
+) {
+    if let Err(error) = session
+        .delete(TorrentIdOrHash::Id(handle.id()), false)
+        .await
+    {
+        // A concurrent cancel may already have removed the handle. Warn and
+        // keep going: losing the cleanup must not turn Completed into Failed.
+        let _ = sender.send(&aether_plugin_sdk::plugin::log_event(
+            aether_plugin_sdk::LogLevel::Warn,
+            format!(
+                "bt: failed to remove finished torrent {}: {error:#}",
+                handle.id()
+            ),
+        ));
+    }
 }
 
 struct SeedReport {
