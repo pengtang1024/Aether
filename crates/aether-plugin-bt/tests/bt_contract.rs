@@ -539,6 +539,70 @@ fn completed_without_seeding_removes_torrent_from_session() {
     fs::remove_dir_all(root).ok();
 }
 
+// HTTP/BT #3 regression: a canceled BT worker must ack with Failed(Canceled)
+// so the daemon's cancel latch is disarmed instead of waiting out its 30s TTL.
+#[test]
+fn cancel_sends_failed_canceled_ack() {
+    std::env::set_var("AETHER_BT_DISABLE_DHT", "1");
+    let data = test_data();
+    let seed_root = temp_dir("cancel-ack-seed");
+    let seed_file = seed_root.join("seed.bin");
+    fs::write(&seed_file, &data).unwrap();
+
+    let runtime = runtime();
+    let (torrent_bytes, _info_hash) = make_torrent(&runtime, &seed_file, "seed.bin");
+    let server = serve_torrent(torrent_bytes);
+
+    // No seeder / peer is provided, so the task can never complete on its own.
+    let root = temp_dir("cancel-ack");
+    let mut plugin = PluginProcess::spawn(manifest(), &executable(), init(&root)).unwrap();
+    start_task(
+        &mut plugin,
+        format!("http://{}/test.torrent", server.addr),
+        root.join("staging"),
+        serde_json::json!({}),
+        &data,
+    );
+    plugin.cancel("task-1").unwrap();
+
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let mut failed = Vec::new();
+    let mut completed = false;
+    while Instant::now() < deadline {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        match plugin.recv_event(remaining.min(Duration::from_millis(500))) {
+            Ok(PluginEvent::Failed { task_id, error }) if task_id == "task-1" => {
+                failed.push(error);
+                break;
+            }
+            Ok(PluginEvent::Completed { task_id, .. }) if task_id == "task-1" => {
+                completed = true;
+                break;
+            }
+            Ok(_) => {}
+            Err(_) => {}
+        }
+    }
+    plugin.shutdown().unwrap();
+    drop(runtime);
+    fs::remove_dir_all(root).ok();
+    fs::remove_dir_all(seed_root).ok();
+
+    assert!(!completed, "a canceled task must not report Completed");
+    assert_eq!(
+        failed.len(),
+        1,
+        "expected a Failed ack within 5s of cancel, got {} ({failed:?})",
+        failed.len()
+    );
+    assert_eq!(
+        failed[0].kind,
+        aether_plugin_sdk::ErrorKind::Canceled,
+        "the ack must use ErrorKind::Canceled so the daemon does not retry: {:?}",
+        failed[0]
+    );
+}
+
 /// After the download the plugin seeds until `bt_seed_ratio` is reached. A
 /// second session in this test plays the leecher and actually pulls pieces
 /// from the plugin, so the ratio target is what ends the seeding phase.

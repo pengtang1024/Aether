@@ -118,7 +118,12 @@ pub fn run(
 
     match result {
         Ok(()) => {}
-        Err(BtError::Canceled) => {}
+        Err(BtError::Canceled) => {
+            let _ = sender.send(&PluginEvent::Failed {
+                task_id: task.task_id,
+                error: BtError::Canceled.to_plugin_error(),
+            });
+        }
         Err(error) => {
             let _ = sender.send(&PluginEvent::Failed {
                 task_id: task.task_id,

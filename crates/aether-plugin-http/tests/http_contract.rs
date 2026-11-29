@@ -1521,3 +1521,68 @@ fn slow_source_within_probe_timeout_still_succeeds() {
         "a source answering within the timeout must succeed"
     );
 }
+
+// HTTP/BT #3 regression: a canceled worker must ack with Failed(Canceled) so
+// the daemon's cancel latch is disarmed immediately instead of waiting out the
+// 30s TTL (which makes an immediate Resume report "retry shortly").
+#[test]
+fn cancel_during_probe_sends_failed_canceled_ack() {
+    let hanging = start_hanging_server();
+    let control = Arc::new(TaskControl::new());
+    let root = temp_dir("probe-cancel-ack");
+    let staging = root.join("staging");
+    fs::create_dir_all(&staging).unwrap();
+
+    let (sink, handle) = run_with_settings(
+        format!("http://{}/file.bin", hanging.addr),
+        serde_json::json!({ "probe_timeout_ms": 10_000 }),
+        control.clone(),
+    );
+    let deadline = Instant::now() + Duration::from_secs(10);
+    hanging.wait_for_hit(deadline);
+    control.cancel();
+
+    // The worker must exit on its own; wait for it, bounded.
+    let exited = mpsc::channel::<()>();
+    let (exit_tx, exit_rx) = exited;
+    thread::spawn(move || {
+        handle.join().unwrap();
+        let _ = exit_tx.send(());
+    });
+    assert!(
+        exit_rx.recv_timeout(Duration::from_secs(5)).is_ok(),
+        "worker did not exit within 5s after cancel"
+    );
+
+    // Decode every frame the worker emitted and inspect all terminal events.
+    let bytes = sink.lock().unwrap().clone();
+    let mut cursor = io::Cursor::new(bytes);
+    let mut failed = Vec::new();
+    let mut completed = 0;
+    loop {
+        match aether_plugin_sdk::read_frame::<_, PluginEvent>(&mut cursor) {
+            Ok(Some(PluginEvent::Failed { task_id, error })) => {
+                assert_eq!(task_id, "task-1");
+                failed.push(error);
+            }
+            Ok(Some(PluginEvent::Completed { .. })) => completed += 1,
+            Ok(Some(_)) => {}
+            Ok(None) => break,
+            Err(error) => panic!("malformed event frame: {error}"),
+        }
+    }
+    fs::remove_dir_all(&root).ok();
+    assert_eq!(completed, 0, "a canceled task must not report Completed");
+    assert_eq!(
+        failed.len(),
+        1,
+        "expected exactly one Failed ack, got {} ({failed:?})",
+        failed.len()
+    );
+    assert_eq!(
+        failed[0].kind,
+        aether_plugin_sdk::ErrorKind::Canceled,
+        "the ack must use ErrorKind::Canceled so the daemon does not retry: {:?}",
+        failed[0]
+    );
+}

@@ -106,7 +106,12 @@ pub fn run_with_budget(
 
     match result {
         Ok(()) => {}
-        Err(DownloadError::Canceled) => {}
+        Err(DownloadError::Canceled) => {
+            let _ = sender.send(&PluginEvent::Failed {
+                task_id: task.task_id,
+                error: DownloadError::Canceled.to_plugin_error(),
+            });
+        }
         Err(error) => {
             let plugin_error = error.to_plugin_error();
             let _ = sender.send(&PluginEvent::Failed {
