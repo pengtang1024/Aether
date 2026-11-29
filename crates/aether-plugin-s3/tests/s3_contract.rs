@@ -28,6 +28,8 @@ fn patterned(size: usize) -> Vec<u8> {
     (0..size).map(|index| (index % 251) as u8).collect()
 }
 
+const STATE_FILE: &str = ".aether-s3-state.json";
+
 struct TestServer {
     addr: SocketAddr,
     authorizations: Arc<Mutex<Vec<String>>>,
@@ -37,6 +39,38 @@ struct TestServer {
     /// Request targets as received. Through a forward proxy these are
     /// absolute URLs, which proves the proxy was actually used.
     targets: Arc<Mutex<Vec<String>>>,
+    /// Mutable object body: lets a test replace the served bytes at the same
+    /// URL to simulate a same-size remote replacement.
+    data: Arc<Mutex<Vec<u8>>>,
+    /// Cached opaque ETag for the current body. Computed once on setup/swap so
+    /// serving a HEAD never hashes the body on the request path.
+    etag: Arc<Mutex<String>>,
+}
+
+impl TestServer {
+    fn swap_data(&self, data: Vec<u8>) {
+        *self.etag.lock().unwrap() = TestServer::etag(&data);
+        *self.data.lock().unwrap() = data;
+    }
+
+    /// The mock returns an opaque ETag derived from the current bytes, so a
+    /// data swap also changes the token returned by HEAD.
+    fn etag(data: &[u8]) -> String {
+        format!("\"{}\"", sha256_bytes(data))
+    }
+}
+
+fn write_state(staging: &Path, value: serde_json::Value) {
+    fs::write(staging.join(STATE_FILE), value.to_string()).unwrap();
+}
+
+fn state_for(addr: SocketAddr, etag: Option<&str>, size: usize) -> serde_json::Value {
+    serde_json::json!({
+        "url": format!("http://{addr}/bucket/path/file.bin"),
+        "etag": etag,
+        "size": size,
+        "filename": "file.bin",
+    })
 }
 
 fn start_server(data: Vec<u8>) -> TestServer {
@@ -46,7 +80,9 @@ fn start_server(data: Vec<u8>) -> TestServer {
 fn start_server_with(data: Vec<u8>, delay: Duration) -> TestServer {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = listener.local_addr().unwrap();
-    let data = Arc::new(data);
+    let etag_value = TestServer::etag(&data);
+    let data = Arc::new(Mutex::new(data));
+    let etag = Arc::new(Mutex::new(etag_value));
     let authorizations = Arc::new(Mutex::new(Vec::new()));
     let range_requests = Arc::new(Mutex::new(Vec::new()));
     let requests = Arc::new(AtomicUsize::new(0));
@@ -55,15 +91,22 @@ fn start_server_with(data: Vec<u8>, delay: Duration) -> TestServer {
     let ranges = range_requests.clone();
     let count = requests.clone();
     let server_targets = targets.clone();
+    let server_data = data.clone();
+    let server_etag = etag.clone();
     thread::spawn(move || {
         for stream in listener.incoming() {
             let Ok(stream) = stream else { continue };
-            let data = data.clone();
+            let data = server_data.clone();
+            let etag = server_etag.clone();
             let auths = auths.clone();
             let ranges = ranges.clone();
             let count = count.clone();
             let targets = server_targets.clone();
-            thread::spawn(move || handle(stream, &data, &auths, &ranges, &count, &targets, delay));
+            thread::spawn(move || {
+                handle(
+                    stream, &data, &etag, &auths, &ranges, &count, &targets, delay,
+                )
+            });
         }
     });
     TestServer {
@@ -72,12 +115,15 @@ fn start_server_with(data: Vec<u8>, delay: Duration) -> TestServer {
         range_requests,
         requests,
         targets,
+        data,
+        etag,
     }
 }
 
 fn handle(
     mut stream: TcpStream,
-    data: &[u8],
+    data: &Mutex<Vec<u8>>,
+    etag: &Mutex<String>,
     auths: &Mutex<Vec<String>>,
     ranges: &Mutex<Vec<(usize, usize)>>,
     requests: &AtomicUsize,
@@ -116,6 +162,7 @@ fn handle(
         }
     }
 
+    let data = data.lock().unwrap();
     let (status, body, content_range) = if let Some(range) = range {
         let (start, end) = range.split_once('-').unwrap_or(("0", ""));
         let start: usize = start.parse().unwrap_or(0);
@@ -142,8 +189,9 @@ fn handle(
     } else {
         body.len()
     };
+    let etag = etag.lock().unwrap().clone();
     let mut response = format!(
-        "HTTP/1.1 {status}\r\nContent-Length: {body_len}\r\nContent-Type: application/octet-stream\r\nETag: \"s3-test\"\r\nAccept-Ranges: bytes\r\nConnection: close\r\n"
+        "HTTP/1.1 {status}\r\nContent-Length: {body_len}\r\nContent-Type: application/octet-stream\r\nETag: {etag}\r\nAccept-Ranges: bytes\r\nConnection: close\r\n"
     );
     if let Some(content_range) = content_range {
         response.push_str(&format!("Content-Range: {content_range}\r\n"));
@@ -257,12 +305,24 @@ fn task_paths(staging: &Path) -> TaskPaths {
 }
 
 fn wait_for_completion(plugin: &mut PluginProcess, task_id: &str) {
+    wait_for_completion_with_logs(plugin, task_id);
+}
+
+/// Same as `wait_for_completion`, but keeps the Warn log messages emitted by
+/// the plugin so tests can assert that an unsafe resume was discarded.
+fn wait_for_completion_with_logs(plugin: &mut PluginProcess, task_id: &str) -> Vec<String> {
+    let mut warnings = Vec::new();
     for _ in 0..200 {
         match plugin.recv_event(Duration::from_secs(2)) {
-            Ok(PluginEvent::Completed { task_id: id, .. }) if id == task_id => return,
+            Ok(PluginEvent::Completed { task_id: id, .. }) if id == task_id => return warnings,
             Ok(PluginEvent::Failed { task_id: id, error }) if id == task_id => {
                 panic!("task failed: {error:?}")
             }
+            Ok(PluginEvent::Log {
+                level: LogLevel::Warn,
+                message,
+                ..
+            }) => warnings.push(message),
             Ok(_) => {}
             Err(error) => panic!("event error: {error:?}"),
         }
@@ -524,6 +584,10 @@ fn resume_requests_only_missing_ranges() {
     fs::create_dir_all(&staging).unwrap();
     let prefix = 2 * 1024 * 1024 + 7;
     fs::write(staging.join("file.bin"), &data[..prefix]).unwrap();
+    write_state(
+        &staging,
+        state_for(server.addr, Some(&TestServer::etag(&data)), data.len()),
+    );
 
     let mut plugin = PluginProcess::spawn(manifest(), &executable(), init(&root)).unwrap();
     plugin
@@ -548,6 +612,168 @@ fn resume_requests_only_missing_ranges() {
     );
     let covered: usize = ranges.iter().map(|(start, end)| end - start).sum();
     assert_eq!(covered, data.len() - prefix, "resume coverage: {ranges:?}");
+
+    plugin.shutdown().unwrap();
+    fs::remove_dir_all(root).ok();
+}
+
+/// A same-size object replacement changes the ETag. The staged prefix belongs
+/// to the old object, so resuming from its length would splice old and new
+/// bytes. The plugin must discard the prefix and re-download from byte zero.
+#[test]
+fn same_size_etag_change_redownloads_from_zero() {
+    let a = patterned(RESUME_SIZE);
+    let b: Vec<u8> = a.iter().map(|byte| byte.wrapping_add(1)).collect();
+    assert_eq!(a.len(), b.len());
+    assert_ne!(a, b);
+    assert_ne!(a[..64], b[..64]);
+
+    let server = start_server(a.clone());
+    let root = temp_dir("etag-change");
+    let url = "s3://bucket/path/file.bin";
+    let staging = root.join("staging");
+    fs::create_dir_all(&staging).unwrap();
+    let prefix = 2 * 1024 * 1024 + 7;
+    fs::write(staging.join("file.bin"), &a[..prefix]).unwrap();
+    write_state(
+        &staging,
+        state_for(server.addr, Some(&TestServer::etag(&a)), a.len()),
+    );
+    // Remote object replaced in place with a different payload of the same
+    // length; the HEAD ETag now differs from the one in the old state.
+    server.swap_data(b.clone());
+
+    let mut plugin = PluginProcess::spawn(manifest(), &executable(), init(&root)).unwrap();
+    plugin
+        .start_task(
+            task_spec("task-etag-change", url, server.addr, None),
+            task_paths(&staging),
+            Budget {
+                connections: 4,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+
+    let warnings = wait_for_completion_with_logs(&mut plugin, "task-etag-change");
+    assert_eq!(
+        fs::read(staging.join("file.bin")).unwrap(),
+        b,
+        "result must be the new object, not old bytes spliced with new"
+    );
+    let ranges = server.range_requests.lock().unwrap().clone();
+    assert!(!ranges.is_empty(), "expected ranged GETs");
+    assert!(
+        ranges.iter().any(|(start, _)| *start == 0),
+        "resume must restart from byte zero, got {ranges:?}"
+    );
+    assert!(
+        warnings
+            .iter()
+            .any(|message| message.contains("resume") && message.contains("ETag")),
+        "expected a Warn log about discarding stale ETag resume, got {warnings:?}"
+    );
+    assert!(
+        !staging.join(STATE_FILE).exists(),
+        "stale resume state must be cleared"
+    );
+
+    plugin.shutdown().unwrap();
+    fs::remove_dir_all(root).ok();
+}
+
+/// An ETag that stays the same must keep the existing resume behaviour.
+/// This guards against an over-eager reset that always re-downloads.
+#[test]
+fn unchanged_etag_keeps_resuming_from_staged_prefix() {
+    let data = patterned(RESUME_SIZE);
+    let server = start_server(data.clone());
+    let root = temp_dir("etag-same");
+    let url = "s3://bucket/path/file.bin";
+    let staging = root.join("staging");
+    fs::create_dir_all(&staging).unwrap();
+    let prefix = 2 * 1024 * 1024 + 7;
+    fs::write(staging.join("file.bin"), &data[..prefix]).unwrap();
+    write_state(
+        &staging,
+        state_for(server.addr, Some(&TestServer::etag(&data)), data.len()),
+    );
+
+    let mut plugin = PluginProcess::spawn(manifest(), &executable(), init(&root)).unwrap();
+    plugin
+        .start_task(
+            task_spec("task-etag-same", url, server.addr, None),
+            task_paths(&staging),
+            Budget {
+                connections: 4,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+
+    wait_for_completion(&mut plugin, "task-etag-same");
+    assert_eq!(fs::read(staging.join("file.bin")).unwrap(), data);
+    let ranges = server.range_requests.lock().unwrap().clone();
+    assert!(
+        ranges.iter().all(|(start, _)| *start >= prefix),
+        "unchanged ETag must still resume from the prefix: {ranges:?}"
+    );
+    assert!(
+        ranges.iter().all(|(start, _)| *start > 0),
+        "unchanged ETag must not re-request byte zero: {ranges:?}"
+    );
+
+    plugin.shutdown().unwrap();
+    fs::remove_dir_all(root).ok();
+}
+
+/// A legacy state file without the ETag token cannot be verified, so the
+/// plugin must safely fall back to a full download without panicking.
+#[test]
+fn state_without_etag_falls_back_to_full_download() {
+    let data = patterned(RESUME_SIZE);
+    let server = start_server(data.clone());
+    let root = temp_dir("legacy-state");
+    let url = "s3://bucket/path/file.bin";
+    let staging = root.join("staging");
+    fs::create_dir_all(&staging).unwrap();
+    let prefix = 2 * 1024 * 1024 + 7;
+    fs::write(staging.join("file.bin"), &data[..prefix]).unwrap();
+    // No "etag" field in this state file.
+    write_state(
+        &staging,
+        serde_json::json!({
+            "url": format!("http://{}/bucket/path/file.bin", server.addr),
+            "size": data.len(),
+            "filename": "file.bin",
+        }),
+    );
+
+    let mut plugin = PluginProcess::spawn(manifest(), &executable(), init(&root)).unwrap();
+    plugin
+        .start_task(
+            task_spec("task-legacy-state", url, server.addr, None),
+            task_paths(&staging),
+            Budget {
+                connections: 4,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+
+    let warnings = wait_for_completion_with_logs(&mut plugin, "task-legacy-state");
+    assert_eq!(fs::read(staging.join("file.bin")).unwrap(), data);
+    let ranges = server.range_requests.lock().unwrap().clone();
+    assert!(
+        ranges.iter().any(|(start, _)| *start == 0),
+        "state without ETag must not resume: {ranges:?}"
+    );
+    assert!(
+        warnings
+            .iter()
+            .any(|message| message.contains("resume") && message.contains("ETag")),
+        "expected a Warn log about unverifiable ETag, got {warnings:?}"
+    );
 
     plugin.shutdown().unwrap();
     fs::remove_dir_all(root).ok();

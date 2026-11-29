@@ -11,15 +11,16 @@ use std::time::{Duration, Instant};
 use aether_plugin_sdk::fsutil::{sanitize_filename, write_all_at};
 use aether_plugin_sdk::task::{SharedProgress, TaskControl};
 use aether_plugin_sdk::{
-    Budget, Checksum, ChecksumAlgorithm, FileInfo, Metadata, PluginEvent, PluginSender, TaskPaths,
-    TaskSpec,
+    Budget, Checksum, ChecksumAlgorithm, FileInfo, LogLevel, Metadata, PluginEvent, PluginSender,
+    TaskPaths, TaskSpec,
 };
 use reqwest::blocking::Client;
-use reqwest::header::CONTENT_LENGTH;
+use reqwest::header::{CONTENT_LENGTH, ETAG};
 use reqwest::StatusCode;
 use url::Url;
 
 use crate::s3::{send, Config, S3Error, Target};
+use crate::state::ResumeState;
 
 const CHUNK: usize = 64 * 1024;
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
@@ -81,25 +82,60 @@ fn run_inner(
         .truncate(false)
         .open(&file_path)?;
 
-    // The staging file length is the contiguous prefix already on disk, so a
-    // resumed task only asks for the bytes that are still missing.
+    // The staging file length is the contiguous prefix already on disk, but a
+    // length alone cannot prove the prefix belongs to the current object: a
+    // same-size remote replacement would otherwise splice old and new bytes.
+    // A persisted ETag token (an opaque equality token) is required to trust
+    // the prefix.
     let mut prefix = file.metadata()?.len();
-    let total = head_size(client, &url, &config)
-        .or(task.expected_size)
-        .filter(|size| *size > 0);
+    let (head_size, etag) = head_info(client, &url, &config);
+    let total = head_size.or(task.expected_size).filter(|size| *size > 0);
+
+    let url_string = url.to_string();
+    let previous_state = ResumeState::read(&paths.staging);
+    let resumable = previous_state
+        .as_ref()
+        .is_some_and(|state| state.matches(&url_string, etag.as_deref(), total, &filename));
+    if !resumable {
+        // Missing/mismatched ETag or metadata: the staged prefix is
+        // unverifiable. Discard it and start over from byte zero.
+        let had_resume_data = prefix > 0 || previous_state.is_some();
+        if had_resume_data {
+            let _ = sender.send(&PluginEvent::Log {
+                level: LogLevel::Warn,
+                message: format!(
+                    "discarding S3 resume state: ETag missing or changed; restarting download from zero ({url_string})"
+                ),
+                fields: Default::default(),
+            });
+        }
+        file.set_len(0)?;
+        prefix = 0;
+        ResumeState::remove(&paths.staging);
+    }
     if let Some(total) = total {
         if prefix > total {
             file.set_len(total)?;
             prefix = total;
         }
     }
+    // Persist the current object version so an interrupted download can be
+    // validated on the next attempt. Written for both a fresh start and a
+    // trusted resume; removed on successful completion.
+    let _ = ResumeState::write(
+        &paths.staging,
+        &url_string,
+        etag.as_deref(),
+        total,
+        &filename,
+    );
 
     let _ = sender.send(&PluginEvent::Metadata {
         task_id: task.task_id.clone(),
         metadata: Metadata {
-            final_url: url.to_string(),
+            final_url: url_string,
             size: total,
-            etag: None,
+            etag: etag.clone(),
             content_type: None,
             files: vec![],
         },
@@ -196,19 +232,32 @@ fn run_inner(
         plugin_state: None,
     })?;
 
+    ResumeState::remove(&paths.staging);
+
     Ok(())
 }
 
-fn head_size(client: &Client, url: &Url, config: &Config) -> Option<u64> {
-    let response = send(client, "HEAD", url, config, None).ok()?;
+/// Returns the object size and its opaque ETag. The ETag is kept verbatim (its
+/// surrounding quotes included): it is only ever compared for equality, never
+/// parsed as a content hash.
+fn head_info(client: &Client, url: &Url, config: &Config) -> (Option<u64>, Option<String>) {
+    let Ok(response) = send(client, "HEAD", url, config, None) else {
+        return (None, None);
+    };
     if !response.status().is_success() {
-        return None;
+        return (None, None);
     }
-    response
+    let size = response
         .headers()
         .get(CONTENT_LENGTH)
         .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.parse().ok())
+        .and_then(|value| value.parse().ok());
+    let etag = response
+        .headers()
+        .get(ETAG)
+        .and_then(|value| value.to_str().ok())
+        .map(ToOwned::to_owned);
+    (size, etag)
 }
 
 fn connection_count(budget: u32, total: u64) -> usize {
