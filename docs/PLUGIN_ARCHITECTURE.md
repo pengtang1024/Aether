@@ -400,7 +400,7 @@ Host 的“插件”页面（Slint，2026-10-31 已接真）展示/执行：
 - Host 包内置默认插件集；安装包必须包含插件二进制和清单。
 - Linux：`.deb`/AppImage 内置 `plugins/`；可选插件装到用户数据目录。
 - Windows：安装器把 `plugins\` 放到应用目录；便携 zip 同样包含。
-- macOS：`Aether.app/Contents/PlugIns/`；universal 插件二进制。
+- macOS：`Aether.app/Contents/Resources/plugins/`；universal 插件二进制。
 - 每平台/架构构建插件二进制；CI 矩阵与 Host 相同（Linux x64/arm64、Windows x64/arm64、
   macOS universal）。
 - Linux 的 `media`/`rtmp` 包附带精简 ffmpeg（`bin/ffmpeg`，约 13MB）；因为它是
@@ -439,7 +439,7 @@ Host 的“插件”页面（Slint，2026-10-31 已接真）展示/执行：
 | P2 | PAC/调度/限速 + 插件管理页 | PAC/预算/插件启停生效 |
 | P3 | BitTorrent 插件 | 本地 seed/leech、多文件选择、完成后做种已通；DHT 压测/崩溃恢复待补 |
 | P4 | FTP/FTPS、HLS/DASH、Metalink 插件 | FTP/FTPS、HLS 点播+直播、DASH 点播、HTTP 内置 Metalink 已实现；DASH 直播/多 Period 待补 |
-| P5 | 浏览器集成 + 可选插件：SFTP/WebDAV/S3、yt-dlp、ED2K、thunder、IPFS、RTMP | SFTP/WebDAV/S3/yt-dlp 已实现；ED2K/thunder/IPFS/RTMP 待做 |
+| P5 | 浏览器集成 + 可选插件：SFTP/WebDAV/S3、yt-dlp、ED2K、thunder、IPFS、RTMP | SFTP/WebDAV/S3、yt-dlp、thunder/IPFS/RTMP 已实现并随包；仅 ED2K 未做（需 eDonkey 内核） |
 | P6 | 网盘插件：Google Drive/OneDrive/百度/阿里（最后） | 共享链接 + GDrive/OneDrive/Dropbox 私有文件 OAuth2 refresh（用户自建应用）；百度/阿里共享链接 OAuth 待补 |
 | P7 | 沙箱、自动更新、长稳、模糊测试 | 安全审计 + soak |
 
@@ -468,7 +468,7 @@ Host 的“插件”页面（Slint，2026-10-31 已接真）展示/执行：
 
 ## 19. 当前状态
 
-**v0.6.2 已发布（tag v0.6.2，2026-11-04）：17 个第一方插件（16 个下载引擎 + aria2 服务），插件设置、特性标签与任务抽屉全部由 manifest schema 驱动。**
+**v0.6.6 已发布（tag v0.6.6）：17 个第一方插件（16 个下载引擎 + aria2 服务），插件设置、特性标签与任务抽屉全部由 manifest schema 驱动。变更记录见 [CHANGELOG.md](CHANGELOG.md)。**
 
 - `crates/aether-plugin-sdk`：manifest、MessagePack IPC、协议类型、插件 runner、Host 侧 supervisor。
 - `crates/aether-plugin-fake`：fake 插件 + 真实进程契约测试（握手、Probe、Start、Progress、Completed、id 不匹配拒绝）。

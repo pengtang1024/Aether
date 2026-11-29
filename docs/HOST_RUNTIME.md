@@ -134,6 +134,7 @@ AppImage 也把 `build/plugins` 放进 `usr/lib/aether/plugins`。
 - Slint UI：已接线（任务列表/控制/新建/代理/统计/插件启停）。
 - PAC 支持、队列持久化策略之外的调度公平性（并发上限 + FIFO 已实现，见
   `DAEMON.md` §5.1）。
-- 插件签名验证、更新/回滚、Linux 沙箱。
-- Windows/macOS 安装包携带插件（Linux 优先，当前只保证 Linux 包）。
+- Linux 沙箱。
 - 百度/阿里共享链接 OAuth、ED2K 内核。
+
+已实现（原列在本节，现已落地）：插件安装前签名/文件哈希校验、更新与回滚（daemon `install_plugin`/`rollback_plugin`/`plugin_updates`/`plugin_update_all` RPC，见 [SETTINGS_AUDIT.md](SETTINGS_AUDIT.md) §6）；Windows 便携 ZIP 与 macOS `.app` 均随附插件树（见 [RELEASING.md](RELEASING.md)）。

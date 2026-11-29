@@ -7,18 +7,25 @@
 ## 1. 插件形态
 
 - 插件 ID：`gdrive`、`onedrive`、`dropbox`、`baidupan`、`aliyunpan`。
-- 每个插件独立进程、独立签名/版本；Host 只负责任务、账号 UI、token keyring。
+- 每个插件独立进程、独立签名/版本；Host 只负责任务与插件设置存储。统一的账号 UI 与 token keyring 是设计目标，尚未实现。
 - 插件通过 SDK 的 `NetClient` 调 API，通过 Host 授权目录写文件。
 
 ## 2. OAuth 与账号
 
-- Google Drive：OAuth2 + PKCE；scope `drive.readonly`（按需最小化）；Drive API v3。
-- OneDrive：Microsoft identity platform + Graph；`Files.Read`。
-- Dropbox：OAuth2 + PKCE；`files.content.read`。
-- 百度/阿里：以官方开放平台/授权 API 为准；没有合规 API 的场景不做。
-- token 存 Host keyring（Windows Credential Manager / macOS Keychain / Linux Secret
-  Service），不写 SQLite 明文、不写日志。
-- 多账号、刷新、撤销、退出；过期/撤销时任务暂停并提示重新授权。
+**现状（已实现）**：公开分享链接转直链可直接下载；私有文件支持用户提供的现成
+`access_token`，或 `refresh_token` + 用户自建 OAuth 应用的 `client_id`/`client_secret`
+换取 access_token（`oauth.rs` 仅实现 refresh_token grant，没有授权码/PKCE/设备码流程；
+插件不内置 client_id）。凭据与插件设置一起存入权限 0600 的 SQLite `plugin_settings`
+表（`store.rs`，JSON 原文），并在插件进程内明文缓存；不写日志。
+
+**设计目标（未实现）**：OAuth2 + PKCE 登录（Google Drive `drive.readonly` / Drive API v3、
+OneDrive Microsoft identity platform + Graph `Files.Read`、Dropbox `files.content.read`），
+token 存 Host keyring（Windows Credential Manager / macOS Keychain / Linux Secret Service）
+而非 SQLite，以及多账号管理、刷新/撤销/退出与过期时暂停提示。百度/阿里仍以官方开放
+平台/授权 API 为准；没有合规 API 的场景不做。
+
+> 安全预期：当前凭据**会**落在磁盘的 0600 SQLite 中（进程内明文），并非 keyring 级保护；
+> 与 [PLUGIN_ARCHITECTURE.md](PLUGIN_ARCHITECTURE.md) §7 的现状描述一致。
 
 ## 3. 下载流程
 
@@ -30,14 +37,16 @@
 
 ## 4. Host UI
 
-- 插件设置页内“账号”区块：登录/授权、账号列表、空间/配额、退出。
-- 新建任务时可选择“从网盘选择文件”（插件提供文件浏览 schema）。
-- 任务详情显示来源/账号/共享链接；不显示 token。
+- 现状：插件设置页按 manifest schema 渲染字段，用户自行填入 token/OAuth 参数；
+  任务详情显示来源/共享链接，不显示 token。
+- 设计目标（未实现）：设置页内“账号”区块（登录/授权、账号列表、空间/配额、退出），
+  以及新建任务时“从网盘选择文件”的文件浏览 schema。
 
 ## 5. 安全与合规
 
 - 只使用官方/授权 API；不抓取浏览器 Cookie、不存密码。
-- 最小 scope；PKCE；token 加密存储；日志脱敏。
+- 最小 scope；日志脱敏。PKCE 与 token 加密/keyring 存储为设计目标，当前未实现
+  （凭据存 0600 SQLite `plugin_settings`，进程内明文）。
 - 遵守各服务 ToS/API 配额；不提供绕过会员/限速/风控的功能。
 - OAuth client ID 为公开客户端；不把 client secret 嵌入桌面二进制。
 

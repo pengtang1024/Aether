@@ -65,7 +65,7 @@
 | 全局/单任务/单 host 限速 | 设计完成 | Host 发放预算，插件执行 |
 | 优先级/队列/暂停/恢复 | 设计完成 | Host 权威状态 |
 | 代理 HTTP CONNECT / SOCKS5 | 设计完成 | 全局/任务级；PAC 见下一行 |
-| PAC / 自动代理（URL、文件、WPAD） | 设计完成 | P2；Host 内置 JS 沙箱求值、缓存、刷新、系统 PAC |
+| PAC / 自动代理（URL、文件、WPAD） | 部分实现 | PAC 仅通过启动参数（`--pac-url` / `AETHER_PAC_URL`）或 daemon 设置配置，设置 UI 会回弹提示；**WPAD 自动发现不支持**（避免劫持面） |
 | Basic/Bearer/自定义 Header | 设计完成 | 插件设置 |
 | Cookie 手动导入 | 设计完成 | 不自动读取浏览器 Cookie |
 | Digest/NTLM/Kerberos | 未纳入 | 如有需求作为插件/SDK 扩展 |
@@ -92,7 +92,7 @@
 | Web / WASM | 不做（当前） |
 | Linux 32-bit / Windows 32-bit | 不做 |
 | Flatpak | 未做；当前 `.deb`/AppImage |
-| 自动更新 | 未做；插件更新设计已包含 |
+| 自动更新 | **已实现**：daemon 默认开启、按签名清单检查；`.deb` 安装可静默替换用户运行副本，AppImage 需配置目标路径。详见 [UPDATE.md](UPDATE.md) |
 | Windows 代码签名 | **暂不推进**（Linux 优先；不买证书） |
 | macOS 公证 | **暂不推进**（无免费路径；需 Apple Developer/赞助） |
 | PAC 自动代理 | P2 Host 网络层 |
