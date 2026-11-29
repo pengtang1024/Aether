@@ -350,7 +350,7 @@ impl RunningPlugin {
     fn has_exited(&mut self) -> bool {
         match self {
             Self::Process(process) => process.has_exited(),
-            Self::Abi(_) => false,
+            Self::Abi(plugin) => plugin.has_exited(),
         }
     }
 
@@ -437,6 +437,31 @@ pub(crate) fn probe_protocols(input: &str) -> Option<&'static [&'static str]> {
 #[cfg(test)]
 mod tests {
     use super::probe_protocols;
+    use super::*;
+    use crate::abi::fake_plugin_for_test;
+    use crate::abi::test_stubs::{api, disconnected_poll, fake_manifest, timeout_poll};
+
+    #[test]
+    fn prune_dead_removes_exited_abi_plugin() {
+        let mut manager = PluginManager::new(PluginRegistry::default(), ".", "test");
+        let plugin = fake_plugin_for_test(api(disconnected_poll), fake_manifest());
+        manager
+            .processes
+            .insert("fake".into(), RunningPlugin::Abi(plugin));
+        assert_eq!(manager.prune_dead(), vec!["fake".to_string()]);
+        assert!(!manager.processes.contains_key("fake"));
+    }
+
+    #[test]
+    fn prune_dead_keeps_idle_abi_plugin() {
+        let mut manager = PluginManager::new(PluginRegistry::default(), ".", "test");
+        let plugin = fake_plugin_for_test(api(timeout_poll), fake_manifest());
+        manager
+            .processes
+            .insert("fake".into(), RunningPlugin::Abi(plugin));
+        assert!(manager.prune_dead().is_empty());
+        assert!(manager.processes.contains_key("fake"));
+    }
 
     #[test]
     fn common_schemes_map_to_their_protocol_family() {

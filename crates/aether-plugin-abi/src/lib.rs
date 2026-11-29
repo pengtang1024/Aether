@@ -18,6 +18,16 @@ use aether_plugin_sdk::{ipc, HostCommand, Init, Plugin, PluginContext, PluginEve
 
 pub const ABI_VERSION: u32 = 1;
 
+/// `__aether_poll` status codes. `1` = frame written to the out pointer;
+/// `0` = timed out with no frame; `-1` = invalid arguments; `-2` = the plugin's
+/// event channel is disconnected (its worker thread has exited). The ABI
+/// version stays at 1: old cdylibs never return `-2`, and this code only adds
+/// a value on the existing status channel.
+pub const ABI_POLL_FRAME: i32 = 1;
+pub const ABI_POLL_TIMEOUT: i32 = 0;
+pub const ABI_POLL_INVALID: i32 = -1;
+pub const ABI_POLL_DISCONNECTED: i32 = -2;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AetherPluginApi {
@@ -51,9 +61,25 @@ impl AbiHandle {
             .map_err(|_| "plugin command loop is closed".to_string())
     }
 
-    pub fn poll(&self, timeout: Duration) -> Option<Vec<u8>> {
-        self.events.recv_timeout(timeout).ok()
+    /// Poll one event. A disconnected event channel means the worker thread
+    /// that owns the `Sender` has exited, which must stay distinguishable
+    /// from a mere timeout so the host can detect a dead plugin immediately.
+    pub fn poll(&self, timeout: Duration) -> PollOutcome {
+        match self.events.recv_timeout(timeout) {
+            Ok(frame) => PollOutcome::Frame(frame),
+            Err(mpsc::RecvTimeoutError::Timeout) => PollOutcome::Timeout,
+            Err(mpsc::RecvTimeoutError::Disconnected) => PollOutcome::Disconnected,
+        }
     }
+}
+
+/// Distinguished result of an ABI event poll. `Disconnected` is the natural
+/// signal that the plugin's worker thread (and its event `Sender`) is gone.
+#[derive(Debug, PartialEq, Eq)]
+pub enum PollOutcome {
+    Frame(Vec<u8>),
+    Timeout,
+    Disconnected,
 }
 
 fn run_loop<P: Plugin>(mut plugin: P, commands: Receiver<HostCommand>, events: Sender<Vec<u8>>) {
@@ -226,13 +252,14 @@ macro_rules! export_abi_plugin {
             match (&*(handle as *const $crate::AbiHandle))
                 .poll(::std::time::Duration::from_millis(timeout_ms as u64))
             {
-                Some(frame) => {
+                $crate::PollOutcome::Frame(frame) => {
                     let boxed = frame.into_boxed_slice();
                     *out_len = boxed.len();
                     *out = ::std::boxed::Box::into_raw(boxed) as *mut u8;
-                    1
+                    $crate::ABI_POLL_FRAME
                 }
-                None => 0,
+                $crate::PollOutcome::Timeout => $crate::ABI_POLL_TIMEOUT,
+                $crate::PollOutcome::Disconnected => $crate::ABI_POLL_DISCONNECTED,
             }
         }
 
@@ -264,7 +291,7 @@ macro_rules! export_abi_plugin {
 #[allow(dead_code)]
 mod tests {
     use super::*;
-    use aether_plugin_sdk::{Capability, SdkError};
+    use aether_plugin_sdk::{Capability, LogLevel, SdkError};
 
     struct NullTestPlugin;
 
@@ -319,5 +346,99 @@ mod tests {
             assert_eq!(__aether_send(handle, frame.as_ptr(), frame.len()), 0);
             __aether_destroy(handle);
         }
+    }
+
+    /// A plugin that panics inside `on_command` kills its worker thread. Once
+    /// `join()` returns, the thread's event `Sender` is dropped and the ABI
+    /// poll must report `DISCONNECTED` (not the idle `TIMEOUT` code).
+    struct PanicOnCommandPlugin;
+
+    impl Plugin for PanicOnCommandPlugin {
+        fn id(&self) -> &str {
+            "panic-on-command"
+        }
+        fn version(&self) -> &str {
+            "0.1.0"
+        }
+        fn capabilities(&self) -> &[Capability] {
+            &[]
+        }
+        fn on_command(
+            &mut self,
+            _ctx: &mut PluginContext,
+            _command: HostCommand,
+        ) -> Result<(), SdkError> {
+            panic!("simulated worker death")
+        }
+    }
+
+    #[test]
+    fn poll_reports_disconnected_after_worker_thread_panics() {
+        let (commands, command_rx) = mpsc::channel();
+        let (event_tx, events) = mpsc::channel();
+        let worker = thread::spawn(move || run_loop(PanicOnCommandPlugin, command_rx, event_tx));
+
+        // Drive the loop all the way to the panicking command. `join()` is a
+        // synchronization barrier: when it returns the thread (and its
+        // Sender) is definitely gone, without any wall-clock waiting.
+        commands
+            .send(HostCommand::Init {
+                host_version: "test".into(),
+                data_dir: ".".into(),
+                log_level: LogLevel::Info,
+                proxy: None,
+                limits: Default::default(),
+                network: None,
+            })
+            .unwrap();
+        // `Ping` is answered by run_loop itself; use a command that reaches
+        // `on_command` so the plugin actually panics.
+        commands
+            .send(HostCommand::Pause {
+                task_id: "test-task".into(),
+            })
+            .unwrap();
+        drop(commands);
+        assert!(worker.join().is_err(), "worker must have panicked");
+
+        // Drain the Hello / Ready / Pong frames produced before the panic.
+        // recv_timeout(0) prefers buffered frames over Disconnected.
+        while events.try_recv().is_ok() {}
+
+        let mut out: *mut u8 = std::ptr::null_mut();
+        let mut len = 0_usize;
+        let handle = Box::into_raw(Box::new(AbiHandle {
+            commands: mpsc::channel().0,
+            events,
+        })) as *mut c_void;
+        let status = unsafe { __aether_poll(handle, &mut out, &mut len, 0) };
+        unsafe { __aether_destroy(handle) };
+
+        assert_eq!(
+            status, ABI_POLL_DISCONNECTED,
+            "dead worker must report the disconnected status, not timeout/invalid"
+        );
+    }
+
+    #[test]
+    fn poll_reports_timeout_when_channel_is_alive_but_idle() {
+        let (_commands, _command_rx) = mpsc::channel::<HostCommand>();
+        let (event_tx, events) = mpsc::channel();
+        // Keep the Sender alive so the channel stays connected.
+        let handle = Box::into_raw(Box::new(AbiHandle {
+            commands: mpsc::channel::<HostCommand>().0,
+            events,
+        })) as *mut c_void;
+        let mut out: *mut u8 = std::ptr::null_mut();
+        let mut len = 0_usize;
+        let status = unsafe { __aether_poll(handle, &mut out, &mut len, 0) };
+        unsafe {
+            __aether_destroy(handle);
+            drop(event_tx);
+        }
+        assert_eq!(
+            status, ABI_POLL_TIMEOUT,
+            "idle plugin must still report timeout"
+        );
     }
 }
