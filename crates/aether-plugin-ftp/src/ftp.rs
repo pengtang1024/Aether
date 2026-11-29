@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 use aether_plugin_sdk::fsutil::{sanitize_filename, write_all_at};
 use aether_plugin_sdk::task::{ProgressSnapshot, SharedProgress, TaskControl};
 use aether_plugin_sdk::{
-    Checksum, ChecksumAlgorithm, ErrorKind, FileInfo, Metadata, PluginError, PluginEvent,
+    Checksum, ChecksumAlgorithm, ErrorKind, FileInfo, LogLevel, Metadata, PluginError, PluginEvent,
     PluginSender, TaskPaths, TaskSpec,
 };
 use percent_encoding::percent_decode_str;
@@ -204,6 +204,22 @@ fn run_inner(
         }
     }
 
+    // SIZE alone cannot detect a same-size remote replacement: treating a
+    // stale staging prefix as valid would mix old and new bytes. MDTM is read
+    // as an opaque equality token only. When the server does not support it,
+    // there is no way to verify the prefix, so resume is disabled entirely.
+    let (remote_mdtm, mdtm_unavailable) = match ftp.mdtm(&target.path) {
+        Ok(token) => (Some(token), false),
+        Err(_) => (None, true),
+    };
+    if mdtm_unavailable {
+        let _ = sender.send(&PluginEvent::Log {
+            level: LogLevel::Warn,
+            message: "server does not support MDTM; resume disabled".into(),
+            fields: Default::default(),
+        });
+    }
+
     let file = OpenOptions::new()
         .create(true)
         .truncate(false)
@@ -213,9 +229,12 @@ fn run_inner(
 
     let state_path = state_path(&paths.staging);
     let state = read_state(&state_path).ok().flatten();
-    let reset = state
-        .as_ref()
-        .is_some_and(|state| state.url != task.url || Some(state.size) != total);
+    // A missing token (legacy state or a server without MDTM) can never
+    // equal a freshly-read token; both degrade to a full re-download.
+    let reset = mdtm_unavailable
+        || state.as_ref().is_some_and(|state| {
+            state.url != task.url || Some(state.size) != total || state.remote_mdtm != remote_mdtm
+        });
     let mut done = file.metadata()?.len();
     if reset || total.is_some_and(|total| done > total) {
         file.set_len(0)?;
@@ -229,6 +248,7 @@ fn run_inner(
             url: task.url.clone(),
             size: total.unwrap_or(0),
             filename: filename.clone(),
+            remote_mdtm: remote_mdtm.clone(),
         },
     )?;
 
@@ -237,7 +257,7 @@ fn run_inner(
         metadata: Metadata {
             final_url: redact_uri(&task.url),
             size: total,
-            etag: None,
+            etag: remote_mdtm,
             content_type: None,
             files: vec![],
         },
@@ -398,6 +418,17 @@ impl FtpConnection {
         }
     }
 
+    /// Read MDTM as an opaque equality token (formatted `YYYYMMDDHHMMSS`).
+    /// The value is never parsed into calendar semantics by this plugin; it is
+    /// only compared for equality against the token stored in resume state.
+    fn mdtm(&mut self, path: &str) -> Result<String, suppaftp::FtpError> {
+        let date_time = match self {
+            Self::Plain(ftp) => ftp.mdtm(path)?,
+            Self::Secure(ftp) => ftp.mdtm(path)?,
+        };
+        Ok(date_time.format("%Y%m%d%H%M%S").to_string())
+    }
+
     fn resume_transfer(&mut self, offset: usize) -> Result<(), suppaftp::FtpError> {
         match self {
             Self::Plain(ftp) => ftp.resume_transfer(offset),
@@ -439,6 +470,11 @@ struct FtpState {
     url: String,
     size: u64,
     filename: String,
+    /// Opaque MDTM token from the last probe, used only for equality checks.
+    /// Old state files lack this field, so a missing value degrades safely to
+    /// "unverifiable" (resume disabled, download from zero).
+    #[serde(default)]
+    remote_mdtm: Option<String>,
 }
 
 fn state_path(staging: &Path) -> PathBuf {

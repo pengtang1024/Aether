@@ -17,15 +17,35 @@ use aether_plugin_sdk::{
 const PLUGIN_ID: &str = "ftp";
 const PLUGIN_VERSION: &str = "0.1.0";
 const FILE_SIZE: usize = 256 * 1024;
+const STATE_FILE: &str = ".aether-ftp-state.json";
+const MDTM_V1: &str = "20240102030405";
+const MDTM_V2: &str = "20240304050607";
 
 struct TestServer {
     addr: SocketAddr,
     rest: Arc<Mutex<Option<u64>>>,
     commands: Arc<Mutex<Vec<String>>>,
+    data: Arc<Mutex<Vec<u8>>>,
+    mdtm: Arc<Mutex<String>>,
+}
+
+impl TestServer {
+    /// Replace the served payload and its MDTM token while keeping the same
+    /// address, so a single URL can simulate a same-size remote replacement.
+    fn swap_data(&self, data: Vec<u8>, mdtm: &str) {
+        *self.data.lock().unwrap() = data;
+        *self.mdtm.lock().unwrap() = mdtm.to_string();
+        *self.rest.lock().unwrap() = None;
+    }
 }
 
 fn test_data() -> Vec<u8> {
     (0..FILE_SIZE).map(|index| (index % 241) as u8).collect()
+}
+
+/// Same length as `test_data`, different bytes: a same-size remote replacement.
+fn replacement_data() -> Vec<u8> {
+    (0..FILE_SIZE).map(|index| (index % 251) as u8).collect()
 }
 
 fn sha256_hex(data: &[u8]) -> String {
@@ -33,22 +53,29 @@ fn sha256_hex(data: &[u8]) -> String {
 }
 
 fn start_server(data: Vec<u8>) -> TestServer {
+    start_server_with_mdtm(data, MDTM_V1)
+}
+
+fn start_server_with_mdtm(data: Vec<u8>, mdtm: &str) -> TestServer {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = listener.local_addr().unwrap();
-    let data = Arc::new(data);
+    let data = Arc::new(Mutex::new(data));
+    let mdtm = Arc::new(Mutex::new(mdtm.to_string()));
     let rest = Arc::new(Mutex::new(None));
     let commands = Arc::new(Mutex::new(Vec::new()));
 
     let thread_data = data.clone();
+    let thread_mdtm = mdtm.clone();
     let thread_rest = rest.clone();
     let thread_commands = commands.clone();
     thread::spawn(move || {
         for stream in listener.incoming() {
             let Ok(stream) = stream else { continue };
             let data = thread_data.clone();
+            let mdtm = thread_mdtm.clone();
             let rest = thread_rest.clone();
             let commands = thread_commands.clone();
-            thread::spawn(move || handle_control(stream, &data, &rest, &commands));
+            thread::spawn(move || handle_control(stream, &data, &mdtm, &rest, &commands));
         }
     });
 
@@ -56,12 +83,15 @@ fn start_server(data: Vec<u8>) -> TestServer {
         addr,
         rest,
         commands,
+        data,
+        mdtm,
     }
 }
 
 fn handle_control(
     mut stream: TcpStream,
-    data: &[u8],
+    data: &Mutex<Vec<u8>>,
+    mdtm: &Mutex<String>,
     rest: &Mutex<Option<u64>>,
     commands: &Mutex<Vec<String>>,
 ) {
@@ -95,11 +125,19 @@ fn handle_control(
             "PASS" => reply(&mut stream, "230 Logged in"),
             "TYPE" | "MODE" | "STRU" | "OPTS" | "NOOP" => reply(&mut stream, "200 OK"),
             "FEAT" => {
-                let _ = stream.write_all(b"211-Features:\r\n SIZE\r\n REST STREAM\r\n211 End\r\n");
+                let _ = stream
+                    .write_all(b"211-Features:\r\n SIZE\r\n REST STREAM\r\n MDTM\r\n211 End\r\n");
                 let _ = stream.flush();
             }
             "PWD" => reply(&mut stream, "257 \"/\""),
-            "SIZE" => reply(&mut stream, &format!("213 {}", data.len())),
+            "SIZE" => {
+                let len = data.lock().unwrap().len();
+                reply(&mut stream, &format!("213 {len}"));
+            }
+            "MDTM" => {
+                let token = mdtm.lock().unwrap().clone();
+                reply(&mut stream, &format!("213 {token}"));
+            }
             "REST" => {
                 let offset = argument.parse().unwrap_or(0);
                 *rest.lock().unwrap() = Some(offset);
@@ -123,8 +161,9 @@ fn handle_control(
                 if let Some(listener) = pasv.take() {
                     if let Ok((mut data_stream, _)) = listener.accept() {
                         let offset = rest.lock().unwrap().unwrap_or(0) as usize;
-                        let start = offset.min(data.len());
-                        let _ = data_stream.write_all(&data[start..]);
+                        let snapshot = data.lock().unwrap().clone();
+                        let start = offset.min(snapshot.len());
+                        let _ = data_stream.write_all(&snapshot[start..]);
                         let _ = data_stream.flush();
                     }
                 }
@@ -153,6 +192,24 @@ fn temp_dir(label: &str) -> PathBuf {
         std::env::temp_dir().join(format!("aether-ftp-{label}-{}-{nanos}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
     dir
+}
+
+/// Write a resume-state JSON file. `mdtm: None` writes the legacy shape with
+/// no `remote_mdtm` key, to exercise the serde(default) downgrade path.
+fn write_state(staging: &Path, url: &str, size: usize, mdtm: Option<&str>) {
+    let mut value = serde_json::json!({
+        "url": url,
+        "size": size,
+        "filename": "file.bin",
+    });
+    if let Some(token) = mdtm {
+        value["remote_mdtm"] = serde_json::json!(token);
+    }
+    fs::write(
+        staging.join(STATE_FILE),
+        serde_json::to_vec_pretty(&value).unwrap(),
+    )
+    .unwrap();
 }
 
 fn manifest() -> PluginManifest {
@@ -188,6 +245,19 @@ fn executable() -> PathBuf {
 }
 
 fn start_task(plugin: &mut PluginProcess, url: String, staging: PathBuf, checksum: String) {
+    start_task_inner(plugin, url, staging, Some(checksum));
+}
+
+fn start_task_no_checksum(plugin: &mut PluginProcess, url: String, staging: PathBuf) {
+    start_task_inner(plugin, url, staging, None);
+}
+
+fn start_task_inner(
+    plugin: &mut PluginProcess,
+    url: String,
+    staging: PathBuf,
+    checksum: Option<String>,
+) {
     plugin
         .start_task(
             TaskSpec {
@@ -197,9 +267,9 @@ fn start_task(plugin: &mut PluginProcess, url: String, staging: PathBuf, checksu
                 settings: serde_json::json!({}),
                 plugin_state: None,
                 expected_size: None,
-                checksum: Some(Checksum {
+                checksum: checksum.map(|value| Checksum {
                     algorithm: ChecksumAlgorithm::Sha256,
-                    value: checksum,
+                    value,
                 }),
                 proxy: None,
             },
@@ -325,6 +395,114 @@ fn resumes_with_rest_from_existing_file_length() {
 
     assert_eq!(fs::read(staging.join("file.bin")).unwrap(), data);
     assert_eq!(*server.rest.lock().unwrap(), Some(100));
+
+    plugin.shutdown().unwrap();
+    fs::remove_dir_all(root).ok();
+}
+
+/// The remote file was replaced in-place with identical size but a different
+/// MDTM. A SIZE-only check resumes from the stale prefix and produces a mixed
+/// file; the fix must discard the prefix (no `REST 100`) and download all of B.
+#[test]
+fn same_size_remote_change_restarts_from_zero() {
+    let a = test_data();
+    let b = replacement_data();
+    let server = start_server_with_mdtm(a.clone(), MDTM_V1);
+    let root = temp_dir("mdtm-change");
+    let staging = root.join("staging");
+    fs::create_dir_all(&staging).unwrap();
+    fs::write(staging.join("file.bin"), &a[..100]).unwrap();
+
+    let url = format!(
+        "ftp://user:pass@127.0.0.1:{}/pub/file.bin",
+        server.addr.port()
+    );
+    // Old state was recorded against A; the server now serves equal-length B.
+    write_state(&staging, &url, FILE_SIZE, Some(MDTM_V1));
+    server.swap_data(b.clone(), MDTM_V2);
+
+    let mut plugin = PluginProcess::spawn(manifest(), &executable(), init(&root)).unwrap();
+    start_task_no_checksum(&mut plugin, url, staging.clone());
+    wait_for_completed(&mut plugin);
+
+    assert_eq!(
+        fs::read(staging.join("file.bin")).unwrap(),
+        b,
+        "resumed from the stale prefix instead of re-downloading the replaced file"
+    );
+    let commands = server.commands.lock().unwrap().clone();
+    assert!(
+        !commands.iter().any(|command| command == "REST 100"),
+        "must not resume from the stale offset; commands: {commands:?}"
+    );
+    assert!(
+        !staging.join(STATE_FILE).exists(),
+        "resume state must be cleared after a restart"
+    );
+
+    plugin.shutdown().unwrap();
+    fs::remove_dir_all(root).ok();
+}
+
+/// An unchanged MDTM must still allow a normal `REST <done>` resume.
+#[test]
+fn same_mdtm_still_resumes() {
+    let data = test_data();
+    let server = start_server_with_mdtm(data.clone(), MDTM_V1);
+    let root = temp_dir("mdtm-same");
+    let staging = root.join("staging");
+    fs::create_dir_all(&staging).unwrap();
+    fs::write(staging.join("file.bin"), &data[..100]).unwrap();
+
+    let url = format!(
+        "ftp://user:pass@127.0.0.1:{}/pub/file.bin",
+        server.addr.port()
+    );
+    write_state(&staging, &url, FILE_SIZE, Some(MDTM_V1));
+
+    let mut plugin = PluginProcess::spawn(manifest(), &executable(), init(&root)).unwrap();
+    start_task_no_checksum(&mut plugin, url, staging.clone());
+    wait_for_completed(&mut plugin);
+
+    assert_eq!(fs::read(staging.join("file.bin")).unwrap(), data);
+    let commands = server.commands.lock().unwrap().clone();
+    assert!(
+        commands.iter().any(|command| command == "REST 100"),
+        "unchanged MDTM must keep the resume; commands: {commands:?}"
+    );
+
+    plugin.shutdown().unwrap();
+    fs::remove_dir_all(root).ok();
+}
+
+/// A state file written before `remote_mdtm` existed must degrade safely:
+/// serde(default) yields None, which cannot match the current token, so the
+/// download restarts from zero without panicking or silently resuming.
+#[test]
+fn legacy_state_without_mdtm_restarts_from_zero() {
+    let data = test_data();
+    let server = start_server_with_mdtm(data.clone(), MDTM_V1);
+    let root = temp_dir("mdtm-legacy");
+    let staging = root.join("staging");
+    fs::create_dir_all(&staging).unwrap();
+    fs::write(staging.join("file.bin"), &data[..100]).unwrap();
+
+    let url = format!(
+        "ftp://user:pass@127.0.0.1:{}/pub/file.bin",
+        server.addr.port()
+    );
+    write_state(&staging, &url, FILE_SIZE, None);
+
+    let mut plugin = PluginProcess::spawn(manifest(), &executable(), init(&root)).unwrap();
+    start_task_no_checksum(&mut plugin, url, staging.clone());
+    wait_for_completed(&mut plugin);
+
+    assert_eq!(fs::read(staging.join("file.bin")).unwrap(), data);
+    let commands = server.commands.lock().unwrap().clone();
+    assert!(
+        !commands.iter().any(|command| command == "REST 100"),
+        "legacy state without a token must not resume from a stale offset; commands: {commands:?}"
+    );
 
     plugin.shutdown().unwrap();
     fs::remove_dir_all(root).ok();
