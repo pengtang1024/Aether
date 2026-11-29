@@ -12,11 +12,6 @@ $(info note: sccache is not installed; building without it)
 endif
 endif
 
-GLIBC := $(shell objdump -T target/release/aether 2>/dev/null | grep -o 'GLIBC_[0-9.]*' | sort -V | tail -1 | sed 's/GLIBC_//')
-ifeq ($(GLIBC),)
-GLIBC := 2.39
-endif
-
 .PHONY: release plugins check check-licenses deb clean
 
 release:
@@ -80,9 +75,11 @@ deb: release plugins
 	cp -a build/plugins/. "$(STAGE)/usr/lib/aether/plugins/"
 	mkdir -p "$(STAGE)/DEBIAN" "$(DIST)"
 	install -Dm755 packaging/debian/postinst "$(STAGE)/DEBIAN/postinst"
+	@GLIBC="$$(objdump -T target/release/aether 2>/dev/null | grep -o 'GLIBC_[0-9.]*' | sort -V | tail -1 | sed 's/GLIBC_//')"; \
+	test -n "$$GLIBC" || { echo "ERROR: cannot determine required GLIBC from target/release/aether (is the binary built?)"; exit 1; }; \
 	sed -e "s/@VERSION@/$(VERSION)/" \
 	    -e "s/@ARCH@/$(ARCH)/" \
-	    -e "s/@LIBC@/$(GLIBC)/" \
+	    -e "s/@LIBC@/$$GLIBC/" \
 	    -e "s/@SIZE@/$$(du -sk "$(STAGE)/usr" | cut -f1)/" \
 	    packaging/debian/control.in > "$(STAGE)/DEBIAN/control"
 	dpkg-deb --build --root-owner-group "$(STAGE)" "$(DIST)/aether_$(VERSION)_$(ARCH).deb"
