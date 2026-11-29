@@ -146,6 +146,16 @@ jobs:
             dist/aether-native-host-${{ needs.version.outputs.version }}-linux-${{ matrix.arch }}
           if-no-files-found: error
 
+      # Upload staged plugin packages separately: mixing build/plugins/** into
+      # the step above would change upload-artifact's least-common-ancestor
+      # and nest the main assets under dist/, breaking --dist artifacts.
+      # merge-multiple in publish merges these into artifacts/<id>/.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: aether-${{ needs.version.outputs.version }}-linux-${{ matrix.arch }}-plugins
+          path: build/plugins/**
+          if-no-files-found: error
+
   windows:
     name: Windows ${{ matrix.arch }} installer
     needs: version
@@ -231,6 +241,13 @@ jobs:
             dist/*.zip
           if-no-files-found: error
 
+      # Separate artifact keeps the main ZIP/exe paths flat in the artifact.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: aether-${{ needs.version.outputs.version }}-windows-${{ matrix.arch }}-plugins
+          path: build/plugins/**
+          if-no-files-found: error
+
   macos:
     name: macOS universal DMG
     needs: version
@@ -304,6 +321,12 @@ jobs:
           path: dist/*.dmg
           if-no-files-found: error
 
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: aether-${{ needs.version.outputs.version }}-macos-universal-plugins
+          path: build/plugins/**
+          if-no-files-found: error
+
   publish:
     name: Draft GitHub release
     needs: [version, linux, windows, macos]
@@ -338,18 +361,31 @@ jobs:
           cargo cyclonedx --format json --override-filename "aether-${VERSION}.cdx"
           mv "aether-${VERSION}.cdx.json" "artifacts/aether-${VERSION}.cdx.json"
 
+      # Merge the three platforms' staged plugin directories (downloaded into
+      # artifacts/ by merge-multiple), validate that all five platform
+      # executables are present, sign with the offline key, and emit flat
+      # aether-plugin-<id>-<version>.tar.gz packages. Staged directories are
+      # removed so sha256sum * and release files stay flat.
+      - name: Build signed plugin update packages
+        env:
+          AETHER_UPDATE_SECRET_KEY: ${{ secrets.AETHER_UPDATE_SECRET_KEY }}
+        run: python3 scripts/make-plugin-packages.py --artifacts-dir artifacts
+
       - name: Generate update manifest
         env:
           VERSION: ${{ needs.version.outputs.version }}
           AETHER_UPDATE_SECRET_KEY: ${{ secrets.AETHER_UPDATE_SECRET_KEY }}
         run: |
           python3 scripts/make-update-manifest.py \
-            --dist artifacts --version "$VERSION" --out artifacts/update.json
+            --dist artifacts --plugins-dir artifacts --version "$VERSION" --out artifacts/update.json
           if [ -n "$AETHER_UPDATE_SECRET_KEY" ]; then
             cargo run --quiet -p aether-update --bin aether-update-sign -- artifacts/update.json
           else
             echo "::warning::AETHER_UPDATE_SECRET_KEY is not configured; dropping the unsigned update manifest (unsigned manifests must not ship)"
             rm -f artifacts/update.json
+            # No key means no signed plugin packages were produced; drop any
+            # stray tar.gz so orphan assets cannot ship without a manifest.
+            rm -f artifacts/aether-plugin-*.tar.gz
           fi
 
       - name: Prepare release notes and checksums

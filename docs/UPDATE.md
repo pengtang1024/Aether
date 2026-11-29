@@ -167,12 +167,21 @@ ls -l ~/.local/share/aether/versions      # 已装的版本与 current 指向
 5. 把 `update.json`、`update.json.sig` 上传到同一个 release；清单固定地址
    `https://github.com/pengtang1024/Aether/releases/latest/download/update.json`
    （draft 期间该地址不可用，先上传附件，发布后再验证）。
-6. 用旧版本执行一次 `check → download → apply` 验证；AppImage 替换后重启确认版本：
+6. 插件更新包与 `plugins` 清单字段：CI 会把三平台 stage 的插件合并成**全平台
+   fat 包**（每个包含 5 个平台的二进制，因为 daemon 对所有平台用同一个
+   `update_url`），按 `aether-plugin-<id>-<version>.tar.gz` 平铺到 release，
+   并在 `update.json` 的 `plugins` 字段写入 `id → {version,url,sha256,size}`。
+   `version` / `id` 取自包内 `plugin.json`（不是文件名），包在打包**前**用
+   `aether-plugin-sign` 签名（写入 `files` + `signature`）。手动发布时同样要先
+   合并+签名+打包，再用 `scripts/make-update-manifest.py --plugins-dir <目录>`
+   生成清单；不传该参数时清单不含 `plugins`，与旧行为完全一致。插件更新默认
+   关闭（`plugin_auto_update=None`），需用户在设置里显式开启，或手动触发更新。
+7. 用旧版本执行一次 `check → download → apply` 验证；AppImage 替换后重启确认版本：
    `aether-daemon` 的 `update_status` 应为 `ready`，替换后 `aether-daemon --version`
    为新版本（如 `aether-daemon 0.6.6`）。注意 GUI 程序 `aether` **没有 `--version`
    参数**，传了会直接尝试打开窗口（无显示环境时报错退出），不会打印版本；
    要看启动目标与版本请用 `AETHER_LAUNCHER_VERBOSE=1 /usr/bin/aether --print-target`。
-7. 保留上一版产物和签名，支持回滚（`<target>.old`）。
+8. 保留上一版产物和签名，支持回滚（`<target>.old`）。
 
 ## 5. 边界
 
@@ -187,9 +196,17 @@ ls -l ~/.local/share/aether/versions      # 已装的版本与 current 指向
 发布分支的 `publish` job 在 SBOM 之后自动生成清单：
 
 ```bash
-scripts/make-update-manifest.py --dist artifacts --version "$VERSION" --out artifacts/update.json
+python3 scripts/make-plugin-packages.py --artifacts-dir artifacts
+scripts/make-update-manifest.py --dist artifacts --plugins-dir artifacts \
+  --version "$VERSION" --out artifacts/update.json
 ```
 
+- 插件包：`make-plugin-packages.py` 把三平台 job 上传的 `build/plugins/<id>/`
+  合并成 fat 包（校验每个 id 的 5 个平台可执行文件齐全），先签名再打成
+  `aether-plugin-<id>-<version>.tar.gz` 平铺到 `artifacts/`；`manifest` 的
+  `--plugins-dir artifacts` 从包内 `plugin.json` 读 id/version 生成 `plugins`
+  字段。没配置 `AETHER_UPDATE_SECRET_KEY` 时两个脚本都不产出插件包/字段，
+  并清除 stage 目录，避免孤儿资产与 `sha256sum *` 失败。
 - 扫描产物：`.deb`（amd64/arm64）、AppImage、Windows 便携 zip、macOS dmg；
   `assets` 每个平台 key 只收一个资产，同平台 AppImage 优先于 `.deb`（可原地替换）；
   Linux 的 `.deb` 写进 `packages.linux-<arch>`（daemon 下载后交给用户安装），
