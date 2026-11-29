@@ -6,7 +6,7 @@
 > are included once. `LICENSES/` holds the standard license-family texts;
 > `docs/THIRD_PARTY_INVENTORY.md` lists versions and SPDX expressions.
 
-Packages covered: **595** · unique texts: **385**
+Packages covered: **600** · unique texts: **389**
 
 ## ab_glyph 0.2.32
 
@@ -110,7 +110,7 @@ License/notice files:
 ## ahash 0.8.12
 
 - License: `MIT OR Apache-2.0`
-- Targets: linux, windows, macos
+- Targets: linux
 - Repository: <https://github.com/tkaitchuck/ahash>
 
 License/notice files:
@@ -558,6 +558,17 @@ License/notice files:
 - `LICENSE-APACHE` — same text as entry #5
 - `LICENSE-MIT` — text #39
 
+## block-buffer 0.12.1
+
+- License: `MIT OR Apache-2.0`
+- Targets: linux, windows, macos
+- Repository: <https://github.com/RustCrypto/utils>
+
+License/notice files:
+
+- `LICENSE-APACHE` — same text as entry #5
+- `LICENSE-MIT` — text #40
+
 ## block-padding 0.3.3
 
 - License: `MIT OR Apache-2.0`
@@ -604,9 +615,9 @@ License/notice files:
 
 License/notice files:
 
-- `COPYING` — text #40
+- `COPYING` — text #41
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #41
+- `LICENSE-MIT` — text #42
 
 ## by_address 1.2.1
 
@@ -617,7 +628,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #42
+- `LICENSE-MIT` — text #43
 
 ## bytemuck 1.25.2
 
@@ -627,9 +638,9 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #43
-- `LICENSE-MIT` — text #44
-- `LICENSE-ZLIB` — text #45
+- `LICENSE-APACHE` — text #44
+- `LICENSE-MIT` — text #45
+- `LICENSE-ZLIB` — text #46
 
 ## bytemuck_derive 1.12.1
 
@@ -639,9 +650,9 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — same text as entry #43
-- `LICENSE-MIT` — same text as entry #44
-- `LICENSE-ZLIB` — same text as entry #45
+- `LICENSE-APACHE` — same text as entry #44
+- `LICENSE-MIT` — same text as entry #45
+- `LICENSE-ZLIB` — same text as entry #46
 
 ## byteorder 1.5.0
 
@@ -672,7 +683,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #46
+- `LICENSE` — text #47
 
 ## calloop 0.13.0
 
@@ -682,7 +693,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.txt` — text #47
+- `LICENSE.txt` — text #48
 
 ## calloop-wayland-source 0.3.0
 
@@ -692,7 +703,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.txt` — text #48
+- `LICENSE.txt` — text #49
 
 ## cbc 0.1.2
 
@@ -703,7 +714,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #5
-- `LICENSE-MIT` — text #49
+- `LICENSE-MIT` — text #50
 
 ## cfg-if 1.0.5
 
@@ -714,7 +725,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #50
+- `LICENSE-MIT` — text #51
 
 ## cgl 0.3.2
 
@@ -724,9 +735,9 @@ License/notice files:
 
 License/notice files:
 
-- `COPYING` — text #51
+- `COPYING` — text #52
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #52
+- `LICENSE-MIT` — text #53
 
 ## chacha20 0.10.2
 
@@ -737,7 +748,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #5
-- `LICENSE-MIT` — text #53
+- `LICENSE-MIT` — text #54
 
 ## chardetng 1.0.0
 
@@ -747,9 +758,9 @@ License/notice files:
 
 License/notice files:
 
-- `COPYRIGHT` — text #54
+- `COPYRIGHT` — text #55
 - `LICENSE-APACHE` — same text as entry #19
-- `LICENSE-MIT` — text #55
+- `LICENSE-MIT` — text #56
 
 ## chrono 0.4.45
 
@@ -759,7 +770,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.txt` — text #56
+- `LICENSE.txt` — text #57
 
 ## cipher 0.4.4
 
@@ -770,7 +781,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #5
-- `LICENSE-MIT` — text #57
+- `LICENSE-MIT` — text #58
 
 ## clipboard-win 5.4.3
 
@@ -788,7 +799,7 @@ No license file is shipped inside this crate. The SPDX expression above applies;
 
 License/notice files:
 
-- `LICENSE` — text #58
+- `LICENSE` — text #59
 
 ## color_quant 1.1.0
 
@@ -798,7 +809,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #59
+- `LICENSE` — text #60
 
 ## compression-codecs 0.4.46
 
@@ -841,8 +852,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSES/Apache-2.0.txt` — text #60
-- `LICENSES/MIT.txt` — text #61
+- `LICENSES/Apache-2.0.txt` — text #61
+- `LICENSES/MIT.txt` — text #62
 
 ## const-field-offset-macro 0.2.1
 
@@ -852,8 +863,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSES/Apache-2.0.txt` — same text as entry #60
-- `LICENSES/MIT.txt` — same text as entry #61
+- `LICENSES/Apache-2.0.txt` — same text as entry #61
+- `LICENSES/MIT.txt` — same text as entry #62
 
 ## const_panic 0.2.17
 
@@ -863,7 +874,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-ZLIB.md` — text #62
+- `LICENSE-ZLIB.md` — text #63
 
 ## convert_case 0.10.0
 
@@ -873,7 +884,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #63
+- `LICENSE` — text #64
 
 ## core-foundation 0.10.1
 
@@ -884,7 +895,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #52
+- `LICENSE-MIT` — same text as entry #53
 
 ## core-foundation 0.9.4
 
@@ -895,7 +906,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #52
+- `LICENSE-MIT` — same text as entry #53
 
 ## core-foundation-sys 0.8.7
 
@@ -906,7 +917,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #52
+- `LICENSE-MIT` — same text as entry #53
 
 ## core-graphics 0.23.2
 
@@ -916,9 +927,9 @@ License/notice files:
 
 License/notice files:
 
-- `COPYRIGHT` — same text as entry #51
+- `COPYRIGHT` — same text as entry #52
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #52
+- `LICENSE-MIT` — same text as entry #53
 
 ## core-graphics-types 0.1.3
 
@@ -929,7 +940,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #52
+- `LICENSE-MIT` — same text as entry #53
 
 ## core_detect 1.0.0
 
@@ -940,7 +951,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #64
+- `LICENSE-MIT` — text #65
 
 ## countme 3.0.1
 
@@ -962,18 +973,18 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #5
-- `LICENSE-MIT` — text #65
+- `LICENSE-MIT` — text #66
 
 ## cpufeatures 0.3.1
 
 - License: `MIT OR Apache-2.0`
-- Targets: linux, windows
+- Targets: linux, windows, macos
 - Repository: <https://github.com/RustCrypto/utils>
 
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #5
-- `LICENSE-MIT` — text #66
+- `LICENSE-MIT` — text #67
 
 ## crc32fast 1.5.3
 
@@ -984,7 +995,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #14
-- `LICENSE-MIT` — text #67
+- `LICENSE-MIT` — text #68
 
 ## critical-section 1.2.0
 
@@ -995,7 +1006,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #68
+- `LICENSE-MIT` — text #69
 
 ## crossbeam-channel 0.5.17
 
@@ -1006,8 +1017,8 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #69
-- `LICENSE-THIRD-PARTY` — text #70
+- `LICENSE-MIT` — text #70
+- `LICENSE-THIRD-PARTY` — text #71
 
 ## crossbeam-deque 0.8.8
 
@@ -1018,7 +1029,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #69
+- `LICENSE-MIT` — same text as entry #70
 
 ## crossbeam-epoch 0.9.21
 
@@ -1029,7 +1040,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #69
+- `LICENSE-MIT` — same text as entry #70
 
 ## crossbeam-queue 0.3.14
 
@@ -1040,7 +1051,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #69
+- `LICENSE-MIT` — same text as entry #70
 
 ## crossbeam-utils 0.8.23
 
@@ -1051,7 +1062,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #69
+- `LICENSE-MIT` — same text as entry #70
 
 ## crypto-common 0.1.7
 
@@ -1062,7 +1073,18 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #5
-- `LICENSE-MIT` — text #71
+- `LICENSE-MIT` — text #72
+
+## crypto-common 0.2.2
+
+- License: `MIT OR Apache-2.0`
+- Targets: linux, windows, macos
+- Repository: <https://github.com/RustCrypto/traits>
+
+License/notice files:
+
+- `LICENSE-APACHE` — same text as entry #5
+- `LICENSE-MIT` — text #73
 
 ## ctor 0.10.1
 
@@ -1073,7 +1095,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #14
-- `LICENSE-MIT` — text #72
+- `LICENSE-MIT` — text #74
 
 ## cursor-icon 1.2.0
 
@@ -1083,11 +1105,11 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #73
-- `LICENSE-MIT` — text #74
-- `LICENSE-ZLIB` — text #75
+- `LICENSE-APACHE` — text #75
+- `LICENSE-MIT` — text #76
+- `LICENSE-ZLIB` — text #77
 
-## curve25519-dalek 4.1.3
+## curve25519-dalek 5.1.0
 
 - License: `BSD-3-Clause`
 - Targets: linux, windows, macos
@@ -1095,7 +1117,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #76
+- `LICENSE` — text #78
 
 ## curve25519-dalek-derive 0.1.1
 
@@ -1116,7 +1138,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #77
+- `LICENSE` — text #79
 
 ## darling_core 0.24.1
 
@@ -1126,7 +1148,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #77
+- `LICENSE` — same text as entry #79
 
 ## darling_macro 0.24.1
 
@@ -1136,7 +1158,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #77
+- `LICENSE` — same text as entry #79
 
 ## dashmap 6.2.1
 
@@ -1146,7 +1168,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #78
+- `LICENSE` — text #80
 
 ## data-encoding 2.11.1
 
@@ -1156,7 +1178,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #79
+- `LICENSE` — text #81
 
 ## data-url 0.3.2
 
@@ -1167,7 +1189,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #80
+- `LICENSE-MIT` — text #82
 
 ## derive_more 2.1.1
 
@@ -1177,7 +1199,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #81
+- `LICENSE` — text #83
 
 ## derive_more-impl 2.1.1
 
@@ -1187,7 +1209,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #81
+- `LICENSE` — same text as entry #83
 
 ## digest 0.10.7
 
@@ -1198,7 +1220,18 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #5
-- `LICENSE-MIT` — text #82
+- `LICENSE-MIT` — text #84
+
+## digest 0.11.3
+
+- License: `MIT OR Apache-2.0`
+- Targets: linux, windows, macos
+- Repository: <https://github.com/RustCrypto/traits>
+
+License/notice files:
+
+- `LICENSE-APACHE` — same text as entry #5
+- `LICENSE-MIT` — text #85
 
 ## directories 6.0.0
 
@@ -1208,8 +1241,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #83
-- `LICENSE-MIT` — text #84
+- `LICENSE-APACHE` — text #86
+- `LICENSE-MIT` — text #87
 
 ## dirs-sys 0.5.0
 
@@ -1219,8 +1252,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — same text as entry #83
-- `LICENSE-MIT` — text #85
+- `LICENSE-APACHE` — same text as entry #86
+- `LICENSE-MIT` — text #88
 
 ## dispatch 0.2.0
 
@@ -1257,7 +1290,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.txt` — text #86
+- `LICENSE.txt` — text #89
 
 ## dontfrag 1.0.1
 
@@ -1267,8 +1300,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #87
-- `LICENSE-MIT` — text #88
+- `LICENSE-APACHE` — text #90
+- `LICENSE-MIT` — text #91
 
 ## downcast-rs 1.2.1
 
@@ -1278,8 +1311,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #89
-- `LICENSE-MIT` — text #90
+- `LICENSE-APACHE` — text #92
+- `LICENSE-MIT` — text #93
 
 ## dpi 0.1.2
 
@@ -1290,20 +1323,20 @@ License/notice files:
 License/notice files:
 
 - `LICENSE` — same text as entry #14
-- `LICENSE-LIBM-MIT` — text #91
+- `LICENSE-LIBM-MIT` — text #94
 
-## ed25519 2.2.3
+## ed25519 3.0.0
 
 - License: `Apache-2.0 OR MIT`
 - Targets: linux, windows, macos
-- Repository: <https://github.com/RustCrypto/signatures/tree/master/ed25519>
+- Repository: <https://github.com/RustCrypto/signatures>
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #92
-- `LICENSE-MIT` — text #93
+- `LICENSE-APACHE` — text #95
+- `LICENSE-MIT` — text #96
 
-## ed25519-dalek 2.2.0
+## ed25519-dalek 3.0.0
 
 - License: `BSD-3-Clause`
 - Targets: linux, windows, macos
@@ -1311,7 +1344,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #94
+- `LICENSE` — text #97
 
 ## either 1.19.0
 
@@ -1322,7 +1355,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #95
+- `LICENSE-MIT` — text #98
 
 ## encoding_rs 0.8.44
 
@@ -1332,10 +1365,10 @@ License/notice files:
 
 License/notice files:
 
-- `COPYRIGHT` — text #96
+- `COPYRIGHT` — text #99
 - `LICENSE-APACHE` — same text as entry #19
-- `LICENSE-MIT` — same text as entry #55
-- `LICENSE-WHATWG` — text #97
+- `LICENSE-MIT` — same text as entry #56
+- `LICENSE-WHATWG` — text #100
 
 ## endi 1.1.1
 
@@ -1355,8 +1388,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #98
-- `LICENSE-MIT` — text #99
+- `LICENSE-APACHE` — text #101
+- `LICENSE-MIT` — text #102
 
 ## enumflags2_derive 0.7.12
 
@@ -1366,8 +1399,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #100
-- `LICENSE-MIT` — text #101
+- `LICENSE-APACHE` — text #103
+- `LICENSE-MIT` — text #104
 
 ## equivalent 1.0.3
 
@@ -1378,7 +1411,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #102
+- `LICENSE-MIT` — text #105
 
 ## errno 0.3.14
 
@@ -1389,7 +1422,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #103
+- `LICENSE-MIT` — text #106
 
 ## error-code 3.4.0
 
@@ -1399,7 +1432,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #104
+- `LICENSE` — text #107
 
 ## euclid 0.22.14
 
@@ -1409,9 +1442,9 @@ License/notice files:
 
 License/notice files:
 
-- `COPYRIGHT` — same text as entry #51
+- `COPYRIGHT` — same text as entry #52
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #52
+- `LICENSE-MIT` — same text as entry #53
 
 ## event-listener 5.4.2
 
@@ -1444,7 +1477,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #14
-- `LICENSE-MIT` — text #105
+- `LICENSE-MIT` — text #108
 
 ## fallible-streaming-iterator 0.1.9
 
@@ -1455,7 +1488,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #14
-- `LICENSE-MIT` — text #106
+- `LICENSE-MIT` — text #109
 
 ## fastrand 2.5.0
 
@@ -1477,7 +1510,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #1
-- `LICENSE-MIT` — text #107
+- `LICENSE-MIT` — text #110
 
 ## femtovg 0.27.0
 
@@ -1487,8 +1520,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #108
-- `LICENSE-MIT` — text #109
+- `LICENSE-APACHE` — text #111
+- `LICENSE-MIT` — text #112
 
 ## field-offset 0.3.6
 
@@ -1499,7 +1532,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #1
-- `LICENSE-MIT` — text #110
+- `LICENSE-MIT` — text #113
 
 ## filetime 0.2.29
 
@@ -1510,7 +1543,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #50
+- `LICENSE-MIT` — same text as entry #51
 
 ## fixed_decimal 0.7.3
 
@@ -1520,7 +1553,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #111
+- `LICENSE` — text #114
 
 ## fixedbitset 0.5.7
 
@@ -1531,7 +1564,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #112
+- `LICENSE-MIT` — text #115
 
 ## flate2 1.1.10
 
@@ -1542,7 +1575,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #113
+- `LICENSE-MIT` — text #116
 
 ## float-cmp 0.9.0
 
@@ -1552,7 +1585,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #114
+- `LICENSE` — text #117
 
 ## fnv 1.0.7
 
@@ -1563,7 +1596,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #115
+- `LICENSE-MIT` — text #118
 
 ## foldhash 0.1.5
 
@@ -1573,7 +1606,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #116
+- `LICENSE` — text #119
 
 ## foldhash 0.2.0
 
@@ -1583,7 +1616,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #116
+- `LICENSE` — same text as entry #119
 
 ## font-types 0.12.7
 
@@ -1593,8 +1626,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #117
-- `LICENSE-MIT` — text #118
+- `LICENSE-APACHE` — text #120
+- `LICENSE-MIT` — text #121
 
 ## fontdb 0.24.0
 
@@ -1604,8 +1637,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #119
-- `tests/fonts/LICENSE.txt` — text #120
+- `LICENSE` — text #122
+- `tests/fonts/LICENSE.txt` — text #123
 
 ## fontique 0.11.1
 
@@ -1616,7 +1649,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #121
+- `LICENSE-MIT` — text #124
 
 ## foreign-types 0.5.0
 
@@ -1627,7 +1660,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #14
-- `LICENSE-MIT` — text #122
+- `LICENSE-MIT` — text #125
 
 ## foreign-types-macros 0.2.4
 
@@ -1638,7 +1671,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #14
-- `LICENSE-MIT` — same text as entry #122
+- `LICENSE-MIT` — same text as entry #125
 
 ## foreign-types-shared 0.3.1
 
@@ -1649,9 +1682,9 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #14
-- `LICENSE-MIT` — same text as entry #122
+- `LICENSE-MIT` — same text as entry #125
 
-## form_urlencoded 1.2.2
+## form_urlencoded 1.2.3
 
 - License: `MIT OR Apache-2.0`
 - Targets: linux, windows, macos
@@ -1660,7 +1693,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #123
+- `LICENSE-MIT` — text #126
 
 ## fs2 0.4.3
 
@@ -1671,7 +1704,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #124
+- `LICENSE-MIT` — text #127
 
 ## funty 2.0.0
 
@@ -1681,7 +1714,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.txt` — text #125
+- `LICENSE.txt` — text #128
 
 ## futures 0.3.34
 
@@ -1691,8 +1724,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #126
-- `LICENSE-MIT` — text #127
+- `LICENSE-APACHE` — text #129
+- `LICENSE-MIT` — text #130
 
 ## futures-channel 0.3.34
 
@@ -1702,8 +1735,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — same text as entry #126
-- `LICENSE-MIT` — same text as entry #127
+- `LICENSE-APACHE` — same text as entry #129
+- `LICENSE-MIT` — same text as entry #130
 
 ## futures-core 0.3.34
 
@@ -1713,8 +1746,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — same text as entry #126
-- `LICENSE-MIT` — same text as entry #127
+- `LICENSE-APACHE` — same text as entry #129
+- `LICENSE-MIT` — same text as entry #130
 
 ## futures-executor 0.3.34
 
@@ -1724,8 +1757,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — same text as entry #126
-- `LICENSE-MIT` — same text as entry #127
+- `LICENSE-APACHE` — same text as entry #129
+- `LICENSE-MIT` — same text as entry #130
 
 ## futures-io 0.3.34
 
@@ -1735,8 +1768,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — same text as entry #126
-- `LICENSE-MIT` — same text as entry #127
+- `LICENSE-APACHE` — same text as entry #129
+- `LICENSE-MIT` — same text as entry #130
 
 ## futures-lite 2.6.1
 
@@ -1758,8 +1791,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — same text as entry #126
-- `LICENSE-MIT` — same text as entry #127
+- `LICENSE-APACHE` — same text as entry #129
+- `LICENSE-MIT` — same text as entry #130
 
 ## futures-sink 0.3.34
 
@@ -1769,8 +1802,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — same text as entry #126
-- `LICENSE-MIT` — same text as entry #127
+- `LICENSE-APACHE` — same text as entry #129
+- `LICENSE-MIT` — same text as entry #130
 
 ## futures-task 0.3.34
 
@@ -1780,8 +1813,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — same text as entry #126
-- `LICENSE-MIT` — same text as entry #127
+- `LICENSE-APACHE` — same text as entry #129
+- `LICENSE-MIT` — same text as entry #130
 
 ## futures-timer 3.0.4
 
@@ -1792,7 +1825,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #50
+- `LICENSE-MIT` — same text as entry #51
 
 ## futures-util 0.3.34
 
@@ -1802,8 +1835,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — same text as entry #126
-- `LICENSE-MIT` — same text as entry #127
+- `LICENSE-APACHE` — same text as entry #129
+- `LICENSE-MIT` — same text as entry #130
 
 ## generic-array 0.12.4
 
@@ -1813,7 +1846,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #128
+- `LICENSE` — text #131
 
 ## generic-array 0.14.7
 
@@ -1823,7 +1856,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #128
+- `LICENSE` — same text as entry #131
 
 ## gethostname 1.1.0
 
@@ -1843,8 +1876,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #129
-- `LICENSE-MIT` — text #130
+- `LICENSE-APACHE` — text #132
+- `LICENSE-MIT` — text #133
 
 ## getrandom 0.3.4
 
@@ -1854,8 +1887,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — same text as entry #129
-- `LICENSE-MIT` — text #131
+- `LICENSE-APACHE` — same text as entry #132
+- `LICENSE-MIT` — text #134
 
 ## getrandom 0.4.3
 
@@ -1865,8 +1898,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — same text as entry #129
-- `LICENSE-MIT` — text #132
+- `LICENSE-APACHE` — same text as entry #132
+- `LICENSE-MIT` — text #135
 
 ## gif 0.14.2
 
@@ -1877,7 +1910,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #133
+- `LICENSE-MIT` — text #136
 
 ## glow 0.18.0
 
@@ -1889,7 +1922,7 @@ License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
 - `LICENSE-MIT` — same text as entry #4
-- `LICENSE-ZLIB` — text #134
+- `LICENSE-ZLIB` — text #137
 
 ## glutin 0.32.3
 
@@ -1899,7 +1932,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #135
+- `LICENSE` — text #138
 
 ## glutin-winit 0.5.0
 
@@ -1909,7 +1942,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #136
+- `LICENSE` — text #139
 
 ## glutin_egl_sys 0.7.1
 
@@ -1919,7 +1952,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #135
+- `LICENSE` — same text as entry #138
 
 ## glutin_glx_sys 0.6.1
 
@@ -1929,7 +1962,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #135
+- `LICENSE` — same text as entry #138
 
 ## glutin_wgl_sys 0.6.1
 
@@ -1939,7 +1972,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #135
+- `LICENSE` — same text as entry #138
 
 ## governor 0.10.4
 
@@ -1957,7 +1990,7 @@ No license file is shipped inside this crate. The SPDX expression above applies;
 
 License/notice files:
 
-- `LICENSE` — text #137
+- `LICENSE` — text #140
 
 ## harfrust 0.12.0
 
@@ -1967,7 +2000,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #138
+- `LICENSE` — text #141
 
 ## hashbrown 0.14.5
 
@@ -1978,7 +2011,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #139
+- `LICENSE-MIT` — text #142
 
 ## hashbrown 0.15.5
 
@@ -1989,7 +2022,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #139
+- `LICENSE-MIT` — same text as entry #142
 
 ## hashbrown 0.16.1
 
@@ -2000,7 +2033,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #139
+- `LICENSE-MIT` — same text as entry #142
 
 ## hashbrown 0.17.1
 
@@ -2011,18 +2044,18 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #139
+- `LICENSE-MIT` — same text as entry #142
 
-## hashlink 0.9.1
+## hashlink 0.12.2
 
 - License: `MIT OR Apache-2.0`
 - Targets: linux, windows, macos
-- Repository: <https://github.com/kyren/hashlink>
+- Repository: <https://github.com/djc/hashlink>
 
 License/notice files:
 
-- `LICENSE-APACHE` — same text as entry #89
-- `LICENSE-MIT` — text #140
+- `LICENSE-APACHE` — same text as entry #92
+- `LICENSE-MIT` — text #143
 
 ## heck 0.5.0
 
@@ -2033,7 +2066,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #124
+- `LICENSE-MIT` — same text as entry #127
 
 ## hex 0.4.3
 
@@ -2044,7 +2077,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #14
-- `LICENSE-MIT` — text #141
+- `LICENSE-MIT` — text #144
 
 ## hickory-net 0.26.3
 
@@ -2054,8 +2087,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #142
-- `LICENSE-MIT` — text #143
+- `LICENSE-APACHE` — text #145
+- `LICENSE-MIT` — text #146
 
 ## hickory-proto 0.26.3
 
@@ -2065,8 +2098,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — same text as entry #142
-- `LICENSE-MIT` — same text as entry #143
+- `LICENSE-APACHE` — same text as entry #145
+- `LICENSE-MIT` — same text as entry #146
 
 ## hickory-resolver 0.26.3
 
@@ -2076,8 +2109,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — same text as entry #142
-- `LICENSE-MIT` — same text as entry #143
+- `LICENSE-APACHE` — same text as entry #145
+- `LICENSE-MIT` — same text as entry #146
 
 ## hmac 0.12.1
 
@@ -2088,7 +2121,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #5
-- `LICENSE-MIT` — same text as entry #82
+- `LICENSE-MIT` — same text as entry #84
 
 ## htmlparser 0.2.1
 
@@ -2099,7 +2132,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #144
+- `LICENSE-MIT` — text #147
 
 ## http 1.5.0
 
@@ -2109,8 +2142,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #145
-- `LICENSE-MIT` — text #146
+- `LICENSE-APACHE` — text #148
+- `LICENSE-MIT` — text #149
 
 ## http-body 1.1.0
 
@@ -2120,7 +2153,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #147
+- `LICENSE` — text #150
 
 ## http-body-util 0.1.5
 
@@ -2130,7 +2163,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #147
+- `LICENSE` — same text as entry #150
 
 ## httparse 1.10.1
 
@@ -2141,7 +2174,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #148
+- `LICENSE-MIT` — text #151
 
 ## httpdate 1.0.3
 
@@ -2151,8 +2184,19 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #149
-- `LICENSE-MIT` — text #150
+- `LICENSE-APACHE` — text #152
+- `LICENSE-MIT` — text #153
+
+## hybrid-array 0.4.15
+
+- License: `MIT OR Apache-2.0`
+- Targets: linux, windows, macos
+- Repository: <https://github.com/RustCrypto/hybrid-array>
+
+License/notice files:
+
+- `LICENSE-APACHE` — same text as entry #5
+- `LICENSE-MIT` — text #154
 
 ## hyper 1.12.0
 
@@ -2162,7 +2206,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #151
+- `LICENSE` — text #155
 
 ## hyper-rustls 0.27.10
 
@@ -2173,8 +2217,8 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-ISC` — text #152
-- `LICENSE-MIT` — text #153
+- `LICENSE-ISC` — text #156
+- `LICENSE-MIT` — text #157
 
 ## hyper-util 0.1.21
 
@@ -2184,7 +2228,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #154
+- `LICENSE` — text #158
 
 ## i-slint-backend-selector 1.18.1
 
@@ -2194,9 +2238,9 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSES/GPL-3.0-only.txt` — text #155
-- `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` — text #156
-- `LICENSES/LicenseRef-Slint-Software-3.0.md` — text #157
+- `LICENSES/GPL-3.0-only.txt` — text #159
+- `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` — text #160
+- `LICENSES/LicenseRef-Slint-Software-3.0.md` — text #161
 
 ## i-slint-backend-winit 1.18.1
 
@@ -2206,9 +2250,9 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSES/GPL-3.0-only.txt` — same text as entry #155
-- `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` — same text as entry #156
-- `LICENSES/LicenseRef-Slint-Software-3.0.md` — same text as entry #157
+- `LICENSES/GPL-3.0-only.txt` — same text as entry #159
+- `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` — same text as entry #160
+- `LICENSES/LicenseRef-Slint-Software-3.0.md` — same text as entry #161
 
 ## i-slint-common 1.18.1
 
@@ -2218,9 +2262,9 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSES/GPL-3.0-only.txt` — same text as entry #155
-- `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` — same text as entry #156
-- `LICENSES/LicenseRef-Slint-Software-3.0.md` — same text as entry #157
+- `LICENSES/GPL-3.0-only.txt` — same text as entry #159
+- `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` — same text as entry #160
+- `LICENSES/LicenseRef-Slint-Software-3.0.md` — same text as entry #161
 
 ## i-slint-compiler 1.18.1
 
@@ -2230,12 +2274,12 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSES/Apache-2.0.txt` — same text as entry #60
-- `LICENSES/CC-BY-ND-4.0.txt` — text #158
-- `LICENSES/GPL-3.0-only.txt` — same text as entry #155
-- `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` — same text as entry #156
-- `LICENSES/LicenseRef-Slint-Software-3.0.md` — same text as entry #157
-- `LICENSES/MIT.txt` — same text as entry #61
+- `LICENSES/Apache-2.0.txt` — same text as entry #61
+- `LICENSES/CC-BY-ND-4.0.txt` — text #162
+- `LICENSES/GPL-3.0-only.txt` — same text as entry #159
+- `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` — same text as entry #160
+- `LICENSES/LicenseRef-Slint-Software-3.0.md` — same text as entry #161
+- `LICENSES/MIT.txt` — same text as entry #62
 
 ## i-slint-core 1.18.1
 
@@ -2245,9 +2289,9 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSES/GPL-3.0-only.txt` — same text as entry #155
-- `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` — same text as entry #156
-- `LICENSES/LicenseRef-Slint-Software-3.0.md` — same text as entry #157
+- `LICENSES/GPL-3.0-only.txt` — same text as entry #159
+- `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` — same text as entry #160
+- `LICENSES/LicenseRef-Slint-Software-3.0.md` — same text as entry #161
 
 ## i-slint-core-macros 1.18.1
 
@@ -2257,9 +2301,9 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSES/GPL-3.0-only.txt` — same text as entry #155
-- `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` — same text as entry #156
-- `LICENSES/LicenseRef-Slint-Software-3.0.md` — same text as entry #157
+- `LICENSES/GPL-3.0-only.txt` — same text as entry #159
+- `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` — same text as entry #160
+- `LICENSES/LicenseRef-Slint-Software-3.0.md` — same text as entry #161
 
 ## i-slint-renderer-femtovg 1.18.1
 
@@ -2269,9 +2313,9 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSES/GPL-3.0-only.txt` — same text as entry #155
-- `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` — same text as entry #156
-- `LICENSES/LicenseRef-Slint-Software-3.0.md` — same text as entry #157
+- `LICENSES/GPL-3.0-only.txt` — same text as entry #159
+- `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` — same text as entry #160
+- `LICENSES/LicenseRef-Slint-Software-3.0.md` — same text as entry #161
 
 ## i-slint-renderer-software 1.18.1
 
@@ -2281,9 +2325,9 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSES/GPL-3.0-only.txt` — same text as entry #155
-- `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` — same text as entry #156
-- `LICENSES/LicenseRef-Slint-Software-3.0.md` — same text as entry #157
+- `LICENSES/GPL-3.0-only.txt` — same text as entry #159
+- `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` — same text as entry #160
+- `LICENSES/LicenseRef-Slint-Software-3.0.md` — same text as entry #161
 
 ## iana-time-zone 0.1.65
 
@@ -2293,8 +2337,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #159
-- `LICENSE-MIT` — text #160
+- `LICENSE-APACHE` — text #163
+- `LICENSE-MIT` — text #164
 
 ## icu_collections 2.4.0
 
@@ -2304,7 +2348,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #111
+- `LICENSE` — same text as entry #114
 
 ## icu_decimal 2.4.0
 
@@ -2314,7 +2358,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #111
+- `LICENSE` — same text as entry #114
 
 ## icu_decimal_data 2.4.0
 
@@ -2324,7 +2368,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #111
+- `LICENSE` — same text as entry #114
 
 ## icu_locale_core 2.4.0
 
@@ -2334,7 +2378,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #111
+- `LICENSE` — same text as entry #114
 
 ## icu_locale_fallback 2.4.0
 
@@ -2344,7 +2388,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #111
+- `LICENSE` — same text as entry #114
 
 ## icu_locale_fallback_data 2.4.0
 
@@ -2354,7 +2398,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #111
+- `LICENSE` — same text as entry #114
 
 ## icu_normalizer 2.4.0
 
@@ -2364,7 +2408,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #111
+- `LICENSE` — same text as entry #114
 
 ## icu_normalizer_data 2.4.0
 
@@ -2374,7 +2418,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #111
+- `LICENSE` — same text as entry #114
 
 ## icu_properties 2.4.0
 
@@ -2384,7 +2428,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #111
+- `LICENSE` — same text as entry #114
 
 ## icu_properties_data 2.4.0
 
@@ -2394,7 +2438,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #111
+- `LICENSE` — same text as entry #114
 
 ## icu_provider 2.4.0
 
@@ -2404,7 +2448,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #111
+- `LICENSE` — same text as entry #114
 
 ## icu_segmenter 2.4.0
 
@@ -2414,7 +2458,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #111
+- `LICENSE` — same text as entry #114
 
 ## icu_segmenter_data 2.4.0
 
@@ -2424,7 +2468,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #111
+- `LICENSE` — same text as entry #114
 
 ## ident_case 1.0.1
 
@@ -2434,7 +2478,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #161
+- `LICENSE` — text #165
 
 ## idna 1.1.0
 
@@ -2445,7 +2489,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #80
+- `LICENSE-MIT` — same text as entry #82
 
 ## idna_adapter 1.2.2
 
@@ -2456,7 +2500,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #162
+- `LICENSE-MIT` — text #166
 
 ## image 0.25.10
 
@@ -2467,7 +2511,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #1
-- `LICENSE-MIT` — same text as entry #107
+- `LICENSE-MIT` — same text as entry #110
 
 ## image-webp 0.2.4
 
@@ -2478,7 +2522,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #1
-- `LICENSE-MIT` — same text as entry #107
+- `LICENSE-MIT` — same text as entry #110
 
 ## imagesize 0.15.0
 
@@ -2488,7 +2532,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #163
+- `LICENSE` — text #167
 
 ## imgref 1.12.3
 
@@ -2499,7 +2543,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #19
-- `LICENSE-CC0` — text #164
+- `LICENSE-CC0` — text #168
 
 ## indexmap 2.14.2
 
@@ -2510,7 +2554,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #165
+- `LICENSE-MIT` — text #169
 
 ## inout 0.1.4
 
@@ -2521,7 +2565,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #5
-- `LICENSE-MIT` — text #166
+- `LICENSE-MIT` — text #170
 
 ## intervaltree 0.2.7
 
@@ -2531,7 +2575,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #167
+- `LICENSE` — text #171
 
 ## ipconfig 0.3.4
 
@@ -2542,7 +2586,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #168
+- `LICENSE-MIT` — text #172
 
 ## ipnet 2.12.2
 
@@ -2552,8 +2596,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #169
-- `LICENSE-MIT` — text #170
+- `LICENSE-APACHE` — text #173
+- `LICENSE-MIT` — text #174
 
 ## itertools 0.15.0
 
@@ -2564,7 +2608,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #95
+- `LICENSE-MIT` — same text as entry #98
 
 ## itoa 1.0.18
 
@@ -2586,7 +2630,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #171
+- `LICENSE-MIT` — text #175
 
 ## ksni 0.3.7
 
@@ -2605,7 +2649,7 @@ No license file is shipped inside this crate. The SPDX expression above applies;
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #19
-- `LICENSE-MIT` — text #172
+- `LICENSE-MIT` — text #176
 
 ## lazy-regex 3.6.2
 
@@ -2615,7 +2659,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #173
+- `LICENSE` — text #177
 
 ## lazy-regex-proc_macros 3.6.2
 
@@ -2645,7 +2689,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #174
+- `LICENSE-MIT` — text #178
 
 ## libc 0.2.191
 
@@ -2656,7 +2700,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #11
-- `LICENSE-MIT` — text #175
+- `LICENSE-MIT` — text #179
 
 ## libloading 0.8.9
 
@@ -2666,7 +2710,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #176
+- `LICENSE` — text #180
 
 ## libm 0.2.16
 
@@ -2676,7 +2720,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.txt` — text #177
+- `LICENSE.txt` — text #181
 
 ## librqbit 9.1.0
 
@@ -2732,7 +2776,7 @@ No license file is shipped inside this crate. The SPDX expression above applies;
 
 License/notice files:
 
-- `LICENSE` — text #178
+- `LICENSE` — text #182
 
 ## librqbit-lsd 9.1.0
 
@@ -2782,9 +2826,9 @@ No license file is shipped inside this crate. The SPDX expression above applies;
 
 License/notice files:
 
-- `LICENSE` — text #179
+- `LICENSE` — text #183
 
-## libsqlite3-sys 0.30.1
+## libsqlite3-sys 0.39.1
 
 - License: `MIT`
 - Targets: linux, windows, macos
@@ -2792,8 +2836,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #180
-- `sqlcipher/LICENSE` — text #181
+- `LICENSE` — text #184
 
 ## libssh2-sys 0.3.3
 
@@ -2804,16 +2847,16 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #50
-- `libssh2/COPYING` — text #182
-- `libssh2/LICENSES/BSD-2-Clause.txt` — text #183
-- `libssh2/LICENSES/BSD-3-Clause.txt` — text #184
-- `libssh2/LICENSES/FSFULLR.txt` — text #185
-- `libssh2/LICENSES/MIT.txt` — text #186
-- `libssh2/LICENSES/SAX-PD-2.0.txt` — text #187
-- `libssh2/LICENSES/curl.txt` — text #188
+- `LICENSE-MIT` — same text as entry #51
+- `libssh2/COPYING` — text #185
+- `libssh2/LICENSES/BSD-2-Clause.txt` — text #186
+- `libssh2/LICENSES/BSD-3-Clause.txt` — text #187
+- `libssh2/LICENSES/FSFULLR.txt` — text #188
+- `libssh2/LICENSES/MIT.txt` — text #189
+- `libssh2/LICENSES/SAX-PD-2.0.txt` — text #190
+- `libssh2/LICENSES/curl.txt` — text #191
 
-## libz-sys 1.1.31
+## libz-sys 1.1.33
 
 - License: `MIT OR Apache-2.0`
 - Targets: linux, windows, macos
@@ -2822,11 +2865,11 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #189
-- `src/zlib-ng/LICENSE.md` — text #190
-- `src/zlib/LICENSE` — text #191
-- `src/zlib/contrib/dotzlib/LICENSE_1_0.txt` — same text as entry #104
-- `src/zlib/contrib/minizip/LICENSE.Info-Zip` — text #192
+- `LICENSE-MIT` — text #192
+- `src/zlib-ng/LICENSE.md` — text #193
+- `src/zlib/LICENSE` — text #194
+- `src/zlib/contrib/dotzlib/LICENSE_1_0.txt` — same text as entry #107
+- `src/zlib/contrib/minizip/LICENSE.Info-Zip` — text #195
 
 ## linebender_resource_handle 0.1.1
 
@@ -2837,7 +2880,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #1
-- `LICENSE-MIT` — same text as entry #161
+- `LICENSE-MIT` — same text as entry #165
 
 ## linux-raw-sys 0.12.1
 
@@ -2847,9 +2890,9 @@ License/notice files:
 
 License/notice files:
 
-- `COPYRIGHT` — text #193
+- `COPYRIGHT` — text #196
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-Apache-2.0_WITH_LLVM-exception` — text #194
+- `LICENSE-Apache-2.0_WITH_LLVM-exception` — text #197
 - `LICENSE-MIT` — same text as entry #4
 
 ## linux-raw-sys 0.4.15
@@ -2860,9 +2903,9 @@ License/notice files:
 
 License/notice files:
 
-- `COPYRIGHT` — same text as entry #193
+- `COPYRIGHT` — same text as entry #196
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-Apache-2.0_WITH_LLVM-exception` — same text as entry #194
+- `LICENSE-Apache-2.0_WITH_LLVM-exception` — same text as entry #197
 - `LICENSE-MIT` — same text as entry #4
 
 ## litemap 0.8.3
@@ -2873,7 +2916,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #111
+- `LICENSE` — same text as entry #114
 
 ## lock_api 0.4.14
 
@@ -2884,7 +2927,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #195
+- `LICENSE-MIT` — text #198
 
 ## log 0.4.34
 
@@ -2937,8 +2980,8 @@ No license file is shipped inside this crate. The SPDX expression above applies;
 
 License/notice files:
 
-- `LICENSE` — text #196
-- `LICENSE.httprouter` — text #197
+- `LICENSE` — text #199
+- `LICENSE.httprouter` — text #200
 
 ## memchr 2.8.3
 
@@ -2959,8 +3002,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #198
-- `LICENSE-MIT` — text #199
+- `LICENSE-APACHE` — text #201
+- `LICENSE-MIT` — text #202
 
 ## memoffset 0.9.1
 
@@ -2970,7 +3013,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #200
+- `LICENSE` — text #203
 
 ## metrics 0.24.6
 
@@ -2980,7 +3023,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #201
+- `LICENSE` — text #204
 
 ## mime 0.3.17
 
@@ -2991,7 +3034,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #202
+- `LICENSE-MIT` — text #205
 
 ## mime_guess 2.0.5
 
@@ -3001,7 +3044,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #203
+- `LICENSE` — text #206
 
 ## miniz_oxide 0.8.9
 
@@ -3011,10 +3054,10 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #204
+- `LICENSE` — text #207
 - `LICENSE-APACHE.md` — same text as entry #1
-- `LICENSE-MIT.md` — text #205
-- `LICENSE-ZLIB.md` — text #206
+- `LICENSE-MIT.md` — text #208
+- `LICENSE-ZLIB.md` — text #209
 
 ## miniz_oxide 0.9.1
 
@@ -3024,10 +3067,10 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #204
+- `LICENSE` — same text as entry #207
 - `LICENSE-APACHE.md` — same text as entry #1
-- `LICENSE-MIT.md` — same text as entry #205
-- `LICENSE-ZLIB.md` — same text as entry #206
+- `LICENSE-MIT.md` — same text as entry #208
+- `LICENSE-ZLIB.md` — same text as entry #209
 
 ## mio 1.2.4
 
@@ -3037,7 +3080,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #207
+- `LICENSE` — text #210
 
 ## moka 0.12.16
 
@@ -3047,9 +3090,9 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #208
-- `LICENSE-MIT` — text #209
-- `NOTICE` — text #210
+- `LICENSE-APACHE` — text #211
+- `LICENSE-MIT` — text #212
+- `NOTICE` — text #213
 
 ## moxcms 0.8.1
 
@@ -3059,8 +3102,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE.md` — text #211
-- `LICENSE.md` — text #212
+- `LICENSE-APACHE.md` — text #214
+- `LICENSE.md` — text #215
 
 ## muda 0.19.3
 
@@ -3071,8 +3114,8 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #213
-- `LICENSE.spdx` — text #214
+- `LICENSE-MIT` — text #216
+- `LICENSE.spdx` — text #217
 
 ## multiversion_no_op 1.0.0
 
@@ -3082,9 +3125,9 @@ License/notice files:
 
 License/notice files:
 
-- `COPYRIGHT` — text #215
+- `COPYRIGHT` — text #218
 - `LICENSE-APACHE` — same text as entry #19
-- `LICENSE-MIT` — same text as entry #55
+- `LICENSE-MIT` — same text as entry #56
 
 ## natord 1.0.9
 
@@ -3094,7 +3137,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.txt` — text #216
+- `LICENSE.txt` — text #219
 
 ## network-interface 2.0.5
 
@@ -3104,8 +3147,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #217
-- `LICENSE-MIT` — text #218
+- `LICENSE-APACHE` — text #220
+- `LICENSE-MIT` — text #221
 
 ## nix 0.30.1
 
@@ -3115,7 +3158,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #219
+- `LICENSE` — text #222
 
 ## nom 8.0.0
 
@@ -3125,7 +3168,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #220
+- `LICENSE` — text #223
 
 ## nonzero_ext 0.3.0
 
@@ -3135,7 +3178,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.txt` — text #221
+- `LICENSE.txt` — text #224
 
 ## notify-rust 4.18.2
 
@@ -3146,7 +3189,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-Apache` — same text as entry #14
-- `LICENSE-MIT` — text #222
+- `LICENSE-MIT` — text #225
 
 ## num 0.2.1
 
@@ -3223,7 +3266,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #11
-- `LICENSE-BSD` — text #223
+- `LICENSE-BSD` — text #226
 - `LICENSE-MIT` — same text as entry #4
 
 ## num_enum_derive 0.7.6
@@ -3235,7 +3278,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #11
-- `LICENSE-BSD` — same text as entry #223
+- `LICENSE-BSD` — same text as entry #226
 - `LICENSE-MIT` — same text as entry #4
 
 ## objc-sys 0.3.5
@@ -3318,8 +3361,8 @@ No license file is shipped inside this crate. The SPDX expression above applies;
 
 License/notice files:
 
-- `src/copying.rs` — text #224
-- `src/tests/copying.rs` — text #225
+- `src/copying.rs` — text #227
+- `src/tests/copying.rs` — text #228
 
 ## objc2-foundation 0.3.2
 
@@ -3329,8 +3372,8 @@ License/notice files:
 
 License/notice files:
 
-- `src/copying.rs` — text #226
-- `src/tests/copying.rs` — same text as entry #225
+- `src/copying.rs` — text #229
+- `src/tests/copying.rs` — same text as entry #228
 
 ## objc2-quartz-core 0.3.2
 
@@ -3360,7 +3403,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #50
+- `LICENSE-MIT` — same text as entry #51
 
 ## openssl-sys 0.9.117
 
@@ -3370,7 +3413,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-MIT` — same text as entry #50
+- `LICENSE-MIT` — same text as entry #51
 
 ## option-ext 0.2.0
 
@@ -3380,7 +3423,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.txt` — text #227
+- `LICENSE.txt` — text #230
 
 ## ordered-stream 0.2.0
 
@@ -3401,7 +3444,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #228
+- `LICENSE` — text #231
 
 ## owned_ttf_parser 0.25.1
 
@@ -3423,7 +3466,7 @@ License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
 - `LICENSE-MIT` — same text as entry #4
-- `LICENSE-THIRD-PARTY` — text #229
+- `LICENSE-THIRD-PARTY` — text #232
 
 ## parking_lot 0.12.5
 
@@ -3434,7 +3477,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #195
+- `LICENSE-MIT` — same text as entry #198
 
 ## parking_lot_core 0.9.12
 
@@ -3445,7 +3488,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #195
+- `LICENSE-MIT` — same text as entry #198
 
 ## parlance 0.1.1
 
@@ -3456,7 +3499,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #230
+- `LICENSE-MIT` — text #233
 
 ## parley 0.11.1
 
@@ -3467,7 +3510,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #230
+- `LICENSE-MIT` — same text as entry #233
 
 ## parley_data 0.11.1
 
@@ -3478,7 +3521,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #230
+- `LICENSE-MIT` — same text as entry #233
 
 ## pastey 0.2.3
 
@@ -3500,7 +3543,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #80
+- `LICENSE-MIT` — same text as entry #82
 
 ## petgraph 0.8.3
 
@@ -3511,8 +3554,8 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #95
-- `assets/images/LICENSE.md` — text #231
+- `LICENSE-MIT` — same text as entry #98
+- `assets/images/LICENSE.md` — text #234
 
 ## phf 0.13.1
 
@@ -3522,7 +3565,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #232
+- `LICENSE` — text #235
 
 ## phf_generator 0.13.1
 
@@ -3532,7 +3575,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #232
+- `LICENSE` — same text as entry #235
 
 ## phf_macros 0.13.1
 
@@ -3542,7 +3585,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #232
+- `LICENSE` — same text as entry #235
 
 ## phf_shared 0.13.1
 
@@ -3552,7 +3595,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #232
+- `LICENSE` — same text as entry #235
 
 ## pico-args 0.5.0
 
@@ -3562,7 +3605,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #233
+- `LICENSE` — text #236
 
 ## pin-project 1.1.13
 
@@ -3605,8 +3648,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #234
-- `LICENSE-MIT` — text #235
+- `LICENSE-APACHE` — text #237
+- `LICENSE-MIT` — text #238
 
 ## pin-weak 1.1.0
 
@@ -3616,7 +3659,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #236
+- `LICENSE` — text #239
 
 ## piper 0.2.5
 
@@ -3638,7 +3681,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #237
+- `LICENSE-MIT` — text #240
 
 ## polling 3.11.0
 
@@ -3660,7 +3703,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #19
-- `LICENSE-MIT` — same text as entry #172
+- `LICENSE-MIT` — same text as entry #176
 
 ## portable-atomic 1.15.0
 
@@ -3681,7 +3724,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #111
+- `LICENSE` — same text as entry #114
 
 ## ppv-lite86 0.2.21
 
@@ -3691,8 +3734,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #238
-- `LICENSE-MIT` — text #239
+- `LICENSE-APACHE` — text #241
+- `LICENSE-MIT` — text #242
 
 ## prefix-trie 0.8.4
 
@@ -3702,8 +3745,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — same text as entry #169
-- `LICENSE-MIT` — text #240
+- `LICENSE-APACHE` — same text as entry #173
+- `LICENSE-MIT` — text #243
 
 ## proc-macro-crate 3.5.0
 
@@ -3735,7 +3778,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #241
+- `LICENSE` — text #244
 
 ## pxfm 0.1.30
 
@@ -3745,8 +3788,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE.md` — same text as entry #211
-- `LICENSE.md` — same text as entry #212
+- `LICENSE-APACHE.md` — same text as entry #214
+- `LICENSE.md` — same text as entry #215
 
 ## quanta 0.12.6
 
@@ -3756,7 +3799,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #242
+- `LICENSE` — text #245
 
 ## quick-error 2.0.1
 
@@ -3767,7 +3810,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #14
-- `LICENSE-MIT` — text #243
+- `LICENSE-MIT` — text #246
 
 ## quick-xml 0.41.0
 
@@ -3777,7 +3820,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-MIT.md` — text #244
+- `LICENSE-MIT.md` — text #247
 
 ## quote 1.0.47
 
@@ -3798,7 +3841,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.txt` — text #245
+- `LICENSE.txt` — text #248
 
 ## rand 0.10.3
 
@@ -3808,9 +3851,9 @@ License/notice files:
 
 License/notice files:
 
-- `COPYRIGHT` — text #246
-- `LICENSE-APACHE` — text #247
-- `LICENSE-MIT` — text #248
+- `COPYRIGHT` — text #249
+- `LICENSE-APACHE` — text #250
+- `LICENSE-MIT` — text #251
 
 ## rand 0.9.5
 
@@ -3820,9 +3863,9 @@ License/notice files:
 
 License/notice files:
 
-- `COPYRIGHT` — same text as entry #246
-- `LICENSE-APACHE` — same text as entry #247
-- `LICENSE-MIT` — same text as entry #248
+- `COPYRIGHT` — same text as entry #249
+- `LICENSE-APACHE` — same text as entry #250
+- `LICENSE-MIT` — same text as entry #251
 
 ## rand_chacha 0.9.0
 
@@ -3832,9 +3875,9 @@ License/notice files:
 
 License/notice files:
 
-- `COPYRIGHT` — same text as entry #246
-- `LICENSE-APACHE` — same text as entry #247
-- `LICENSE-MIT` — same text as entry #248
+- `COPYRIGHT` — same text as entry #249
+- `LICENSE-APACHE` — same text as entry #250
+- `LICENSE-MIT` — same text as entry #251
 
 ## rand_core 0.10.1
 
@@ -3844,9 +3887,9 @@ License/notice files:
 
 License/notice files:
 
-- `COPYRIGHT` — text #249
-- `LICENSE-APACHE` — text #250
-- `LICENSE-MIT` — text #251
+- `COPYRIGHT` — text #252
+- `LICENSE-APACHE` — text #253
+- `LICENSE-MIT` — text #254
 
 ## rand_core 0.9.5
 
@@ -3856,9 +3899,9 @@ License/notice files:
 
 License/notice files:
 
-- `COPYRIGHT` — same text as entry #246
-- `LICENSE-APACHE` — same text as entry #250
-- `LICENSE-MIT` — same text as entry #248
+- `COPYRIGHT` — same text as entry #249
+- `LICENSE-APACHE` — same text as entry #253
+- `LICENSE-MIT` — same text as entry #251
 
 ## rapidhash 4.5.1
 
@@ -3868,8 +3911,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #252
-- `LICENSE-MIT` — text #253
+- `LICENSE-APACHE` — text #255
+- `LICENSE-MIT` — text #256
 
 ## raw-cpuid 11.6.0
 
@@ -3879,7 +3922,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.md` — text #254
+- `LICENSE.md` — text #257
 
 ## raw-window-handle 0.6.2
 
@@ -3890,8 +3933,8 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE.md` — same text as entry #1
-- `LICENSE-MIT.md` — text #255
-- `LICENSE-ZLIB.md` — text #256
+- `LICENSE-MIT.md` — text #258
+- `LICENSE-ZLIB.md` — text #259
 
 ## rayon 1.12.0
 
@@ -3902,7 +3945,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #257
+- `LICENSE-MIT` — text #260
 
 ## rayon-core 1.13.0
 
@@ -3913,7 +3956,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #257
+- `LICENSE-MIT` — same text as entry #260
 
 ## read-fonts 0.41.0
 
@@ -3923,8 +3966,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — same text as entry #117
-- `LICENSE-MIT` — same text as entry #118
+- `LICENSE-APACHE` — same text as entry #120
+- `LICENSE-MIT` — same text as entry #121
 
 ## regex 1.13.1
 
@@ -3958,7 +4001,7 @@ License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
 - `LICENSE-MIT` — same text as entry #37
-- `src/unicode_tables/LICENSE-UNICODE` — text #258
+- `src/unicode_tables/LICENSE-UNICODE` — text #261
 
 ## reqwest 0.12.28
 
@@ -3968,8 +4011,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #259
-- `LICENSE-MIT` — text #260
+- `LICENSE-APACHE` — text #262
+- `LICENSE-MIT` — text #263
 
 ## reqwest 0.13.5
 
@@ -3979,8 +4022,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — same text as entry #259
-- `LICENSE-MIT` — text #261
+- `LICENSE-APACHE` — same text as entry #262
+- `LICENSE-MIT` — text #264
 
 ## resolv-conf 0.7.6
 
@@ -3991,7 +4034,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #14
-- `LICENSE-MIT` — text #262
+- `LICENSE-MIT` — text #265
 
 ## resvg 0.48.1
 
@@ -4002,7 +4045,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #1
-- `LICENSE-MIT` — text #263
+- `LICENSE-MIT` — text #266
 
 ## rgb 0.8.53
 
@@ -4012,7 +4055,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #264
+- `LICENSE` — text #267
 
 ## ring 0.17.14
 
@@ -4022,12 +4065,12 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #265
-- `LICENSE-BoringSSL` — text #266
-- `LICENSE-other-bits` — text #267
+- `LICENSE` — text #268
+- `LICENSE-BoringSSL` — text #269
+- `LICENSE-other-bits` — text #270
 - `src/polyfill/once_cell/LICENSE-APACHE` — same text as entry #7
-- `src/polyfill/once_cell/LICENSE-MIT` — text #268
-- `third_party/fiat/LICENSE` — text #269
+- `src/polyfill/once_cell/LICENSE-MIT` — text #271
+- `third_party/fiat/LICENSE` — text #272
 
 ## ringbuf 0.4.8
 
@@ -4038,7 +4081,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #270
+- `LICENSE-MIT` — text #273
 
 ## rlimit 0.11.0
 
@@ -4048,7 +4091,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #271
+- `LICENSE` — text #274
 
 ## rmp 0.8.15
 
@@ -4058,7 +4101,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #272
+- `LICENSE` — text #275
 
 ## rmp-serde 1.3.1
 
@@ -4068,7 +4111,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #272
+- `LICENSE` — same text as entry #275
 
 ## rowan 0.17.0
 
@@ -4090,7 +4133,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #273
+- `LICENSE-MIT` — text #276
 
 ## rquickjs 0.14.0
 
@@ -4100,7 +4143,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #274
+- `LICENSE` — text #277
 
 ## rquickjs-core 0.14.0
 
@@ -4118,7 +4161,7 @@ No license file is shipped inside this crate. The SPDX expression above applies;
 
 License/notice files:
 
-- `quickjs/LICENSE` — text #275
+- `quickjs/LICENSE` — text #278
 
 ## rspolib 0.1.2
 
@@ -4128,7 +4171,7 @@ License/notice files:
 
 No license file is shipped inside this crate. The SPDX expression above applies; the standard text is in `LICENSES/` and the version is pinned by `Cargo.lock`.
 
-## rusqlite 0.32.1
+## rusqlite 0.41.1
 
 - License: `MIT`
 - Targets: linux, windows, macos
@@ -4136,7 +4179,7 @@ No license file is shipped inside this crate. The SPDX expression above applies;
 
 License/notice files:
 
-- `LICENSE` — same text as entry #180
+- `LICENSE` — same text as entry #184
 
 ## rustc-hash 1.1.0
 
@@ -4168,9 +4211,9 @@ License/notice files:
 
 License/notice files:
 
-- `COPYRIGHT` — text #276
+- `COPYRIGHT` — text #279
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-Apache-2.0_WITH_LLVM-exception` — same text as entry #194
+- `LICENSE-Apache-2.0_WITH_LLVM-exception` — same text as entry #197
 - `LICENSE-MIT` — same text as entry #4
 
 ## rustix 1.1.5
@@ -4181,9 +4224,9 @@ License/notice files:
 
 License/notice files:
 
-- `COPYRIGHT` — same text as entry #276
+- `COPYRIGHT` — same text as entry #279
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-Apache-2.0_WITH_LLVM-exception` — same text as entry #194
+- `LICENSE-Apache-2.0_WITH_LLVM-exception` — same text as entry #197
 - `LICENSE-MIT` — same text as entry #4
 
 ## rustls 0.23.46
@@ -4195,8 +4238,8 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-ISC` — same text as entry #152
-- `LICENSE-MIT` — same text as entry #153
+- `LICENSE-ISC` — same text as entry #156
+- `LICENSE-MIT` — same text as entry #157
 
 ## rustls-native-certs 0.8.5
 
@@ -4206,10 +4249,10 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #277
+- `LICENSE` — text #280
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-ISC` — same text as entry #152
-- `LICENSE-MIT` — same text as entry #153
+- `LICENSE-ISC` — same text as entry #156
+- `LICENSE-MIT` — same text as entry #157
 
 ## rustls-pki-types 1.15.1
 
@@ -4219,8 +4262,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #278
-- `LICENSE-MIT` — text #279
+- `LICENSE-APACHE` — text #281
+- `LICENSE-MIT` — text #282
 
 ## rustls-platform-verifier 0.7.1
 
@@ -4231,7 +4274,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #19
-- `LICENSE-MIT` — text #280
+- `LICENSE-MIT` — text #283
 
 ## rustls-webpki 0.103.16
 
@@ -4241,7 +4284,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #281
+- `LICENSE` — text #284
 
 ## rustversion 1.0.23
 
@@ -4263,7 +4306,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #11
-- `LICENSE-BOOST` — same text as entry #104
+- `LICENSE-BOOST` — same text as entry #107
 
 ## same-file 1.0.6
 
@@ -4274,7 +4317,7 @@ License/notice files:
 License/notice files:
 
 - `COPYING` — same text as entry #9
-- `LICENSE-MIT` — text #282
+- `LICENSE-MIT` — text #285
 
 ## scoped-tls 1.0.1
 
@@ -4285,7 +4328,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #50
+- `LICENSE-MIT` — same text as entry #51
 
 ## scoped-tls-hkt 0.1.5
 
@@ -4296,7 +4339,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #283
+- `LICENSE-MIT` — text #286
 
 ## scopeguard 1.2.0
 
@@ -4307,7 +4350,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #284
+- `LICENSE-MIT` — text #287
 
 ## sctk-adwaita 0.10.1
 
@@ -4317,7 +4360,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #285
+- `LICENSE` — text #288
 
 ## security-framework 3.7.0
 
@@ -4328,7 +4371,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #286
+- `LICENSE-MIT` — text #289
 
 ## security-framework-sys 2.17.0
 
@@ -4339,7 +4382,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #286
+- `LICENSE-MIT` — same text as entry #289
 
 ## semver 1.0.28
 
@@ -4437,7 +4480,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #11
-- `LICENSE-MIT` — text #287
+- `LICENSE-MIT` — text #290
 
 ## serde_with 3.24.0
 
@@ -4448,7 +4491,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #95
+- `LICENSE-MIT` — same text as entry #98
 
 ## serde_with_macros 3.24.0
 
@@ -4459,7 +4502,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #95
+- `LICENSE-MIT` — same text as entry #98
 
 ## sha1 0.10.7
 
@@ -4470,7 +4513,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #5
-- `LICENSE-MIT` — text #288
+- `LICENSE-MIT` — text #291
 
 ## sha2 0.10.9
 
@@ -4481,7 +4524,18 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #5
-- `LICENSE-MIT` — same text as entry #288
+- `LICENSE-MIT` — same text as entry #291
+
+## sha2 0.11.2
+
+- License: `MIT OR Apache-2.0`
+- Targets: linux, windows, macos
+- Repository: <https://github.com/RustCrypto/hashes>
+
+License/notice files:
+
+- `LICENSE-APACHE` — same text as entry #5
+- `LICENSE-MIT` — text #292
 
 ## signal-hook-registry 1.4.8
 
@@ -4492,18 +4546,18 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #289
+- `LICENSE-MIT` — text #293
 
-## signature 2.2.0
+## signature 3.0.0
 
 - License: `Apache-2.0 OR MIT`
 - Targets: linux, windows, macos
-- Repository: <https://github.com/RustCrypto/traits/tree/master/signature>
+- Repository: <https://github.com/RustCrypto/traits>
 
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #5
-- `LICENSE-MIT` — same text as entry #93
+- `LICENSE-MIT` — same text as entry #96
 
 ## simd-adler32 0.3.10
 
@@ -4513,7 +4567,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.md` — text #290
+- `LICENSE.md` — text #294
 
 ## simdutf8 0.1.5
 
@@ -4524,7 +4578,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-Apache` — same text as entry #1
-- `LICENSE-MIT` — same text as entry #161
+- `LICENSE-MIT` — same text as entry #165
 
 ## simplecss 0.2.2
 
@@ -4535,7 +4589,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #144
+- `LICENSE-MIT` — same text as entry #147
 
 ## siphasher 1.0.4
 
@@ -4545,9 +4599,9 @@ License/notice files:
 
 License/notice files:
 
-- `COPYING` — text #291
+- `COPYING` — text #295
 - `LICENSE-APACHE` — same text as entry #19
-- `LICENSE-MIT` — text #292
+- `LICENSE-MIT` — text #296
 
 ## size_format 1.0.2
 
@@ -4558,7 +4612,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #293
+- `LICENSE-MIT` — text #297
 
 ## skrifa 0.44.0
 
@@ -4568,8 +4622,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — same text as entry #117
-- `LICENSE-MIT` — same text as entry #118
+- `LICENSE-APACHE` — same text as entry #120
+- `LICENSE-MIT` — same text as entry #121
 
 ## slab 0.4.12
 
@@ -4579,7 +4633,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #294
+- `LICENSE` — text #298
 
 ## slint 1.18.1
 
@@ -4589,9 +4643,9 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSES/GPL-3.0-only.txt` — same text as entry #155
-- `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` — same text as entry #156
-- `LICENSES/LicenseRef-Slint-Software-3.0.md` — same text as entry #157
+- `LICENSES/GPL-3.0-only.txt` — same text as entry #159
+- `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` — same text as entry #160
+- `LICENSES/LicenseRef-Slint-Software-3.0.md` — same text as entry #161
 
 ## slint-macros 1.18.1
 
@@ -4601,9 +4655,9 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSES/GPL-3.0-only.txt` — same text as entry #155
-- `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` — same text as entry #156
-- `LICENSES/LicenseRef-Slint-Software-3.0.md` — same text as entry #157
+- `LICENSES/GPL-3.0-only.txt` — same text as entry #159
+- `LICENSES/LicenseRef-Slint-Royalty-free-2.0.md` — same text as entry #160
+- `LICENSES/LicenseRef-Slint-Software-3.0.md` — same text as entry #161
 
 ## slotmap 1.1.1
 
@@ -4613,7 +4667,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #295
+- `LICENSE` — text #299
 
 ## smallvec 1.16.4
 
@@ -4624,7 +4678,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #296
+- `LICENSE-MIT` — text #300
 
 ## smithay-client-toolkit 0.19.2
 
@@ -4634,7 +4688,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.txt` — same text as entry #47
+- `LICENSE.txt` — same text as entry #48
 
 ## smol_str 0.2.2
 
@@ -4666,8 +4720,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #297
-- `LICENSE-MIT` — text #298
+- `LICENSE-APACHE` — text #301
+- `LICENSE-MIT` — text #302
 
 ## snafu-derive 0.8.9
 
@@ -4677,8 +4731,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — same text as entry #297
-- `LICENSE-MIT` — same text as entry #298
+- `LICENSE-APACHE` — same text as entry #301
+- `LICENSE-MIT` — same text as entry #302
 
 ## socket2 0.6.5
 
@@ -4689,7 +4743,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #50
+- `LICENSE-MIT` — same text as entry #51
 
 ## softbuffer 0.4.8
 
@@ -4699,8 +4753,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — same text as entry #135
-- `LICENSE-MIT` — text #299
+- `LICENSE-APACHE` — same text as entry #138
+- `LICENSE-MIT` — text #303
 
 ## spin_on 0.1.1
 
@@ -4721,7 +4775,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #19
-- `LICENSE-MIT` — text #300
+- `LICENSE-MIT` — text #304
 
 ## ssh2 0.9.6
 
@@ -4732,7 +4786,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #50
+- `LICENSE-MIT` — same text as entry #51
 
 ## stable_deref_trait 1.2.1
 
@@ -4743,7 +4797,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #301
+- `LICENSE-MIT` — text #305
 
 ## static_assertions 1.1.0
 
@@ -4754,7 +4808,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #19
-- `LICENSE-MIT` — text #302
+- `LICENSE-MIT` — text #306
 
 ## strict-num 0.1.1
 
@@ -4764,7 +4818,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #303
+- `LICENSE` — text #307
 
 ## strsim 0.11.1
 
@@ -4774,7 +4828,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #304
+- `LICENSE` — text #308
 
 ## strum 0.28.0
 
@@ -4784,7 +4838,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #305
+- `LICENSE` — text #309
 
 ## strum_macros 0.28.0
 
@@ -4794,7 +4848,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #305
+- `LICENSE` — same text as entry #309
 
 ## subtle 2.6.1
 
@@ -4804,7 +4858,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #306
+- `LICENSE` — text #310
 
 ## suppaftp 10.0.2
 
@@ -4823,7 +4877,7 @@ No license file is shipped inside this crate. The SPDX expression above applies;
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #307
+- `LICENSE-MIT` — text #311
 
 ## swash 0.2.10
 
@@ -4834,7 +4888,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #308
+- `LICENSE-MIT` — text #312
 
 ## syn 2.0.119
 
@@ -4876,7 +4930,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #309
+- `LICENSE` — text #313
 
 ## sys-locale 0.3.2
 
@@ -4887,7 +4941,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #19
-- `LICENSE-MIT` — text #310
+- `LICENSE-MIT` — text #314
 
 ## system-configuration 0.7.0
 
@@ -4898,7 +4952,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #311
+- `LICENSE-MIT` — text #315
 
 ## system-configuration-sys 0.6.0
 
@@ -4909,7 +4963,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #311
+- `LICENSE-MIT` — same text as entry #315
 
 ## taffy 0.10.1
 
@@ -4927,8 +4981,8 @@ No license file is shipped inside this crate. The SPDX expression above applies;
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #312
-- `LICENSE-MIT` — text #313
+- `LICENSE-APACHE` — text #316
+- `LICENSE-MIT` — text #317
 
 ## tap 1.0.1
 
@@ -4938,7 +4992,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.txt` — text #314
+- `LICENSE.txt` — text #318
 
 ## tar 0.4.46
 
@@ -4949,7 +5003,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #315
+- `LICENSE-MIT` — text #319
 
 ## task-local 0.1.1
 
@@ -4959,9 +5013,9 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #316
-- `LICENSE-APACHE` — text #317
-- `LICENSE-MIT` — text #318
+- `LICENSE` — text #320
+- `LICENSE-APACHE` — text #321
+- `LICENSE-MIT` — text #322
 
 ## tauri-winrt-notification 0.8.1
 
@@ -4971,9 +5025,9 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.spdx` — text #319
+- `LICENSE.spdx` — text #323
 - `LICENSE_APACHE-2.0` — same text as entry #1
-- `LICENSE_MIT` — text #320
+- `LICENSE_MIT` — text #324
 
 ## text-size 1.1.1
 
@@ -5038,7 +5092,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #321
+- `LICENSE` — text #325
 
 ## tiny-skia 0.12.0
 
@@ -5048,7 +5102,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #321
+- `LICENSE` — same text as entry #325
 
 ## tiny-skia-path 0.11.4
 
@@ -5058,7 +5112,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #321
+- `LICENSE` — same text as entry #325
 
 ## tiny-skia-path 0.12.0
 
@@ -5068,7 +5122,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #321
+- `LICENSE` — same text as entry #325
 
 ## tiny-xlib 0.2.5
 
@@ -5079,8 +5133,8 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE.md` — same text as entry #1
-- `LICENSE-MIT.md` — text #322
-- `LICENSE-ZLIB.md` — text #323
+- `LICENSE-MIT.md` — text #326
+- `LICENSE-ZLIB.md` — text #327
 
 ## tinystr 0.8.5
 
@@ -5090,7 +5144,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #111
+- `LICENSE` — same text as entry #114
 
 ## tinyvec 1.13.3
 
@@ -5101,8 +5155,8 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE.md` — same text as entry #19
-- `LICENSE-MIT.md` — same text as entry #72
-- `LICENSE-ZLIB.md` — same text as entry #45
+- `LICENSE-MIT.md` — same text as entry #74
+- `LICENSE-ZLIB.md` — same text as entry #46
 
 ## tokio 1.54.1
 
@@ -5112,7 +5166,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #324
+- `LICENSE` — text #328
 
 ## tokio-macros 2.7.2
 
@@ -5122,7 +5176,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #325
+- `LICENSE` — text #329
 
 ## tokio-rustls 0.26.6
 
@@ -5132,8 +5186,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #326
-- `LICENSE-MIT` — text #327
+- `LICENSE-APACHE` — text #330
+- `LICENSE-MIT` — text #331
 
 ## tokio-socks 0.5.3
 
@@ -5143,7 +5197,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #328
+- `LICENSE` — text #332
 
 ## tokio-stream 0.1.19
 
@@ -5153,7 +5207,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #324
+- `LICENSE` — same text as entry #328
 
 ## tokio-util 0.7.20
 
@@ -5163,7 +5217,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #324
+- `LICENSE` — same text as entry #328
 
 ## toml_datetime 1.1.2+spec-1.1.0
 
@@ -5217,7 +5271,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #329
+- `LICENSE` — text #333
 
 ## tower-http 0.6.11
 
@@ -5227,7 +5281,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #330
+- `LICENSE` — text #334
 
 ## tower-layer 0.3.3
 
@@ -5237,7 +5291,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #329
+- `LICENSE` — same text as entry #333
 
 ## tower-service 0.3.3
 
@@ -5247,7 +5301,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #329
+- `LICENSE` — same text as entry #333
 
 ## tracing 0.1.44
 
@@ -5257,7 +5311,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #331
+- `LICENSE` — text #335
 
 ## tracing-attributes 0.1.31
 
@@ -5267,7 +5321,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #331
+- `LICENSE` — same text as entry #335
 
 ## tracing-core 0.1.36
 
@@ -5277,8 +5331,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #331
-- `src/spin/LICENSE` — text #332
+- `LICENSE` — same text as entry #335
+- `src/spin/LICENSE` — text #336
 
 ## tree_magic_mini 3.2.2
 
@@ -5288,7 +5342,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #333
+- `LICENSE` — text #337
 
 ## try-lock 0.2.5
 
@@ -5298,7 +5352,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #334
+- `LICENSE` — text #338
 
 ## ttf-parser 0.25.1
 
@@ -5309,7 +5363,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #307
+- `LICENSE-MIT` — same text as entry #311
 
 ## typed-index-collections 3.5.0
 
@@ -5320,7 +5374,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #11
-- `LICENSE-MIT` — text #335
+- `LICENSE-MIT` — text #339
 
 ## typenum 1.20.1
 
@@ -5330,9 +5384,9 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #336
-- `LICENSE-APACHE` — text #337
-- `LICENSE-MIT` — text #338
+- `LICENSE` — text #340
+- `LICENSE-APACHE` — text #341
+- `LICENSE-MIT` — text #342
 
 ## typewit 1.15.2
 
@@ -5342,7 +5396,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-ZLIB.md` — text #339
+- `LICENSE-ZLIB.md` — text #343
 
 ## unicase 2.10.0
 
@@ -5353,7 +5407,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #151
+- `LICENSE-MIT` — same text as entry #155
 
 ## unicode-bidi 0.3.18
 
@@ -5363,9 +5417,9 @@ License/notice files:
 
 License/notice files:
 
-- `COPYRIGHT` — text #340
+- `COPYRIGHT` — text #344
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #124
+- `LICENSE-MIT` — same text as entry #127
 
 ## unicode-ident 1.0.27
 
@@ -5377,7 +5431,7 @@ License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #11
 - `LICENSE-MIT` — same text as entry #4
-- `LICENSE-UNICODE` — text #341
+- `LICENSE-UNICODE` — text #345
 
 ## unicode-linebreak 0.1.5
 
@@ -5397,8 +5451,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #342
-- `LICENSE-MIT` — text #343
+- `LICENSE-APACHE` — text #346
+- `LICENSE-MIT` — text #347
 
 ## unicode-segmentation 1.13.3
 
@@ -5408,9 +5462,9 @@ License/notice files:
 
 License/notice files:
 
-- `COPYRIGHT` — text #344
+- `COPYRIGHT` — text #348
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #124
+- `LICENSE-MIT` — same text as entry #127
 
 ## unicode-vo 0.1.0
 
@@ -5421,7 +5475,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #144
+- `LICENSE-MIT` — same text as entry #147
 
 ## unicode-width 0.2.2
 
@@ -5431,9 +5485,9 @@ License/notice files:
 
 License/notice files:
 
-- `COPYRIGHT` — same text as entry #344
+- `COPYRIGHT` — same text as entry #348
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #124
+- `LICENSE-MIT` — same text as entry #127
 
 ## unicode-xid 0.2.6
 
@@ -5443,9 +5497,9 @@ License/notice files:
 
 License/notice files:
 
-- `COPYRIGHT` — same text as entry #344
+- `COPYRIGHT` — same text as entry #348
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #124
+- `LICENSE-MIT` — same text as entry #127
 
 ## untrusted 0.7.1
 
@@ -5455,7 +5509,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.txt` — text #345
+- `LICENSE.txt` — text #349
 
 ## untrusted 0.9.0
 
@@ -5465,9 +5519,9 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.txt` — same text as entry #345
+- `LICENSE.txt` — same text as entry #349
 
-## url 2.5.8
+## url 2.5.9
 
 - License: `MIT OR Apache-2.0`
 - Targets: linux, windows, macos
@@ -5476,7 +5530,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #80
+- `LICENSE-MIT` — same text as entry #82
 
 ## urlencoding 2.1.3
 
@@ -5486,7 +5540,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #346
+- `LICENSE` — text #350
 
 ## usvg 0.48.1
 
@@ -5497,7 +5551,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #1
-- `LICENSE-MIT` — same text as entry #263
+- `LICENSE-MIT` — same text as entry #266
 
 ## utf8_iter 1.0.4
 
@@ -5507,9 +5561,9 @@ License/notice files:
 
 License/notice files:
 
-- `COPYRIGHT` — text #347
+- `COPYRIGHT` — text #351
 - `LICENSE-APACHE` — same text as entry #19
-- `LICENSE-MIT` — same text as entry #55
+- `LICENSE-MIT` — same text as entry #56
 
 ## uuid 1.29.0
 
@@ -5520,7 +5574,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #348
+- `LICENSE-MIT` — text #352
 
 ## vtable 0.5.0
 
@@ -5530,8 +5584,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSES/Apache-2.0.txt` — same text as entry #60
-- `LICENSES/MIT.txt` — same text as entry #61
+- `LICENSES/Apache-2.0.txt` — same text as entry #61
+- `LICENSES/MIT.txt` — same text as entry #62
 
 ## vtable-macro 0.5.0
 
@@ -5541,8 +5595,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSES/Apache-2.0.txt` — same text as entry #60
-- `LICENSES/MIT.txt` — same text as entry #61
+- `LICENSES/Apache-2.0.txt` — same text as entry #61
+- `LICENSES/MIT.txt` — same text as entry #62
 
 ## walkdir 2.5.0
 
@@ -5563,7 +5617,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #349
+- `LICENSE` — text #353
 
 ## wayland-backend 0.3.17
 
@@ -5573,7 +5627,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.txt` — text #350
+- `LICENSE.txt` — text #354
 
 ## wayland-client 0.31.15
 
@@ -5583,7 +5637,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.txt` — same text as entry #350
+- `LICENSE.txt` — same text as entry #354
 
 ## wayland-csd-frame 0.3.0
 
@@ -5593,7 +5647,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #74
+- `LICENSE` — same text as entry #76
 
 ## wayland-cursor 0.31.14
 
@@ -5603,7 +5657,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.txt` — same text as entry #350
+- `LICENSE.txt` — same text as entry #354
 
 ## wayland-protocols 0.32.13
 
@@ -5613,8 +5667,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.txt` — same text as entry #350
-- `protocols/COPYING` — text #351
+- `LICENSE.txt` — same text as entry #354
+- `protocols/COPYING` — text #355
 
 ## wayland-protocols-plasma 0.3.12
 
@@ -5624,13 +5678,13 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.txt` — same text as entry #350
-- `plasma-wayland-protocols/COPYING.LIB` — text #352
-- `plasma-wayland-protocols/LICENSES/BSD-3-Clause.txt` — text #353
-- `plasma-wayland-protocols/LICENSES/CC0-1.0.txt` — same text as entry #164
-- `plasma-wayland-protocols/LICENSES/LGPL-2.1-or-later.txt` — text #354
-- `plasma-wayland-protocols/LICENSES/MIT-CMU.txt` — text #355
-- `plasma-wayland-protocols/LICENSES/MIT.txt` — text #356
+- `LICENSE.txt` — same text as entry #354
+- `plasma-wayland-protocols/COPYING.LIB` — text #356
+- `plasma-wayland-protocols/LICENSES/BSD-3-Clause.txt` — text #357
+- `plasma-wayland-protocols/LICENSES/CC0-1.0.txt` — same text as entry #168
+- `plasma-wayland-protocols/LICENSES/LGPL-2.1-or-later.txt` — text #358
+- `plasma-wayland-protocols/LICENSES/MIT-CMU.txt` — text #359
+- `plasma-wayland-protocols/LICENSES/MIT.txt` — text #360
 
 ## wayland-protocols-wlr 0.3.12
 
@@ -5640,7 +5694,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.txt` — same text as entry #350
+- `LICENSE.txt` — same text as entry #354
 
 ## wayland-scanner 0.31.11
 
@@ -5650,7 +5704,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.txt` — same text as entry #350
+- `LICENSE.txt` — same text as entry #354
 
 ## wayland-sys 0.31.11
 
@@ -5660,7 +5714,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE.txt` — same text as entry #350
+- `LICENSE.txt` — same text as entry #354
 
 ## web-time 1.1.0
 
@@ -5670,8 +5724,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #357
-- `LICENSE-MIT` — text #358
+- `LICENSE-APACHE` — text #361
+- `LICENSE-MIT` — text #362
 
 ## webbrowser 1.2.5
 
@@ -5681,8 +5735,8 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #359
-- `LICENSE-MIT` — text #360
+- `LICENSE-APACHE` — text #363
+- `LICENSE-MIT` — text #364
 
 ## webpki-roots 1.0.11
 
@@ -5692,7 +5746,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #361
+- `LICENSE` — text #365
 
 ## weezl 0.1.12
 
@@ -5703,7 +5757,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #362
+- `LICENSE-MIT` — text #366
 
 ## widestring 1.2.1
 
@@ -5714,7 +5768,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #1
-- `LICENSE-MIT` — same text as entry #161
+- `LICENSE-MIT` — same text as entry #165
 
 ## winapi 0.3.9
 
@@ -5725,7 +5779,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #14
-- `LICENSE-MIT` — text #363
+- `LICENSE-MIT` — text #367
 
 ## winapi-util 0.1.11
 
@@ -5736,7 +5790,7 @@ License/notice files:
 License/notice files:
 
 - `COPYING` — same text as entry #9
-- `LICENSE-MIT` — same text as entry #282
+- `LICENSE-MIT` — same text as entry #285
 
 ## winapi-x86_64-pc-windows-gnu 0.4.0
 
@@ -5754,8 +5808,8 @@ No license file is shipped inside this crate. The SPDX expression above applies;
 
 License/notice files:
 
-- `license-apache-2.0` — text #364
-- `license-mit` — text #365
+- `license-apache-2.0` — text #368
+- `license-mit` — text #369
 
 ## windows-collections 0.3.2
 
@@ -5765,8 +5819,8 @@ License/notice files:
 
 License/notice files:
 
-- `license-apache-2.0` — same text as entry #364
-- `license-mit` — same text as entry #365
+- `license-apache-2.0` — same text as entry #368
+- `license-mit` — same text as entry #369
 
 ## windows-core 0.62.2
 
@@ -5776,8 +5830,8 @@ License/notice files:
 
 License/notice files:
 
-- `license-apache-2.0` — same text as entry #364
-- `license-mit` — same text as entry #365
+- `license-apache-2.0` — same text as entry #368
+- `license-mit` — same text as entry #369
 
 ## windows-future 0.3.2
 
@@ -5787,8 +5841,8 @@ License/notice files:
 
 License/notice files:
 
-- `license-apache-2.0` — same text as entry #364
-- `license-mit` — same text as entry #365
+- `license-apache-2.0` — same text as entry #368
+- `license-mit` — same text as entry #369
 
 ## windows-implement 0.60.2
 
@@ -5798,8 +5852,8 @@ License/notice files:
 
 License/notice files:
 
-- `license-apache-2.0` — same text as entry #364
-- `license-mit` — same text as entry #365
+- `license-apache-2.0` — same text as entry #368
+- `license-mit` — same text as entry #369
 
 ## windows-interface 0.59.3
 
@@ -5809,8 +5863,8 @@ License/notice files:
 
 License/notice files:
 
-- `license-apache-2.0` — same text as entry #364
-- `license-mit` — same text as entry #365
+- `license-apache-2.0` — same text as entry #368
+- `license-mit` — same text as entry #369
 
 ## windows-link 0.2.1
 
@@ -5820,8 +5874,8 @@ License/notice files:
 
 License/notice files:
 
-- `license-apache-2.0` — same text as entry #364
-- `license-mit` — same text as entry #365
+- `license-apache-2.0` — same text as entry #368
+- `license-mit` — same text as entry #369
 
 ## windows-numerics 0.3.1
 
@@ -5831,8 +5885,8 @@ License/notice files:
 
 License/notice files:
 
-- `license-apache-2.0` — same text as entry #364
-- `license-mit` — same text as entry #365
+- `license-apache-2.0` — same text as entry #368
+- `license-mit` — same text as entry #369
 
 ## windows-registry 0.6.1
 
@@ -5842,8 +5896,8 @@ License/notice files:
 
 License/notice files:
 
-- `license-apache-2.0` — same text as entry #364
-- `license-mit` — same text as entry #365
+- `license-apache-2.0` — same text as entry #368
+- `license-mit` — same text as entry #369
 
 ## windows-result 0.4.1
 
@@ -5853,8 +5907,8 @@ License/notice files:
 
 License/notice files:
 
-- `license-apache-2.0` — same text as entry #364
-- `license-mit` — same text as entry #365
+- `license-apache-2.0` — same text as entry #368
+- `license-mit` — same text as entry #369
 
 ## windows-strings 0.5.1
 
@@ -5864,8 +5918,8 @@ License/notice files:
 
 License/notice files:
 
-- `license-apache-2.0` — same text as entry #364
-- `license-mit` — same text as entry #365
+- `license-apache-2.0` — same text as entry #368
+- `license-mit` — same text as entry #369
 
 ## windows-sys 0.52.0
 
@@ -5875,8 +5929,8 @@ License/notice files:
 
 License/notice files:
 
-- `license-apache-2.0` — same text as entry #364
-- `license-mit` — same text as entry #365
+- `license-apache-2.0` — same text as entry #368
+- `license-mit` — same text as entry #369
 
 ## windows-sys 0.61.2
 
@@ -5886,8 +5940,8 @@ License/notice files:
 
 License/notice files:
 
-- `license-apache-2.0` — same text as entry #364
-- `license-mit` — same text as entry #365
+- `license-apache-2.0` — same text as entry #368
+- `license-mit` — same text as entry #369
 
 ## windows-targets 0.52.6
 
@@ -5897,8 +5951,8 @@ License/notice files:
 
 License/notice files:
 
-- `license-apache-2.0` — same text as entry #364
-- `license-mit` — same text as entry #365
+- `license-apache-2.0` — same text as entry #368
+- `license-mit` — same text as entry #369
 
 ## windows-threading 0.2.1
 
@@ -5908,8 +5962,8 @@ License/notice files:
 
 License/notice files:
 
-- `license-apache-2.0` — same text as entry #364
-- `license-mit` — same text as entry #365
+- `license-apache-2.0` — same text as entry #368
+- `license-mit` — same text as entry #369
 
 ## windows-version 0.1.7
 
@@ -5919,8 +5973,8 @@ License/notice files:
 
 License/notice files:
 
-- `license-apache-2.0` — same text as entry #364
-- `license-mit` — same text as entry #365
+- `license-apache-2.0` — same text as entry #368
+- `license-mit` — same text as entry #369
 
 ## windows_x86_64_gnu 0.52.6
 
@@ -5930,8 +5984,8 @@ License/notice files:
 
 License/notice files:
 
-- `license-apache-2.0` — same text as entry #364
-- `license-mit` — same text as entry #365
+- `license-apache-2.0` — same text as entry #368
+- `license-mit` — same text as entry #369
 
 ## winit 0.30.13
 
@@ -5951,7 +6005,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-MIT` — text #366
+- `LICENSE-MIT` — text #370
 
 ## wl-clipboard-rs 0.9.4
 
@@ -5962,7 +6016,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #367
+- `LICENSE-MIT` — text #371
 
 ## writeable 0.6.4
 
@@ -5972,7 +6026,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #111
+- `LICENSE` — same text as entry #114
 
 ## wyz 0.5.1
 
@@ -6003,7 +6057,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #19
-- `LICENSE-MIT` — text #368
+- `LICENSE-MIT` — text #372
 
 ## x11rb-protocol 0.13.2
 
@@ -6014,7 +6068,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #19
-- `LICENSE-MIT` — same text as entry #368
+- `LICENSE-MIT` — same text as entry #372
 
 ## xattr 1.6.1
 
@@ -6025,7 +6079,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #369
+- `LICENSE-MIT` — text #373
 
 ## xcursor 0.3.11
 
@@ -6035,7 +6089,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #370
+- `LICENSE` — text #374
 
 ## xkbcommon-dl 0.4.2
 
@@ -6045,7 +6099,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #371
+- `LICENSE` — text #375
 
 ## xkeysym 0.2.1
 
@@ -6055,9 +6109,9 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #372
-- `LICENSE-MIT` — text #373
-- `LICENSE-ZLIB` — text #374
+- `LICENSE-APACHE` — text #376
+- `LICENSE-MIT` — text #377
+- `LICENSE-ZLIB` — text #378
 
 ## xmlwriter 0.1.0
 
@@ -6067,7 +6121,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #375
+- `LICENSE` — text #379
 
 ## yazi 0.2.1
 
@@ -6078,7 +6132,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — text #376
+- `LICENSE-MIT` — text #380
 
 ## yeslogic-fontconfig-sys 6.0.1
 
@@ -6088,7 +6142,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #377
+- `LICENSE` — text #381
 
 ## yoke 0.8.4
 
@@ -6098,7 +6152,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #111
+- `LICENSE` — same text as entry #114
 
 ## yoke-derive 0.8.4
 
@@ -6108,7 +6162,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #111
+- `LICENSE` — same text as entry #114
 
 ## zbus 5.19.0
 
@@ -6118,7 +6172,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #378
+- `LICENSE` — text #382
 
 ## zbus-lockstep 0.5.2
 
@@ -6148,7 +6202,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #378
+- `LICENSE` — same text as entry #382
 
 ## zbus_names 4.3.5
 
@@ -6158,7 +6212,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #378
+- `LICENSE` — same text as entry #382
 
 ## zbus_xml 5.2.1
 
@@ -6168,7 +6222,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #378
+- `LICENSE` — same text as entry #382
 
 ## zcheapstr 1.1.0
 
@@ -6178,7 +6232,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — text #379
+- `LICENSE` — text #383
 
 ## zeno 0.3.3
 
@@ -6189,7 +6243,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #7
-- `LICENSE-MIT` — same text as entry #308
+- `LICENSE-MIT` — same text as entry #312
 
 ## zerocopy 0.8.63
 
@@ -6199,9 +6253,9 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE-APACHE` — text #380
-- `LICENSE-BSD` — text #381
-- `LICENSE-MIT` — text #382
+- `LICENSE-APACHE` — text #384
+- `LICENSE-BSD` — text #385
+- `LICENSE-MIT` — text #386
 
 ## zerofrom 0.1.8
 
@@ -6211,7 +6265,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #111
+- `LICENSE` — same text as entry #114
 
 ## zerofrom-derive 0.1.8
 
@@ -6221,7 +6275,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #111
+- `LICENSE` — same text as entry #114
 
 ## zeroize 1.9.1
 
@@ -6232,7 +6286,7 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #19
-- `LICENSE-MIT` — text #383
+- `LICENSE-MIT` — text #387
 
 ## zerotrie 0.2.5
 
@@ -6242,7 +6296,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #111
+- `LICENSE` — same text as entry #114
 
 ## zerovec 0.11.9
 
@@ -6252,7 +6306,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #111
+- `LICENSE` — same text as entry #114
 
 ## zerovec-derive 0.11.7
 
@@ -6262,7 +6316,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #111
+- `LICENSE` — same text as entry #114
 
 ## zmij 1.0.23
 
@@ -6283,8 +6337,8 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #19
-- `LICENSE-MIT` — text #384
-- `LICENSE-ZLIB` — text #385
+- `LICENSE-MIT` — text #388
+- `LICENSE-ZLIB` — text #389
 
 ## zune-jpeg 0.5.15
 
@@ -6295,8 +6349,8 @@ License/notice files:
 License/notice files:
 
 - `LICENSE-APACHE` — same text as entry #19
-- `LICENSE-MIT` — same text as entry #384
-- `LICENSE-ZLIB` — same text as entry #385
+- `LICENSE-MIT` — same text as entry #388
+- `LICENSE-ZLIB` — same text as entry #389
 
 ## zvariant 5.15.1
 
@@ -6306,7 +6360,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #378
+- `LICENSE` — same text as entry #382
 
 ## zvariant_derive 5.15.1
 
@@ -6316,7 +6370,7 @@ License/notice files:
 
 License/notice files:
 
-- `LICENSE` — same text as entry #378
+- `LICENSE` — same text as entry #382
 
 ## zvariant_utils 4.2.0
 
@@ -9614,7 +9668,37 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 40: bstr 1.13.1: COPYING
+## Text 40: block-buffer 0.12.1: LICENSE-MIT
+
+~~~~
+Copyright (c) 2018-2025 The RustCrypto Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+~~~~
+
+## Text 41: bstr 1.13.1: COPYING
 
 ~~~~
 This project is licensed under either of
@@ -9627,7 +9711,7 @@ This project is licensed under either of
 at your option.
 ~~~~
 
-## Text 41: bstr 1.13.1: LICENSE-MIT
+## Text 42: bstr 1.13.1: LICENSE-MIT
 
 ~~~~
 The MIT License (MIT)
@@ -9653,7 +9737,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 42: by_address 1.2.1: LICENSE-MIT
+## Text 43: by_address 1.2.1: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2017 Matt Brubeck
@@ -9683,7 +9767,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 43: bytemuck 1.25.2: LICENSE-APACHE
+## Text 44: bytemuck 1.25.2: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -9749,7 +9833,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 44: bytemuck 1.25.2: LICENSE-MIT
+## Text 45: bytemuck 1.25.2: LICENSE-MIT
 
 ~~~~
 MIT License
@@ -9763,7 +9847,7 @@ The above copyright notice and this permission notice (including the next paragr
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 45: bytemuck 1.25.2: LICENSE-ZLIB
+## Text 46: bytemuck 1.25.2: LICENSE-ZLIB
 
 ~~~~
 Copyright (c) 2019 Daniel "Lokathor" Gee.
@@ -9779,7 +9863,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 ~~~~
 
-## Text 46: bytes 1.12.1: LICENSE
+## Text 47: bytes 1.12.1: LICENSE
 
 ~~~~
 Copyright (c) 2018 Carl Lerche
@@ -9809,7 +9893,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 47: calloop 0.13.0: LICENSE.txt
+## Text 48: calloop 0.13.0: LICENSE.txt
 
 ~~~~
 Copyright (c) 2018 Victor Berger
@@ -9833,7 +9917,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 48: calloop-wayland-source 0.3.0: LICENSE.txt
+## Text 49: calloop-wayland-source 0.3.0: LICENSE.txt
 
 ~~~~
 Copyright (c) 2023 Kirill Chibisov
@@ -9857,7 +9941,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 49: cbc 0.1.2: LICENSE-MIT
+## Text 50: cbc 0.1.2: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2018-2022 RustCrypto Developers
@@ -9888,7 +9972,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 50: cfg-if 1.0.5: LICENSE-MIT
+## Text 51: cfg-if 1.0.5: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2014 Alex Crichton
@@ -9918,7 +10002,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 51: cgl 0.3.2: COPYING
+## Text 52: cgl 0.3.2: COPYING
 
 ~~~~
 Licensed under the Apache License, Version 2.0 <LICENSE-APACHE or
@@ -9928,7 +10012,7 @@ option. All files in the project carrying such notice may not be
 copied, modified, or distributed except according to those terms.
 ~~~~
 
-## Text 52: cgl 0.3.2: LICENSE-MIT
+## Text 53: cgl 0.3.2: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2012-2013 Mozilla Foundation
@@ -9958,7 +10042,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 53: chacha20 0.10.2: LICENSE-MIT
+## Text 54: chacha20 0.10.2: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2019-2026 The RustCrypto Project Developers
@@ -9988,7 +10072,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 54: chardetng 1.0.0: COPYRIGHT
+## Text 55: chardetng 1.0.0: COPYRIGHT
 
 ~~~~
 chardetng is copyright Mozilla Foundation.
@@ -10002,7 +10086,7 @@ notice may not be copied, modified, or distributed except
 according to those terms.
 ~~~~
 
-## Text 55: chardetng 1.0.0: LICENSE-MIT
+## Text 56: chardetng 1.0.0: LICENSE-MIT
 
 ~~~~
 Copyright Mozilla Foundation
@@ -10032,7 +10116,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 56: chrono 0.4.45: LICENSE.txt
+## Text 57: chrono 0.4.45: LICENSE.txt
 
 ~~~~
 Rust-chrono is dual-licensed under The MIT License [1] and
@@ -10276,7 +10360,7 @@ limitations under the License.
 ~~~~
 ~~~~
 
-## Text 57: cipher 0.4.4: LICENSE-MIT
+## Text 58: cipher 0.4.4: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2016-2020 RustCrypto Developers
@@ -10306,7 +10390,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 58: clru 0.6.3: LICENSE
+## Text 59: clru 0.6.3: LICENSE
 
 ~~~~
 Copyright (c) 2020 Élie ROUDNINSKI (marmeladema) <xademax@gmail.com>
@@ -10330,7 +10414,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 59: color_quant 1.1.0: LICENSE
+## Text 60: color_quant 1.1.0: LICENSE
 
 ~~~~
 The MIT License (MIT)
@@ -10356,7 +10440,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 60: const-field-offset 0.2.1: LICENSES/Apache-2.0.txt
+## Text 61: const-field-offset 0.2.1: LICENSES/Apache-2.0.txt
 
 ~~~~
 Apache License
@@ -10434,7 +10518,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 61: const-field-offset 0.2.1: LICENSES/MIT.txt
+## Text 62: const-field-offset 0.2.1: LICENSES/MIT.txt
 
 ~~~~
 MIT License
@@ -10448,7 +10532,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 62: const_panic 0.2.17: LICENSE-ZLIB.md
+## Text 63: const_panic 0.2.17: LICENSE-ZLIB.md
 
 ~~~~
 Copyright (c) 2021 Matias Rodriguez.
@@ -10470,7 +10554,7 @@ freely, subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 ~~~~
 
-## Text 63: convert_case 0.10.0: LICENSE
+## Text 64: convert_case 0.10.0: LICENSE
 
 ~~~~
 MIT License
@@ -10496,7 +10580,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 64: core_detect 1.0.0: LICENSE-MIT
+## Text 65: core_detect 1.0.0: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2017-2020 The Rust Project Developers
@@ -10526,7 +10610,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 65: cpufeatures 0.2.17: LICENSE-MIT
+## Text 66: cpufeatures 0.2.17: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2020-2025 The RustCrypto Project Developers
@@ -10556,7 +10640,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 66: cpufeatures 0.3.1: LICENSE-MIT
+## Text 67: cpufeatures 0.3.1: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2020-2026 The RustCrypto Project Developers
@@ -10586,7 +10670,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 67: crc32fast 1.5.3: LICENSE-MIT
+## Text 68: crc32fast 1.5.3: LICENSE-MIT
 
 ~~~~
 MIT License
@@ -10612,7 +10696,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 68: critical-section 1.2.0: LICENSE-MIT
+## Text 69: critical-section 1.2.0: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2022 The critical-section authors
@@ -10642,7 +10726,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 69: crossbeam-channel 0.5.17: LICENSE-MIT
+## Text 70: crossbeam-channel 0.5.17: LICENSE-MIT
 
 ~~~~
 The MIT License (MIT)
@@ -10674,7 +10758,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 70: crossbeam-channel 0.5.17: LICENSE-THIRD-PARTY
+## Text 71: crossbeam-channel 0.5.17: LICENSE-THIRD-PARTY
 
 ~~~~
 ===============================================================================
@@ -11272,7 +11356,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 71: crypto-common 0.1.7: LICENSE-MIT
+## Text 72: crypto-common 0.1.7: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2021 RustCrypto Developers
@@ -11302,7 +11386,37 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 72: ctor 0.10.1: LICENSE-MIT
+## Text 73: crypto-common 0.2.2: LICENSE-MIT
+
+~~~~
+Copyright (c) 2021-2026 RustCrypto Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+~~~~
+
+## Text 74: ctor 0.10.1: LICENSE-MIT
 
 ~~~~
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
@@ -11312,7 +11426,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 73: cursor-icon 1.2.0: LICENSE-APACHE
+## Text 75: cursor-icon 1.2.0: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -11518,7 +11632,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-## Text 74: cursor-icon 1.2.0: LICENSE-MIT
+## Text 76: cursor-icon 1.2.0: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2023 Kirill Chibisov
@@ -11542,7 +11656,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 75: cursor-icon 1.2.0: LICENSE-ZLIB
+## Text 77: cursor-icon 1.2.0: LICENSE-ZLIB
 
 ~~~~
 Copyright (c) 2023 Kirill Chibisov
@@ -11558,11 +11672,12 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 ~~~~
 
-## Text 76: curve25519-dalek 4.1.3: LICENSE
+## Text 78: curve25519-dalek 5.1.0: LICENSE
 
 ~~~~
 Copyright (c) 2016-2021 isis agora lovecruft. All rights reserved.
 Copyright (c) 2016-2021 Henry de Valence. All rights reserved.
+Copyright (c) 2025-2026 The Beneficial AI Foundation. All rights reserved.
 
 Redistribution and use in source and binary forms, with or without
 modification, are permitted provided that the following conditions are
@@ -11589,46 +11704,10 @@ TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
 PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
 LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
 NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE. 
-
-========================================================================
-
-Portions of curve25519-dalek were originally derived from Adam Langley's
-Go ed25519 implementation, found at <https://github.com/agl/ed25519/>,
-under the following licence:
-
-========================================================================
-
-Copyright (c) 2012 The Go Authors. All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are
-met:
-
-   * Redistributions of source code must retain the above copyright
-notice, this list of conditions and the following disclaimer.
-   * Redistributions in binary form must reproduce the above
-copyright notice, this list of conditions and the following disclaimer
-in the documentation and/or other materials provided with the
-distribution.
-   * Neither the name of Google Inc. nor the names of its
-contributors may be used to endorse or promote products derived from
-this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS
-IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
-TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
-PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER
-OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
-EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
-PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
-PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
-LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
-NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
-## Text 77: darling 0.24.1: LICENSE
+## Text 79: darling 0.24.1: LICENSE
 
 ~~~~
 MIT License
@@ -11654,7 +11733,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 78: dashmap 6.2.1: LICENSE
+## Text 80: dashmap 6.2.1: LICENSE
 
 ~~~~
 MIT License
@@ -11680,7 +11759,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 79: data-encoding 2.11.1: LICENSE
+## Text 81: data-encoding 2.11.1: LICENSE
 
 ~~~~
 The MIT License (MIT)
@@ -11707,7 +11786,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 80: data-url 0.3.2: LICENSE-MIT
+## Text 82: data-url 0.3.2: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2013-2025 The rust-url developers
@@ -11737,7 +11816,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 81: derive_more 2.1.1: LICENSE
+## Text 83: derive_more 2.1.1: LICENSE
 
 ~~~~
 The MIT License (MIT)
@@ -11763,7 +11842,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 82: digest 0.10.7: LICENSE-MIT
+## Text 84: digest 0.10.7: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2017 Artyom Pavlov
@@ -11793,7 +11872,38 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 83: directories 6.0.0: LICENSE-APACHE
+## Text 85: digest 0.11.3: LICENSE-MIT
+
+~~~~
+Copyright (c) 2017-2025 RustCrypto Developers
+Copyright (c) 2017 Artyom Pavlov
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+~~~~
+
+## Text 86: directories 6.0.0: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -11972,7 +12082,7 @@ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
    of your accepting any such warranty or additional liability.
 ~~~~
 
-## Text 84: directories 6.0.0: LICENSE-MIT
+## Text 87: directories 6.0.0: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2018 directories-rs contributors
@@ -11996,7 +12106,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 85: dirs-sys 0.5.0: LICENSE-MIT
+## Text 88: dirs-sys 0.5.0: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2018-2019 dirs-rs contributors
@@ -12020,7 +12130,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 86: dlib 0.5.3: LICENSE.txt
+## Text 89: dlib 0.5.3: LICENSE.txt
 
 ~~~~
 Copyright (c) 2015 Victor Berger
@@ -12044,7 +12154,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 87: dontfrag 1.0.1: LICENSE-APACHE
+## Text 90: dontfrag 1.0.1: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -12250,7 +12360,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-## Text 88: dontfrag 1.0.1: LICENSE-MIT
+## Text 91: dontfrag 1.0.1: LICENSE-MIT
 
 ~~~~
 MIT License
@@ -12276,7 +12386,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 89: downcast-rs 1.2.1: LICENSE-APACHE
+## Text 92: downcast-rs 1.2.1: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -12482,7 +12592,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 90: downcast-rs 1.2.1: LICENSE-MIT
+## Text 93: downcast-rs 1.2.1: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2020 Ashish Myles and contributors
@@ -12512,7 +12622,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 91: dpi 0.1.2: LICENSE-LIBM-MIT
+## Text 94: dpi 0.1.2: LICENSE-LIBM-MIT
 
 ~~~~
 rust-lang/libm as a whole is available for use under the MIT license:
@@ -12568,7 +12678,7 @@ have been licensed under extremely permissive terms.
 ------------------------------------------------------------------------------
 ~~~~
 
-## Text 92: ed25519 2.2.3: LICENSE-APACHE
+## Text 95: ed25519 3.0.0: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -12774,10 +12884,10 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 93: ed25519 2.2.3: LICENSE-MIT
+## Text 96: ed25519 3.0.0: LICENSE-MIT
 
 ~~~~
-Copyright (c) 2018-2023 RustCrypto Developers
+Copyright (c) 2018-2026 RustCrypto Developers
 
 Permission is hereby granted, free of charge, to any
 person obtaining a copy of this software and associated
@@ -12804,7 +12914,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 94: ed25519-dalek 2.2.0: LICENSE
+## Text 97: ed25519-dalek 3.0.0: LICENSE
 
 ~~~~
 Copyright (c) 2017-2019 isis agora lovecruft. All rights reserved.
@@ -12837,7 +12947,7 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
-## Text 95: either 1.19.0: LICENSE-MIT
+## Text 98: either 1.19.0: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2015
@@ -12867,7 +12977,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 96: encoding_rs 0.8.44: COPYRIGHT
+## Text 99: encoding_rs 0.8.44: COPYRIGHT
 
 ~~~~
 encoding_rs is copyright Mozilla Foundation.
@@ -12889,7 +12999,7 @@ Test code within encoding_rs is dedicated to the Public Domain when so
 designated (see the individual files for PD/CC0-dedicated sections).
 ~~~~
 
-## Text 97: encoding_rs 0.8.44: LICENSE-WHATWG
+## Text 100: encoding_rs 0.8.44: LICENSE-WHATWG
 
 ~~~~
 Copyright © WHATWG (Apple, Google, Mozilla, Microsoft).
@@ -12920,7 +13030,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
-## Text 98: enumflags2 0.7.12: LICENSE-APACHE
+## Text 101: enumflags2 0.7.12: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -12993,7 +13103,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 99: enumflags2 0.7.12: LICENSE-MIT
+## Text 102: enumflags2 0.7.12: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2017-2023 Maik Klein, Maja Kądziołka
@@ -13023,7 +13133,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 100: enumflags2_derive 0.7.12: LICENSE-APACHE
+## Text 103: enumflags2_derive 0.7.12: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -13096,7 +13206,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 101: enumflags2_derive 0.7.12: LICENSE-MIT
+## Text 104: enumflags2_derive 0.7.12: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2017 Maik Klein
@@ -13126,7 +13236,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 102: equivalent 1.0.3: LICENSE-MIT
+## Text 105: equivalent 1.0.3: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2016--2023
@@ -13156,7 +13266,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 103: errno 0.3.14: LICENSE-MIT
+## Text 106: errno 0.3.14: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2014 Chris Wong
@@ -13186,7 +13296,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 104: error-code 3.4.0: LICENSE
+## Text 107: error-code 3.4.0: LICENSE
 
 ~~~~
 Boost Software License - Version 1.0 - August 17th, 2003
@@ -13214,7 +13324,7 @@ ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 105: fallible-iterator 0.3.0: LICENSE-MIT
+## Text 108: fallible-iterator 0.3.0: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2015 The rust-openssl-verify Developers
@@ -13238,7 +13348,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 106: fallible-streaming-iterator 0.1.9: LICENSE-MIT
+## Text 109: fallible-streaming-iterator 0.1.9: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2016 The fallible-streaming-iterator Developers
@@ -13262,7 +13372,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 107: fdeflate 0.3.7: LICENSE-MIT
+## Text 110: fdeflate 0.3.7: LICENSE-MIT
 
 ~~~~
 MIT License
@@ -13292,7 +13402,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 108: femtovg 0.27.0: LICENSE-APACHE
+## Text 111: femtovg 0.27.0: LICENSE-APACHE
 
 ~~~~
 Copyright 2021 femtovg contributors
@@ -13310,7 +13420,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 109: femtovg 0.27.0: LICENSE-MIT
+## Text 112: femtovg 0.27.0: LICENSE-MIT
 
 ~~~~
 Copyright 2021 Developers of the femtovg project
@@ -13340,7 +13450,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 110: field-offset 0.3.6: LICENSE-MIT
+## Text 113: field-offset 0.3.6: LICENSE-MIT
 
 ~~~~
 MIT License
@@ -13366,7 +13476,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 111: fixed_decimal 0.7.3: LICENSE
+## Text 114: fixed_decimal 0.7.3: LICENSE
 
 ~~~~
 UNICODE LICENSE V3
@@ -13417,7 +13527,7 @@ Portions of ICU4X may have been adapted from ICU4C and/or ICU4J.
 ICU 1.8.1 to ICU 57.1 © 1995-2016 International Business Machines Corporation and others.
 ~~~~
 
-## Text 112: fixedbitset 0.5.7: LICENSE-MIT
+## Text 115: fixedbitset 0.5.7: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2015-2017
@@ -13447,7 +13557,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 113: flate2 1.1.10: LICENSE-MIT
+## Text 116: flate2 1.1.10: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2014-2026 Alex Crichton
@@ -13477,7 +13587,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 114: float-cmp 0.9.0: LICENSE
+## Text 117: float-cmp 0.9.0: LICENSE
 
 ~~~~
 Copyright (c) 2014-2020 Optimal Computing (NZ) Ltd
@@ -13501,7 +13611,7 @@ FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
 IN THE SOFTWARE.
 ~~~~
 
-## Text 115: fnv 1.0.7: LICENSE-MIT
+## Text 118: fnv 1.0.7: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2017 Contributors
@@ -13531,7 +13641,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 116: foldhash 0.1.5: LICENSE
+## Text 119: foldhash 0.1.5: LICENSE
 
 ~~~~
 Copyright (c) 2024 Orson Peters
@@ -13555,7 +13665,7 @@ the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 ~~~~
 
-## Text 117: font-types 0.12.7: LICENSE-APACHE
+## Text 120: font-types 0.12.7: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -13627,7 +13737,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 118: font-types 0.12.7: LICENSE-MIT
+## Text 121: font-types 0.12.7: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2019 Fontations Developers
@@ -13657,7 +13767,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 119: fontdb 0.24.0: LICENSE
+## Text 122: fontdb 0.24.0: LICENSE
 
 ~~~~
 The MIT License (MIT)
@@ -13683,7 +13793,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 120: fontdb 0.24.0: tests/fonts/LICENSE.txt
+## Text 123: fontdb 0.24.0: tests/fonts/LICENSE.txt
 
 ~~~~
 We, the copyright holders of this work, hereby release it into the
@@ -13699,7 +13809,7 @@ Karoly Barta bartakarcsi@gmail.com
 Michael Evans http://www.evertype.com
 ~~~~
 
-## Text 121: fontique 0.11.1: LICENSE-MIT
+## Text 124: fontique 0.11.1: LICENSE-MIT
 
 ~~~~
 Copyright 2024 the Parley Authors
@@ -13729,7 +13839,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 122: foreign-types 0.5.0: LICENSE-MIT
+## Text 125: foreign-types 0.5.0: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2017 The foreign-types Developers
@@ -13753,7 +13863,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 123: form_urlencoded 1.2.2: LICENSE-MIT
+## Text 126: form_urlencoded 1.2.3: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2013-2016 The rust-url developers
@@ -13783,7 +13893,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 124: fs2 0.4.3: LICENSE-MIT
+## Text 127: fs2 0.4.3: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2015 The Rust Project Developers
@@ -13813,7 +13923,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 125: funty 2.0.0: LICENSE.txt
+## Text 128: funty 2.0.0: LICENSE.txt
 
 ~~~~
 MIT License
@@ -13839,7 +13949,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 126: futures 0.3.34: LICENSE-APACHE
+## Text 129: futures 0.3.34: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -14046,7 +14156,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 127: futures 0.3.34: LICENSE-MIT
+## Text 130: futures 0.3.34: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2016 Alex Crichton
@@ -14077,7 +14187,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 128: generic-array 0.12.4: LICENSE
+## Text 131: generic-array 0.12.4: LICENSE
 
 ~~~~
 The MIT License (MIT)
@@ -14103,7 +14213,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 129: getrandom 0.2.17: LICENSE-APACHE
+## Text 132: getrandom 0.2.17: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -14309,7 +14419,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 130: getrandom 0.2.17: LICENSE-MIT
+## Text 133: getrandom 0.2.17: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2018-2024 The rust-random Project Developers
@@ -14340,7 +14450,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 131: getrandom 0.3.4: LICENSE-MIT
+## Text 134: getrandom 0.3.4: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2018-2025 The rust-random Project Developers
@@ -14371,7 +14481,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 132: getrandom 0.4.3: LICENSE-MIT
+## Text 135: getrandom 0.4.3: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2018-2026 The rust-random Project Developers
@@ -14402,7 +14512,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 133: gif 0.14.2: LICENSE-MIT
+## Text 136: gif 0.14.2: LICENSE-MIT
 
 ~~~~
 The MIT License (MIT)
@@ -14428,7 +14538,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 134: glow 0.18.0: LICENSE-ZLIB
+## Text 137: glow 0.18.0: LICENSE-ZLIB
 
 ~~~~
 This software is provided 'as-is', without any express or implied
@@ -14448,7 +14558,7 @@ freely, subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 ~~~~
 
-## Text 135: glutin 0.32.3: LICENSE
+## Text 138: glutin 0.32.3: LICENSE
 
 ~~~~
 Apache License
@@ -14654,7 +14764,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-## Text 136: glutin-winit 0.5.0: LICENSE
+## Text 139: glutin-winit 0.5.0: LICENSE
 
 ~~~~
 Copyright © 2022 Kirill Chibisov
@@ -14678,7 +14788,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 137: h2 0.4.20: LICENSE
+## Text 140: h2 0.4.20: LICENSE
 
 ~~~~
 Copyright (c) 2017 h2 authors
@@ -14708,7 +14818,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 138: harfrust 0.12.0: LICENSE
+## Text 141: harfrust 0.12.0: LICENSE
 
 ~~~~
 The MIT License (MIT)
@@ -14735,7 +14845,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 139: hashbrown 0.14.5: LICENSE-MIT
+## Text 142: hashbrown 0.14.5: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2016 Amanieu d'Antras
@@ -14765,7 +14875,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 140: hashlink 0.9.1: LICENSE-MIT
+## Text 143: hashlink 0.12.2: LICENSE-MIT
 
 ~~~~
 This work is derived in part from the `linked-hash-map` crate, Copyright (c)
@@ -14796,7 +14906,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 141: hex 0.4.3: LICENSE-MIT
+## Text 144: hex 0.4.3: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2013-2014 The Rust Project Developers.
@@ -14821,7 +14931,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 142: hickory-net 0.26.3: LICENSE-APACHE
+## Text 145: hickory-net 0.26.3: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -15027,7 +15137,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-## Text 143: hickory-net 0.26.3: LICENSE-MIT
+## Text 146: hickory-net 0.26.3: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2015 The Hickory DNS Developers
@@ -15052,7 +15162,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 144: htmlparser 0.2.1: LICENSE-MIT
+## Text 147: htmlparser 0.2.1: LICENSE-MIT
 
 ~~~~
 The MIT License (MIT)
@@ -15078,7 +15188,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 145: http 1.5.0: LICENSE-APACHE
+## Text 148: http 1.5.0: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -15284,7 +15394,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 146: http 1.5.0: LICENSE-MIT
+## Text 149: http 1.5.0: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2017 http-rs authors
@@ -15314,7 +15424,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 147: http-body 1.1.0: LICENSE
+## Text 150: http-body 1.1.0: LICENSE
 
 ~~~~
 Copyright (c) 2019-2026 Sean McArthur & Hyper Contributors
@@ -15344,7 +15454,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 148: httparse 1.10.1: LICENSE-MIT
+## Text 151: httparse 1.10.1: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2015-2025 Sean McArthur
@@ -15368,7 +15478,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 149: httpdate 1.0.3: LICENSE-APACHE
+## Text 152: httpdate 1.0.3: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -15574,7 +15684,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 150: httpdate 1.0.3: LICENSE-MIT
+## Text 153: httpdate 1.0.3: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2016 Pyfisch
@@ -15598,7 +15708,37 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 151: hyper 1.12.0: LICENSE
+## Text 154: hybrid-array 0.4.15: LICENSE-MIT
+
+~~~~
+Copyright (c) 2022-2026 The RustCrypto Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+~~~~
+
+## Text 155: hyper 1.12.0: LICENSE
 
 ~~~~
 Copyright (c) 2014-2026 Sean McArthur
@@ -15622,7 +15762,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 152: hyper-rustls 0.27.10: LICENSE-ISC
+## Text 156: hyper-rustls 0.27.10: LICENSE-ISC
 
 ~~~~
 ISC License (ISC)
@@ -15642,7 +15782,7 @@ ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ~~~~
 
-## Text 153: hyper-rustls 0.27.10: LICENSE-MIT
+## Text 157: hyper-rustls 0.27.10: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
@@ -15672,7 +15812,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 154: hyper-util 0.1.21: LICENSE
+## Text 158: hyper-util 0.1.21: LICENSE
 
 ~~~~
 Copyright (c) 2023-2025 Sean McArthur
@@ -15696,7 +15836,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 155: i-slint-backend-selector 1.18.1: LICENSES/GPL-3.0-only.txt
+## Text 159: i-slint-backend-selector 1.18.1: LICENSES/GPL-3.0-only.txt
 
 ~~~~
 GNU GENERAL PUBLIC LICENSE
@@ -15933,7 +16073,7 @@ You should also get your employer (if you work as a programmer) or school, if an
 The GNU General Public License does not permit incorporating your program into proprietary programs. If your program is a subroutine library, you may consider it more useful to permit linking proprietary applications with the library. If this is what you want to do, use the GNU Lesser General Public License instead of this License. But first, please read <http://www.gnu.org/philosophy/why-not-lgpl.html>.
 ~~~~
 
-## Text 156: i-slint-backend-selector 1.18.1: LICENSES/LicenseRef-Slint-Royalty-free-2.0.md
+## Text 160: i-slint-backend-selector 1.18.1: LICENSES/LicenseRef-Slint-Royalty-free-2.0.md
 
 ~~~~
 # Slint Royalty-free Desktop, Mobile, and Web Applications License
@@ -15981,7 +16121,7 @@ SixtyFPS is only liable for conflicting rights of third parties if SixtyFPS was 
 Unless required by law, SixtyFPS won't be liable for any direct, indirect, incidental, or consequential damages arising in any way out of the use of the Software.
 ~~~~
 
-## Text 157: i-slint-backend-selector 1.18.1: LICENSES/LicenseRef-Slint-Software-3.0.md
+## Text 161: i-slint-backend-selector 1.18.1: LICENSES/LicenseRef-Slint-Software-3.0.md
 
 ~~~~
 # Slint Software License
@@ -16103,7 +16243,7 @@ The following can be purchased as an Add-On
 (c) GUI Test Framework.
 ~~~~
 
-## Text 158: i-slint-compiler 1.18.1: LICENSES/CC-BY-ND-4.0.txt
+## Text 162: i-slint-compiler 1.18.1: LICENSES/CC-BY-ND-4.0.txt
 
 ~~~~
 Creative Commons Attribution-NoDerivatives 4.0 International
@@ -16262,7 +16402,7 @@ Creative Commons is not a party to its public licenses. Notwithstanding, Creativ
 Creative Commons may be contacted at creativecommons.org.
 ~~~~
 
-## Text 159: iana-time-zone 0.1.65: LICENSE-APACHE
+## Text 163: iana-time-zone 0.1.65: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -16468,7 +16608,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 160: iana-time-zone 0.1.65: LICENSE-MIT
+## Text 164: iana-time-zone 0.1.65: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2020 Andrew D. Straw
@@ -16498,7 +16638,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 161: ident_case 1.0.1: LICENSE
+## Text 165: ident_case 1.0.1: LICENSE
 
 ~~~~
 MIT License
@@ -16522,7 +16662,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 162: idna_adapter 1.2.2: LICENSE-MIT
+## Text 166: idna_adapter 1.2.2: LICENSE-MIT
 
 ~~~~
 Copyright (c) The rust-url developers
@@ -16552,7 +16692,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 163: imagesize 0.15.0: LICENSE
+## Text 167: imagesize 0.15.0: LICENSE
 
 ~~~~
 MIT License
@@ -16578,7 +16718,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 164: imgref 1.12.3: LICENSE-CC0
+## Text 168: imgref 1.12.3: LICENSE-CC0
 
 ~~~~
 Creative Commons Legal Code
@@ -16704,7 +16844,7 @@ express Statement of Purpose.
     this CC0 or use of the Work.
 ~~~~
 
-## Text 165: indexmap 2.14.2: LICENSE-MIT
+## Text 169: indexmap 2.14.2: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2016--2017
@@ -16734,7 +16874,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 166: inout 0.1.4: LICENSE-MIT
+## Text 170: inout 0.1.4: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2022 The RustCrypto Project Developers
@@ -16765,7 +16905,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 167: intervaltree 0.2.7: LICENSE
+## Text 171: intervaltree 0.2.7: LICENSE
 
 ~~~~
 MIT License
@@ -16791,7 +16931,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 168: ipconfig 0.3.4: LICENSE-MIT
+## Text 172: ipconfig 0.3.4: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2017 Liran Ringel
@@ -16821,7 +16961,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 169: ipnet 2.12.2: LICENSE-APACHE
+## Text 173: ipnet 2.12.2: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -17027,7 +17167,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-## Text 170: ipnet 2.12.2: LICENSE-MIT
+## Text 174: ipnet 2.12.2: LICENSE-MIT
 
 ~~~~
 Copyright 2017 Juniper Networks, Inc.
@@ -17039,7 +17179,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 171: keyboard-types 0.7.0: LICENSE-MIT
+## Text 175: keyboard-types 0.7.0: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2017 Pyfisch
@@ -17063,7 +17203,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 172: kurbo 0.13.1: LICENSE-MIT
+## Text 176: kurbo 0.13.1: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2018 Raph Levien
@@ -17093,7 +17233,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 173: lazy-regex 3.6.2: LICENSE
+## Text 177: lazy-regex 3.6.2: LICENSE
 
 ~~~~
 MIT License
@@ -17119,7 +17259,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 174: leaky-bucket 1.1.2: LICENSE-MIT
+## Text 178: leaky-bucket 1.1.2: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2019 John-John Tedro
@@ -17149,7 +17289,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 175: libc 0.2.191: LICENSE-MIT
+## Text 179: libc 0.2.191: LICENSE-MIT
 
 ~~~~
 Copyright (c) The Rust Project Developers
@@ -17179,7 +17319,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 176: libloading 0.8.9: LICENSE
+## Text 180: libloading 0.8.9: LICENSE
 
 ~~~~
 Copyright © 2015, Simonas Kazlauskas
@@ -17196,7 +17336,7 @@ NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE US
 THIS SOFTWARE.
 ~~~~
 
-## Text 177: libm 0.2.16: LICENSE.txt
+## Text 181: libm 0.2.16: LICENSE.txt
 
 ~~~~
 rust-lang/libm as a whole is available for use under the MIT license:
@@ -17459,7 +17599,7 @@ have been licensed under extremely permissive terms.
 Copyright notices are retained in src/* files where relevant.
 ~~~~
 
-## Text 178: librqbit-dualstack-sockets 0.7.0: LICENSE
+## Text 182: librqbit-dualstack-sockets 0.7.0: LICENSE
 
 ~~~~
 Copyright 2025 Igor Katson
@@ -17477,7 +17617,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 179: librqbit-utp 0.7.0: LICENSE
+## Text 183: librqbit-utp 0.7.0: LICENSE
 
 ~~~~
 Copyright 2021 Igor Katson
@@ -17495,10 +17635,10 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 180: libsqlite3-sys 0.30.1: LICENSE
+## Text 184: libsqlite3-sys 0.39.1: LICENSE
 
 ~~~~
-Copyright (c) 2014-2021 The rusqlite developers
+Copyright (c) 2014 The rusqlite developers
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -17519,36 +17659,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 181: libsqlite3-sys 0.30.1: sqlcipher/LICENSE
-
-~~~~
-Copyright (c) 2008-2020 Zetetic LLC
-All rights reserved.
-
-Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
-    * Redistributions of source code must retain the above copyright
-      notice, this list of conditions and the following disclaimer.
-    * Redistributions in binary form must reproduce the above copyright
-      notice, this list of conditions and the following disclaimer in the
-      documentation and/or other materials provided with the distribution.
-    * Neither the name of the ZETETIC LLC nor the
-      names of its contributors may be used to endorse or promote products
-      derived from this software without specific prior written permission.
-
-THIS SOFTWARE IS PROVIDED BY ZETETIC LLC ''AS IS'' AND ANY
-EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
-WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
-DISCLAIMED. IN NO EVENT SHALL ZETETIC LLC BE LIABLE FOR ANY
-DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
-(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
-LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
-ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
-SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-~~~~
-
-## Text 182: libssh2-sys 0.3.3: libssh2/COPYING
+## Text 185: libssh2-sys 0.3.3: libssh2/COPYING
 
 ~~~~
 /* Copyright (C) 2004-2007 Sara Golemon <sarag@libssh2.org>
@@ -17596,7 +17707,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 ~~~~
 
-## Text 183: libssh2-sys 0.3.3: libssh2/LICENSES/BSD-2-Clause.txt
+## Text 186: libssh2-sys 0.3.3: libssh2/LICENSES/BSD-2-Clause.txt
 
 ~~~~
 Copyright <YEAR> <COPYRIGHT HOLDER>
@@ -17610,7 +17721,7 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS “AS IS” AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
-## Text 184: libssh2-sys 0.3.3: libssh2/LICENSES/BSD-3-Clause.txt
+## Text 187: libssh2-sys 0.3.3: libssh2/LICENSES/BSD-3-Clause.txt
 
 ~~~~
 Copyright (c) <year> <owner>.
@@ -17626,7 +17737,7 @@ Redistribution and use in source and binary forms, with or without modification,
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
-## Text 185: libssh2-sys 0.3.3: libssh2/LICENSES/FSFULLR.txt
+## Text 188: libssh2-sys 0.3.3: libssh2/LICENSES/FSFULLR.txt
 
 ~~~~
 # Copyright Free Software Foundation, Inc.
@@ -17636,7 +17747,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 # modifications, as long as this notice is preserved.
 ~~~~
 
-## Text 186: libssh2-sys 0.3.3: libssh2/LICENSES/MIT.txt
+## Text 189: libssh2-sys 0.3.3: libssh2/LICENSES/MIT.txt
 
 ~~~~
 MIT License
@@ -17662,7 +17773,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 187: libssh2-sys 0.3.3: libssh2/LICENSES/SAX-PD-2.0.txt
+## Text 190: libssh2-sys 0.3.3: libssh2/LICENSES/SAX-PD-2.0.txt
 
 ~~~~
 SAX IS FREE -----------
@@ -17674,7 +17785,7 @@ David Megginson, Megginson Technologies Ltd.
 2000-05-05
 ~~~~
 
-## Text 188: libssh2-sys 0.3.3: libssh2/LICENSES/curl.txt
+## Text 191: libssh2-sys 0.3.3: libssh2/LICENSES/curl.txt
 
 ~~~~
 COPYRIGHT AND PERMISSION NOTICE
@@ -17700,7 +17811,7 @@ be used in advertising or otherwise to promote the sale, use or other dealings
 in this Software without prior written authorization of the copyright holder.
 ~~~~
 
-## Text 189: libz-sys 1.1.31: LICENSE-MIT
+## Text 192: libz-sys 1.1.33: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2014 Alex Crichton
@@ -17731,7 +17842,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 190: libz-sys 1.1.31: src/zlib-ng/LICENSE.md
+## Text 193: libz-sys 1.1.33: src/zlib-ng/LICENSE.md
 
 ~~~~
 (C) 1995-2024 Jean-loup Gailly and Mark Adler
@@ -17755,7 +17866,7 @@ freely, subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 ~~~~
 
-## Text 191: libz-sys 1.1.31: src/zlib/LICENSE
+## Text 194: libz-sys 1.1.33: src/zlib/LICENSE
 
 ~~~~
 Copyright notice:
@@ -17782,7 +17893,7 @@ Copyright notice:
   jloup@gzip.org          madler@alumni.caltech.edu
 ~~~~
 
-## Text 192: libz-sys 1.1.31: src/zlib/contrib/minizip/LICENSE.Info-Zip
+## Text 195: libz-sys 1.1.33: src/zlib/contrib/minizip/LICENSE.Info-Zip
 
 ~~~~
 This is version 2009-Jan-02 of the Info-ZIP license. The definitive version of
@@ -17845,7 +17956,7 @@ the above disclaimer and the following restrictions:
     source and binary releases.
 ~~~~
 
-## Text 193: linux-raw-sys 0.12.1: COPYRIGHT
+## Text 196: linux-raw-sys 0.12.1: COPYRIGHT
 
 ~~~~
 Short version for non-lawyers:
@@ -17879,7 +17990,7 @@ is licensed under:
 at your option.
 ~~~~
 
-## Text 194: linux-raw-sys 0.12.1: LICENSE-Apache-2.0_WITH_LLVM-exception
+## Text 197: linux-raw-sys 0.12.1: LICENSE-Apache-2.0_WITH_LLVM-exception
 
 ~~~~
 Apache License
@@ -18102,7 +18213,7 @@ the License, but only in their entirety and only with respect to the Combined
 Software.
 ~~~~
 
-## Text 195: lock_api 0.4.14: LICENSE-MIT
+## Text 198: lock_api 0.4.14: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2016 The Rust Project Developers
@@ -18132,7 +18243,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 196: matchit 0.8.4: LICENSE
+## Text 199: matchit 0.8.4: LICENSE
 
 ~~~~
 MIT License
@@ -18158,7 +18269,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 197: matchit 0.8.4: LICENSE.httprouter
+## Text 200: matchit 0.8.4: LICENSE.httprouter
 
 ~~~~
 BSD 3-Clause License
@@ -18192,7 +18303,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
-## Text 198: memmap2 0.9.12: LICENSE-APACHE
+## Text 201: memmap2 0.9.12: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -18398,7 +18509,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 199: memmap2 0.9.12: LICENSE-MIT
+## Text 202: memmap2 0.9.12: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2020 Yevhenii Reizner
@@ -18429,7 +18540,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 200: memoffset 0.9.1: LICENSE
+## Text 203: memoffset 0.9.1: LICENSE
 
 ~~~~
 Copyright (c) 2017 Gilad Naaman
@@ -18453,7 +18564,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 201: metrics 0.24.6: LICENSE
+## Text 204: metrics 0.24.6: LICENSE
 
 ~~~~
 Copyright (c) 2021 Metrics Contributors
@@ -18477,7 +18588,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 202: mime 0.3.17: LICENSE-MIT
+## Text 205: mime 0.3.17: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2014 Sean McArthur
@@ -18501,7 +18612,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 203: mime_guess 2.0.5: LICENSE
+## Text 206: mime_guess 2.0.5: LICENSE
 
 ~~~~
 The MIT License (MIT)
@@ -18527,7 +18638,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 204: miniz_oxide 0.8.9: LICENSE
+## Text 207: miniz_oxide 0.8.9: LICENSE
 
 ~~~~
 MIT License
@@ -18557,7 +18668,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 205: miniz_oxide 0.8.9: LICENSE-MIT.md
+## Text 208: miniz_oxide 0.8.9: LICENSE-MIT.md
 
 ~~~~
 MIT License
@@ -18586,7 +18697,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 206: miniz_oxide 0.8.9: LICENSE-ZLIB.md
+## Text 209: miniz_oxide 0.8.9: LICENSE-ZLIB.md
 
 ~~~~
 Copyright 2013-2014 RAD Game Tools and Valve Software
@@ -18605,7 +18716,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 ~~~~
 
-## Text 207: mio 1.2.4: LICENSE
+## Text 210: mio 1.2.4: LICENSE
 
 ~~~~
 Copyright (c) 2014 Carl Lerche and other MIO contributors
@@ -18629,7 +18740,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 208: moka 0.12.16: LICENSE-APACHE
+## Text 211: moka 0.12.16: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -18835,7 +18946,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-## Text 209: moka 0.12.16: LICENSE-MIT
+## Text 212: moka 0.12.16: LICENSE-MIT
 
 ~~~~
 MIT License
@@ -18861,7 +18972,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 210: moka 0.12.16: NOTICE
+## Text 213: moka 0.12.16: NOTICE
 
 ~~~~
 Additional Notices for Moka
@@ -18880,7 +18991,7 @@ These files were ported from the Java Caffeine library and are not dual-licensed
 Please refer to the LICENSE-APACHE file for more details on the Apache License 2.0.
 ~~~~
 
-## Text 211: moxcms 0.8.1: LICENSE-APACHE.md
+## Text 214: moxcms 0.8.1: LICENSE-APACHE.md
 
 ~~~~
 Apache License
@@ -19086,7 +19197,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-## Text 212: moxcms 0.8.1: LICENSE.md
+## Text 215: moxcms 0.8.1: LICENSE.md
 
 ~~~~
 Copyright (c) Radzivon Bartoshyk. All rights reserved.
@@ -19117,7 +19228,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
-## Text 213: muda 0.19.3: LICENSE-MIT
+## Text 216: muda 0.19.3: LICENSE-MIT
 
 ~~~~
 MIT License
@@ -19143,7 +19254,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 214: muda 0.19.3: LICENSE.spdx
+## Text 217: muda 0.19.3: LICENSE.spdx
 
 ~~~~
 SPDXVersion: SPDX-2.1
@@ -19167,7 +19278,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/muda.git
 Creator: Person: Daniel Thompson-Yvetot
 ~~~~
 
-## Text 215: multiversion_no_op 1.0.0: COPYRIGHT
+## Text 218: multiversion_no_op 1.0.0: COPYRIGHT
 
 ~~~~
 Copyright Mozilla Foundation
@@ -19187,7 +19298,7 @@ See the Licenses for the specific language governing permissions and
 limitations under the Licenses.
 ~~~~
 
-## Text 216: natord 1.0.9: LICENSE.txt
+## Text 219: natord 1.0.9: LICENSE.txt
 
 ~~~~
 The MIT License (MIT)
@@ -19213,7 +19324,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 217: network-interface 2.0.5: LICENSE-APACHE
+## Text 220: network-interface 2.0.5: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -19419,7 +19530,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-## Text 218: network-interface 2.0.5: LICENSE-MIT
+## Text 221: network-interface 2.0.5: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2021 Esteban Borai and Contributors
@@ -19449,7 +19560,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 219: nix 0.30.1: LICENSE
+## Text 222: nix 0.30.1: LICENSE
 
 ~~~~
 The MIT License (MIT)
@@ -19475,7 +19586,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 220: nom 8.0.0: LICENSE
+## Text 223: nom 8.0.0: LICENSE
 
 ~~~~
 Copyright (c) 2014-2019 Geoffroy Couprie
@@ -19500,7 +19611,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 221: nonzero_ext 0.3.0: LICENSE.txt
+## Text 224: nonzero_ext 0.3.0: LICENSE.txt
 
 ~~~~
 Apache License
@@ -19706,7 +19817,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-## Text 222: notify-rust 4.18.2: LICENSE-MIT
+## Text 225: notify-rust 4.18.2: LICENSE-MIT
 
 ~~~~
 MIT License
@@ -19732,7 +19843,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 223: num_enum 0.7.6: LICENSE-BSD
+## Text 226: num_enum 0.7.6: LICENSE-BSD
 
 ~~~~
 Copyright (c) 2018, Daniel Wagner-Hall
@@ -19764,7 +19875,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
-## Text 224: objc2-foundation 0.2.2: src/copying.rs
+## Text 227: objc2-foundation 0.2.2: src/copying.rs
 
 ~~~~
 use objc2::mutability::CounterpartOrSelf;
@@ -19855,7 +19966,7 @@ extern_protocol!(
 );
 ~~~~
 
-## Text 225: objc2-foundation 0.2.2: src/tests/copying.rs
+## Text 228: objc2-foundation 0.2.2: src/tests/copying.rs
 
 ~~~~
 #![cfg(feature = "NSString")]
@@ -19877,7 +19988,7 @@ fn copy_mutable() {
 }
 ~~~~
 
-## Text 226: objc2-foundation 0.3.2: src/copying.rs
+## Text 229: objc2-foundation 0.3.2: src/copying.rs
 
 ~~~~
 use objc2::extern_protocol;
@@ -20123,7 +20234,7 @@ extern_protocol!(
 );
 ~~~~
 
-## Text 227: option-ext 0.2.0: LICENSE.txt
+## Text 230: option-ext 0.2.0: LICENSE.txt
 
 ~~~~
 Mozilla Public License Version 2.0
@@ -20501,7 +20612,7 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   defined by the Mozilla Public License, v. 2.0.
 ~~~~
 
-## Text 228: os_pipe 1.2.3: LICENSE
+## Text 231: os_pipe 1.2.3: LICENSE
 
 ~~~~
 The MIT License (MIT)
@@ -20525,7 +20636,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 229: parking 2.2.1: LICENSE-THIRD-PARTY
+## Text 232: parking 2.2.1: LICENSE-THIRD-PARTY
 
 ~~~~
 ===============================================================================
@@ -20539,7 +20650,7 @@ option. All files in the project carrying such notice may not be
 copied, modified, or distributed except according to those terms.
 ~~~~
 
-## Text 230: parlance 0.1.1: LICENSE-MIT
+## Text 233: parlance 0.1.1: LICENSE-MIT
 
 ~~~~
 Copyright 2020 the Parley Authors
@@ -20569,7 +20680,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 231: petgraph 0.8.3: assets/images/LICENSE.md
+## Text 234: petgraph 0.8.3: assets/images/LICENSE.md
 
 ~~~~
 Graphosaurus (c) by the petgraph project.
@@ -20581,7 +20692,7 @@ You should have received a copy of the license along with this
 work.  If not, see <http://creativecommons.org/licenses/by-sa/4.0/>.
 ~~~~
 
-## Text 232: phf 0.13.1: LICENSE
+## Text 235: phf 0.13.1: LICENSE
 
 ~~~~
 The MIT License (MIT)
@@ -20606,7 +20717,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 233: pico-args 0.5.0: LICENSE
+## Text 236: pico-args 0.5.0: LICENSE
 
 ~~~~
 Copyright (c) 2019 Yevhenii Reizner
@@ -20630,7 +20741,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 234: pin-utils 0.1.1: LICENSE-APACHE
+## Text 237: pin-utils 0.1.1: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -20836,7 +20947,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 235: pin-utils 0.1.1: LICENSE-MIT
+## Text 238: pin-utils 0.1.1: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2018 The pin-utils authors
@@ -20866,7 +20977,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 236: pin-weak 1.1.0: LICENSE
+## Text 239: pin-weak 1.1.0: LICENSE
 
 ~~~~
 Copyright (c) 2020 Olivier Goffart <ogoffart@sixtyfps.io>
@@ -20890,7 +21001,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 237: png 0.18.1: LICENSE-MIT
+## Text 240: png 0.18.1: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2015 nwin
@@ -20920,7 +21031,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 238: ppv-lite86 0.2.21: LICENSE-APACHE
+## Text 241: ppv-lite86 0.2.21: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -21126,7 +21237,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 239: ppv-lite86 0.2.21: LICENSE-MIT
+## Text 242: ppv-lite86 0.2.21: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2019 The CryptoCorrosion Contributors
@@ -21156,7 +21267,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 240: prefix-trie 0.8.4: LICENSE-MIT
+## Text 243: prefix-trie 0.8.4: LICENSE-MIT
 
 ~~~~
 Copyright 2022 Tibor Schneider
@@ -21168,7 +21279,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 241: pulldown-cmark 0.13.6: LICENSE
+## Text 244: pulldown-cmark 0.13.6: LICENSE
 
 ~~~~
 The MIT License
@@ -21194,7 +21305,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 242: quanta 0.12.6: LICENSE
+## Text 245: quanta 0.12.6: LICENSE
 
 ~~~~
 // Copyright (c) 2019 Nuclear Furnace
@@ -21218,7 +21329,7 @@ THE SOFTWARE.
 // SOFTWARE.
 ~~~~
 
-## Text 243: quick-error 2.0.1: LICENSE-MIT
+## Text 246: quick-error 2.0.1: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2015 The quick-error Developers
@@ -21242,7 +21353,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 244: quick-xml 0.41.0: LICENSE-MIT.md
+## Text 247: quick-xml 0.41.0: LICENSE-MIT.md
 
 ~~~~
 The MIT License (MIT)
@@ -21270,7 +21381,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 245: radium 0.7.0: LICENSE.txt
+## Text 248: radium 0.7.0: LICENSE.txt
 
 ~~~~
 MIT License
@@ -21296,7 +21407,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 246: rand 0.10.3: COPYRIGHT
+## Text 249: rand 0.10.3: COPYRIGHT
 
 ~~~~
 Copyrights in the Rand project are retained by their contributors. No
@@ -21313,7 +21424,7 @@ The Rand project includes code from the Rust project
 published under these same licenses.
 ~~~~
 
-## Text 247: rand 0.10.3: LICENSE-APACHE
+## Text 250: rand 0.10.3: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -21494,7 +21605,7 @@ TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
 END OF TERMS AND CONDITIONS
 ~~~~
 
-## Text 248: rand 0.10.3: LICENSE-MIT
+## Text 251: rand 0.10.3: LICENSE-MIT
 
 ~~~~
 Copyright 2018 Developers of the Rand project
@@ -21525,7 +21636,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 249: rand_core 0.10.1: COPYRIGHT
+## Text 252: rand_core 0.10.1: COPYRIGHT
 
 ~~~~
 Copyrights in the Rand project are retained by their contributors. No
@@ -21539,7 +21650,7 @@ licensed under the Apache License, Version 2.0 <LICENSE-APACHE> or
 <LICENSE-MIT> or <http://opensource.org/licenses/MIT>, at your option.
 ~~~~
 
-## Text 250: rand_core 0.10.1: LICENSE-APACHE
+## Text 253: rand_core 0.10.1: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -21731,7 +21842,7 @@ APPENDIX: How to apply the Apache License to your work.
    identification within third-party archives.
 ~~~~
 
-## Text 251: rand_core 0.10.1: LICENSE-MIT
+## Text 254: rand_core 0.10.1: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2018-2026 The Rand Project Developers
@@ -21761,7 +21872,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 252: rapidhash 4.5.1: LICENSE-APACHE
+## Text 255: rapidhash 4.5.1: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -21967,7 +22078,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 253: rapidhash 4.5.1: LICENSE-MIT
+## Text 256: rapidhash 4.5.1: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2024 Liam Gray <gmail@liamg.me>
@@ -21991,7 +22102,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 254: raw-cpuid 11.6.0: LICENSE.md
+## Text 257: raw-cpuid 11.6.0: LICENSE.md
 
 ~~~~
 The MIT License (MIT)
@@ -22017,7 +22128,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 255: raw-window-handle 0.6.2: LICENSE-MIT.md
+## Text 258: raw-window-handle 0.6.2: LICENSE-MIT.md
 
 ~~~~
 MIT License
@@ -22043,7 +22154,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 256: raw-window-handle 0.6.2: LICENSE-ZLIB.md
+## Text 259: raw-window-handle 0.6.2: LICENSE-ZLIB.md
 
 ~~~~
 Copyright (c) 2020 Osspial
@@ -22059,7 +22170,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 ~~~~
 
-## Text 257: rayon 1.12.0: LICENSE-MIT
+## Text 260: rayon 1.12.0: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2010 The Rust Project Developers
@@ -22089,7 +22200,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 258: regex-syntax 0.8.11: src/unicode_tables/LICENSE-UNICODE
+## Text 261: regex-syntax 0.8.11: src/unicode_tables/LICENSE-UNICODE
 
 ~~~~
 UNICODE, INC. LICENSE AGREEMENT - DATA FILES AND SOFTWARE
@@ -22151,7 +22262,7 @@ use or other dealings in these Data Files or Software without prior
 written authorization of the copyright holder.
 ~~~~
 
-## Text 259: reqwest 0.12.28: LICENSE-APACHE
+## Text 262: reqwest 0.12.28: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -22357,7 +22468,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 260: reqwest 0.12.28: LICENSE-MIT
+## Text 263: reqwest 0.12.28: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2016-2025 Sean McArthur
@@ -22381,7 +22492,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 261: reqwest 0.13.5: LICENSE-MIT
+## Text 264: reqwest 0.13.5: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2016-2026 Sean McArthur
@@ -22405,7 +22516,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 262: resolv-conf 0.7.6: LICENSE-MIT
+## Text 265: resolv-conf 0.7.6: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2015-2016 The resolv-conf Developers
@@ -22429,7 +22540,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 263: resvg 0.48.1: LICENSE-MIT
+## Text 266: resvg 0.48.1: LICENSE-MIT
 
 ~~~~
 Copyright 2017 the Resvg Authors
@@ -22459,7 +22570,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 264: rgb 0.8.53: LICENSE
+## Text 267: rgb 0.8.53: LICENSE
 
 ~~~~
 MIT License
@@ -22485,7 +22596,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 265: ring 0.17.14: LICENSE
+## Text 268: ring 0.17.14: LICENSE
 
 ~~~~
 *ring* uses an "ISC" license, like BoringSSL used to use, for new code
@@ -22499,7 +22610,7 @@ See src/polyfill/once_cell/LICENSE-APACHE and src/polyfill/once_cell/LICENSE-MIT
 for the license to code that was sourced from the once_cell project.
 ~~~~
 
-## Text 266: ring 0.17.14: LICENSE-BoringSSL
+## Text 269: ring 0.17.14: LICENSE-BoringSSL
 
 ~~~~
 Apache License
@@ -22775,7 +22886,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
-## Text 267: ring 0.17.14: LICENSE-other-bits
+## Text 270: ring 0.17.14: LICENSE-other-bits
 
 ~~~~
 Copyright 2015-2025 Brian Smith.
@@ -22793,7 +22904,7 @@ OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
 CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ~~~~
 
-## Text 268: ring 0.17.14: src/polyfill/once_cell/LICENSE-MIT
+## Text 271: ring 0.17.14: src/polyfill/once_cell/LICENSE-MIT
 
 ~~~~
 Permission is hereby granted, free of charge, to any
@@ -22821,7 +22932,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 269: ring 0.17.14: third_party/fiat/LICENSE
+## Text 272: ring 0.17.14: third_party/fiat/LICENSE
 
 ~~~~
 The Apache License, Version 2.0 (Apache-2.0)
@@ -22841,7 +22952,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 270: ringbuf 0.4.8: LICENSE-MIT
+## Text 273: ringbuf 0.4.8: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2019 Alexey Gerasev
@@ -22871,7 +22982,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 271: rlimit 0.11.0: LICENSE
+## Text 274: rlimit 0.11.0: LICENSE
 
 ~~~~
 MIT License
@@ -22897,7 +23008,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 272: rmp 0.8.15: LICENSE
+## Text 275: rmp 0.8.15: LICENSE
 
 ~~~~
 MIT License
@@ -22923,7 +23034,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 273: roxmltree 0.21.2: LICENSE-MIT
+## Text 276: roxmltree 0.21.2: LICENSE-MIT
 
 ~~~~
 The MIT License (MIT)
@@ -22949,7 +23060,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 274: rquickjs 0.14.0: LICENSE
+## Text 277: rquickjs 0.14.0: LICENSE
 
 ~~~~
 MIT License
@@ -22976,7 +23087,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 275: rquickjs-sys 0.14.0: quickjs/LICENSE
+## Text 278: rquickjs-sys 0.14.0: quickjs/LICENSE
 
 ~~~~
 The MIT License (MIT)
@@ -23005,7 +23116,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 276: rustix 0.38.44: COPYRIGHT
+## Text 279: rustix 0.38.44: COPYRIGHT
 
 ~~~~
 Short version for non-lawyers:
@@ -23039,7 +23150,7 @@ is licensed under:
 at your option.
 ~~~~
 
-## Text 277: rustls-native-certs 0.8.5: LICENSE
+## Text 280: rustls-native-certs 0.8.5: LICENSE
 
 ~~~~
 Rustls is distributed under the following three licenses:
@@ -23053,7 +23164,7 @@ respectively.  You may use this software under the terms of any
 of these licenses, at your option.
 ~~~~
 
-## Text 278: rustls-pki-types 1.15.1: LICENSE-APACHE
+## Text 281: rustls-pki-types 1.15.1: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -23259,7 +23370,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 279: rustls-pki-types 1.15.1: LICENSE-MIT
+## Text 282: rustls-pki-types 1.15.1: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2023 Dirkjan Ochtman <dirkjan@ochtman.nl>
@@ -23289,7 +23400,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 280: rustls-platform-verifier 0.7.1: LICENSE-MIT
+## Text 283: rustls-platform-verifier 0.7.1: LICENSE-MIT
 
 ~~~~
 MIT License
@@ -23315,7 +23426,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 281: rustls-webpki 0.103.16: LICENSE
+## Text 284: rustls-webpki 0.103.16: LICENSE
 
 ~~~~
 Except as otherwise noted, this project is licensed under the following
@@ -23339,7 +23450,7 @@ The files under third-party/chromium are licensed as described in
 third-party/chromium/LICENSE.
 ~~~~
 
-## Text 282: same-file 1.0.6: LICENSE-MIT
+## Text 285: same-file 1.0.6: LICENSE-MIT
 
 ~~~~
 The MIT License (MIT)
@@ -23365,7 +23476,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 283: scoped-tls-hkt 0.1.5: LICENSE-MIT
+## Text 286: scoped-tls-hkt 0.1.5: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2020 Diggory Blake
@@ -23395,7 +23506,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 284: scopeguard 1.2.0: LICENSE-MIT
+## Text 287: scopeguard 1.2.0: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2016-2019 Ulrik Sverdrup "bluss" and scopeguard developers
@@ -23425,7 +23536,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 285: sctk-adwaita 0.10.1: LICENSE
+## Text 288: sctk-adwaita 0.10.1: LICENSE
 
 ~~~~
 MIT License
@@ -23451,7 +23562,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 286: security-framework 3.7.0: LICENSE-MIT
+## Text 289: security-framework 3.7.0: LICENSE-MIT
 
 ~~~~
 The MIT License (MIT)
@@ -23476,7 +23587,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 287: serde_urlencoded 0.7.1: LICENSE-MIT
+## Text 290: serde_urlencoded 0.7.1: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2016 Anthony Ramine
@@ -23506,7 +23617,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 288: sha1 0.10.7: LICENSE-MIT
+## Text 291: sha1 0.10.7: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2006-2009 Graydon Hoare
@@ -23538,7 +23649,40 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 289: signal-hook-registry 1.4.8: LICENSE-MIT
+## Text 292: sha2 0.11.2: LICENSE-MIT
+
+~~~~
+Copyright (c) 2016-2026 The RustCrypto Project Developers
+Copyright (c) 2016 Artyom Pavlov
+Copyright (c) 2009-2013 Mozilla Foundation
+Copyright (c) 2006-2009 Graydon Hoare
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+~~~~
+
+## Text 293: signal-hook-registry 1.4.8: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2017 tokio-jsonrpc developers
@@ -23568,7 +23712,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 290: simd-adler32 0.3.10: LICENSE.md
+## Text 294: simd-adler32 0.3.10: LICENSE.md
 
 ~~~~
 MIT License
@@ -23594,7 +23738,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 291: siphasher 1.0.4: COPYING
+## Text 295: siphasher 1.0.4: COPYING
 
 ~~~~
 Copyright 2012-2016 The Rust Project Developers.
@@ -23606,7 +23750,7 @@ http://www.apache.org/licenses/LICENSE-2.0> or the MIT license
 option.
 ~~~~
 
-## Text 292: siphasher 1.0.4: LICENSE-MIT
+## Text 296: siphasher 1.0.4: LICENSE-MIT
 
 ~~~~
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -23628,7 +23772,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 293: size_format 1.0.2: LICENSE-MIT
+## Text 297: size_format 1.0.2: LICENSE-MIT
 
 ~~~~
 The MIT License (MIT)
@@ -23654,7 +23798,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 294: slab 0.4.12: LICENSE
+## Text 298: slab 0.4.12: LICENSE
 
 ~~~~
 Copyright (c) 2019 Carl Lerche
@@ -23684,7 +23828,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 295: slotmap 1.1.1: LICENSE
+## Text 299: slotmap 1.1.1: LICENSE
 
 ~~~~
 Copyright (c) 2021 Orson Peters <orsonpeters@gmail.com>
@@ -23708,7 +23852,7 @@ the following restrictions:
  3. This notice may not be removed or altered from any source distribution.
 ~~~~
 
-## Text 296: smallvec 1.16.4: LICENSE-MIT
+## Text 300: smallvec 1.16.4: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2018 The Servo Project Developers
@@ -23738,7 +23882,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 297: snafu 0.8.9: LICENSE-APACHE
+## Text 301: snafu 0.8.9: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -23944,7 +24088,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 298: snafu 0.8.9: LICENSE-MIT
+## Text 302: snafu 0.8.9: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2019- Jake Goulding
@@ -23974,7 +24118,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 299: softbuffer 0.4.8: LICENSE-MIT
+## Text 303: softbuffer 0.4.8: LICENSE-MIT
 
 ~~~~
 Copyright 2022 Kirill Chibisov
@@ -23998,7 +24142,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 300: spinning_top 0.3.0: LICENSE-MIT
+## Text 304: spinning_top 0.3.0: LICENSE-MIT
 
 ~~~~
 MIT License
@@ -24024,7 +24168,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 301: stable_deref_trait 1.2.1: LICENSE-MIT
+## Text 305: stable_deref_trait 1.2.1: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2017 Robert Grosse
@@ -24054,7 +24198,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 302: static_assertions 1.1.0: LICENSE-MIT
+## Text 306: static_assertions 1.1.0: LICENSE-MIT
 
 ~~~~
 MIT License
@@ -24080,7 +24224,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 303: strict-num 0.1.1: LICENSE
+## Text 307: strict-num 0.1.1: LICENSE
 
 ~~~~
 Copyright (c) 2022 Yevhenii Reizner
@@ -24104,7 +24248,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 304: strsim 0.11.1: LICENSE
+## Text 308: strsim 0.11.1: LICENSE
 
 ~~~~
 The MIT License (MIT)
@@ -24132,7 +24276,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 305: strum 0.28.0: LICENSE
+## Text 309: strum 0.28.0: LICENSE
 
 ~~~~
 MIT License
@@ -24158,7 +24302,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 306: subtle 2.6.1: LICENSE
+## Text 310: subtle 2.6.1: LICENSE
 
 ~~~~
 Copyright (c) 2016-2017 Isis Agora Lovecruft, Henry de Valence. All rights reserved.
@@ -24192,7 +24336,7 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
-## Text 307: svgtypes 0.16.1: LICENSE-MIT
+## Text 311: svgtypes 0.16.1: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2018 Yevhenii Reizner
@@ -24216,7 +24360,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 308: swash 0.2.10: LICENSE-MIT
+## Text 312: swash 0.2.10: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2020 Chad Brokaw
@@ -24246,7 +24390,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 309: synstructure 0.14.0: LICENSE
+## Text 313: synstructure 0.14.0: LICENSE
 
 ~~~~
 Copyright 2016 Nika Layzell
@@ -24258,7 +24402,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 310: sys-locale 0.3.2: LICENSE-MIT
+## Text 314: sys-locale 0.3.2: LICENSE-MIT
 
 ~~~~
 MIT License
@@ -24284,7 +24428,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 311: system-configuration 0.7.0: LICENSE-MIT
+## Text 315: system-configuration 0.7.0: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2024 Mullvad VPN AB
@@ -24314,7 +24458,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 312: tagptr 0.2.0: LICENSE-APACHE
+## Text 316: tagptr 0.2.0: LICENSE-APACHE
 
 ~~~~
 Copyright 2021 Oliver Giersch
@@ -24332,7 +24476,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 313: tagptr 0.2.0: LICENSE-MIT
+## Text 317: tagptr 0.2.0: LICENSE-MIT
 
 ~~~~
 MIT License
@@ -24358,7 +24502,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 314: tap 1.0.1: LICENSE.txt
+## Text 318: tap 1.0.1: LICENSE.txt
 
 ~~~~
 MIT License
@@ -24384,7 +24528,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 315: tar 0.4.46: LICENSE-MIT
+## Text 319: tar 0.4.46: LICENSE-MIT
 
 ~~~~
 Copyright (c) The tar-rs Project Contributors
@@ -24414,7 +24558,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 316: task-local 0.1.1: LICENSE
+## Text 320: task-local 0.1.1: LICENSE
 
 ~~~~
 This project is licensed under either of
@@ -24425,7 +24569,7 @@ This project is licensed under either of
 at your option.
 ~~~~
 
-## Text 317: task-local 0.1.1: LICENSE-APACHE
+## Text 321: task-local 0.1.1: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -24447,7 +24591,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 318: task-local 0.1.1: LICENSE-MIT
+## Text 322: task-local 0.1.1: LICENSE-MIT
 
 ~~~~
 MIT License
@@ -24473,7 +24617,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 319: tauri-winrt-notification 0.8.1: LICENSE.spdx
+## Text 323: tauri-winrt-notification 0.8.1: LICENSE.spdx
 
 ~~~~
 SPDXVersion: SPDX-2.1
@@ -24497,7 +24641,7 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/winrt-notification.git
 Creator: Person: Daniel Thompson-Yvetot
 ~~~~
 
-## Text 320: tauri-winrt-notification 0.8.1: LICENSE_MIT
+## Text 324: tauri-winrt-notification 0.8.1: LICENSE_MIT
 
 ~~~~
 MIT License
@@ -24523,7 +24667,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 321: tiny-skia 0.11.4: LICENSE
+## Text 325: tiny-skia 0.11.4: LICENSE
 
 ~~~~
 Copyright (c) 2011 Google Inc. All rights reserved.
@@ -24558,7 +24702,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
-## Text 322: tiny-xlib 0.2.5: LICENSE-MIT.md
+## Text 326: tiny-xlib 0.2.5: LICENSE-MIT.md
 
 ~~~~
 MIT License
@@ -24584,7 +24728,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 323: tiny-xlib 0.2.5: LICENSE-ZLIB.md
+## Text 327: tiny-xlib 0.2.5: LICENSE-ZLIB.md
 
 ~~~~
 Copyright (c) 2023 John Nunley
@@ -24600,7 +24744,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 ~~~~
 
-## Text 324: tokio 1.54.1: LICENSE
+## Text 328: tokio 1.54.1: LICENSE
 
 ~~~~
 MIT License
@@ -24626,7 +24770,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 325: tokio-macros 2.7.2: LICENSE
+## Text 329: tokio-macros 2.7.2: LICENSE
 
 ~~~~
 MIT License
@@ -24653,7 +24797,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 326: tokio-rustls 0.26.6: LICENSE-APACHE
+## Text 330: tokio-rustls 0.26.6: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -24859,7 +25003,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 327: tokio-rustls 0.26.6: LICENSE-MIT
+## Text 331: tokio-rustls 0.26.6: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2017 quininer kel
@@ -24889,7 +25033,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 328: tokio-socks 0.5.3: LICENSE
+## Text 332: tokio-socks 0.5.3: LICENSE
 
 ~~~~
 MIT License
@@ -24915,7 +25059,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 329: tower 0.5.3: LICENSE
+## Text 333: tower 0.5.3: LICENSE
 
 ~~~~
 Copyright (c) 2019 Tower Contributors
@@ -24945,7 +25089,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 330: tower-http 0.6.11: LICENSE
+## Text 334: tower-http 0.6.11: LICENSE
 
 ~~~~
 Copyright (c) 2019-2021 Tower Contributors
@@ -24975,7 +25119,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 331: tracing 0.1.44: LICENSE
+## Text 335: tracing 0.1.44: LICENSE
 
 ~~~~
 Copyright (c) 2019 Tokio Contributors
@@ -25005,7 +25149,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 332: tracing-core 0.1.36: src/spin/LICENSE
+## Text 336: tracing-core 0.1.36: src/spin/LICENSE
 
 ~~~~
 The MIT License (MIT)
@@ -25031,7 +25175,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 333: tree_magic_mini 3.2.2: LICENSE
+## Text 337: tree_magic_mini 3.2.2: LICENSE
 
 ~~~~
 MIT License
@@ -25057,7 +25201,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 334: try-lock 0.2.5: LICENSE
+## Text 338: try-lock 0.2.5: LICENSE
 
 ~~~~
 Copyright (c) 2018-2023 Sean McArthur
@@ -25082,7 +25226,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 335: typed-index-collections 3.5.0: LICENSE-MIT
+## Text 339: typed-index-collections 3.5.0: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2020 Andrey Zheleznov <zheland.net@gmail.com>
@@ -25112,13 +25256,13 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 336: typenum 1.20.1: LICENSE
+## Text 340: typenum 1.20.1: LICENSE
 
 ~~~~
 MIT OR Apache-2.0
 ~~~~
 
-## Text 337: typenum 1.20.1: LICENSE-APACHE
+## Text 341: typenum 1.20.1: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -25324,7 +25468,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 338: typenum 1.20.1: LICENSE-MIT
+## Text 342: typenum 1.20.1: LICENSE-MIT
 
 ~~~~
 The MIT License (MIT)
@@ -25350,7 +25494,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 339: typewit 1.15.2: LICENSE-ZLIB.md
+## Text 343: typewit 1.15.2: LICENSE-ZLIB.md
 
 ~~~~
 Copyright (c) 2023 Matias Rodriguez.
@@ -25372,7 +25516,7 @@ freely, subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 ~~~~
 
-## Text 340: unicode-bidi 0.3.18: COPYRIGHT
+## Text 344: unicode-bidi 0.3.18: COPYRIGHT
 
 ~~~~
 This project is copyright 2015, The Servo Project Developers (given in the
@@ -25385,7 +25529,7 @@ carrying such notice may not be copied, modified, or distributed except
 according to those terms.
 ~~~~
 
-## Text 341: unicode-ident 1.0.27: LICENSE-UNICODE
+## Text 345: unicode-ident 1.0.27: LICENSE-UNICODE
 
 ~~~~
 UNICODE LICENSE V3
@@ -25429,7 +25573,7 @@ dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 ~~~~
 
-## Text 342: unicode-script 0.5.8: LICENSE-APACHE
+## Text 346: unicode-script 0.5.8: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -25635,7 +25779,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 343: unicode-script 0.5.8: LICENSE-MIT
+## Text 347: unicode-script 0.5.8: LICENSE-MIT
 
 ~~~~
 MIT License
@@ -25667,7 +25811,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 344: unicode-segmentation 1.13.3: COPYRIGHT
+## Text 348: unicode-segmentation 1.13.3: COPYRIGHT
 
 ~~~~
 Licensed under the Apache License, Version 2.0
@@ -25679,7 +25823,7 @@ notice may not be copied, modified, or distributed except
 according to those terms.
 ~~~~
 
-## Text 345: untrusted 0.7.1: LICENSE.txt
+## Text 349: untrusted 0.7.1: LICENSE.txt
 
 ~~~~
 // Copyright 2015-2016 Brian Smith.
@@ -25697,7 +25841,7 @@ according to those terms.
 // OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ~~~~
 
-## Text 346: urlencoding 2.1.3: LICENSE
+## Text 350: urlencoding 2.1.3: LICENSE
 
 ~~~~
 © 2016 Bertram Truong
@@ -25722,7 +25866,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 347: utf8_iter 1.0.4: COPYRIGHT
+## Text 351: utf8_iter 1.0.4: COPYRIGHT
 
 ~~~~
 Copyright Mozilla Foundation
@@ -25769,7 +25913,7 @@ licensed under the Apache License, Version 2.0 <LICENSE-APACHE> or
 <LICENSE-MIT> or <http://opensource.org/licenses/MIT>, at your option.
 ~~~~
 
-## Text 348: uuid 1.29.0: LICENSE-MIT
+## Text 352: uuid 1.29.0: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2014 The Rust Project Developers
@@ -25800,7 +25944,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 349: want 0.3.2: LICENSE
+## Text 353: want 0.3.2: LICENSE
 
 ~~~~
 Copyright (c) 2018-2019 Sean McArthur
@@ -25824,7 +25968,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 350: wayland-backend 0.3.17: LICENSE.txt
+## Text 354: wayland-backend 0.3.17: LICENSE.txt
 
 ~~~~
 Copyright (c) 2015 Elinor Berger
@@ -25848,7 +25992,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 351: wayland-protocols 0.32.13: protocols/COPYING
+## Text 355: wayland-protocols 0.32.13: protocols/COPYING
 
 ~~~~
 Copyright © 2008-2013 Kristian Høgsberg
@@ -25886,7 +26030,7 @@ The above is the version of the MIT "Expat" License used by X.org:
     http://cgit.freedesktop.org/xorg/xserver/tree/COPYING
 ~~~~
 
-## Text 352: wayland-protocols-plasma 0.3.12: plasma-wayland-protocols/COPYING.LIB
+## Text 356: wayland-protocols-plasma 0.3.12: plasma-wayland-protocols/COPYING.LIB
 
 ~~~~
 GNU LESSER GENERAL PUBLIC LICENSE
@@ -26398,7 +26542,7 @@ if necessary.  Here is a sample; alter the names:
 That's all there is to it!
 ~~~~
 
-## Text 353: wayland-protocols-plasma 0.3.12: plasma-wayland-protocols/LICENSES/BSD-3-Clause.txt
+## Text 357: wayland-protocols-plasma 0.3.12: plasma-wayland-protocols/LICENSES/BSD-3-Clause.txt
 
 ~~~~
 Copyright (c) <year> <owner>. All rights reserved.
@@ -26429,7 +26573,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE
 USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
-## Text 354: wayland-protocols-plasma 0.3.12: plasma-wayland-protocols/LICENSES/LGPL-2.1-or-later.txt
+## Text 358: wayland-protocols-plasma 0.3.12: plasma-wayland-protocols/LICENSES/LGPL-2.1-or-later.txt
 
 ~~~~
 GNU LESSER GENERAL PUBLIC LICENSE
@@ -26902,7 +27046,7 @@ Ty Coon, President of Vice
 That's all there is to it!
 ~~~~
 
-## Text 355: wayland-protocols-plasma 0.3.12: plasma-wayland-protocols/LICENSES/MIT-CMU.txt
+## Text 359: wayland-protocols-plasma 0.3.12: plasma-wayland-protocols/LICENSES/MIT-CMU.txt
 
 ~~~~
 <copyright notice> By obtaining, using, and/or copying this software and/or
@@ -26924,7 +27068,7 @@ PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
 ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ~~~~
 
-## Text 356: wayland-protocols-plasma 0.3.12: plasma-wayland-protocols/LICENSES/MIT.txt
+## Text 360: wayland-protocols-plasma 0.3.12: plasma-wayland-protocols/LICENSES/MIT.txt
 
 ~~~~
 MIT License Copyright (c) <year> <copyright holders>
@@ -26948,7 +27092,7 @@ WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF
 OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 357: web-time 1.1.0: LICENSE-APACHE
+## Text 361: web-time 1.1.0: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -27154,7 +27298,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-## Text 358: web-time 1.1.0: LICENSE-MIT
+## Text 362: web-time 1.1.0: LICENSE-MIT
 
 ~~~~
 MIT License
@@ -27180,7 +27324,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 359: webbrowser 1.2.5: LICENSE-APACHE
+## Text 363: webbrowser 1.2.5: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -27375,7 +27519,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ~~~~
 
-## Text 360: webbrowser 1.2.5: LICENSE-MIT
+## Text 364: webbrowser 1.2.5: LICENSE-MIT
 
 ~~~~
 The MIT License (MIT)
@@ -27407,7 +27551,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 361: webpki-roots 1.0.11: LICENSE
+## Text 365: webpki-roots 1.0.11: LICENSE
 
 ~~~~
 # Community Data License Agreement - Permissive - Version 2.0
@@ -27473,7 +27617,7 @@ of Data, including for example machine learning models and models'
 insights.
 ~~~~
 
-## Text 362: weezl 0.1.12: LICENSE-MIT
+## Text 366: weezl 0.1.12: LICENSE-MIT
 
 ~~~~
 The MIT License (MIT)
@@ -27499,7 +27643,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 363: winapi 0.3.9: LICENSE-MIT
+## Text 367: winapi 0.3.9: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2015-2018 The winapi-rs Developers
@@ -27523,7 +27667,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 364: windows 0.62.2: license-apache-2.0
+## Text 368: windows 0.62.2: license-apache-2.0
 
 ~~~~
 Apache License
@@ -27729,7 +27873,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-## Text 365: windows 0.62.2: license-mit
+## Text 369: windows 0.62.2: license-mit
 
 ~~~~
 MIT License
@@ -27755,7 +27899,7 @@ MIT License
     SOFTWARE
 ~~~~
 
-## Text 366: winnow 1.0.4: LICENSE-MIT
+## Text 370: winnow 1.0.4: LICENSE-MIT
 
 ~~~~
 Permission is hereby granted, free of charge, to any person obtaining
@@ -27778,7 +27922,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 367: wl-clipboard-rs 0.9.4: LICENSE-MIT
+## Text 371: wl-clipboard-rs 0.9.4: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2019 Ivan Molodetskikh
@@ -27808,7 +27952,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 368: x11rb 0.13.2: LICENSE-MIT
+## Text 372: x11rb 0.13.2: LICENSE-MIT
 
 ~~~~
 Copyright 2019 x11rb Contributers
@@ -27838,7 +27982,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 369: xattr 1.6.1: LICENSE-MIT
+## Text 373: xattr 1.6.1: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2015 Steven Allen
@@ -27868,7 +28012,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 370: xcursor 0.3.11: LICENSE
+## Text 374: xcursor 0.3.11: LICENSE
 
 ~~~~
 MIT License
@@ -27894,7 +28038,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 371: xkbcommon-dl 0.4.2: LICENSE
+## Text 375: xkbcommon-dl 0.4.2: LICENSE
 
 ~~~~
 The MIT License (MIT)
@@ -27920,7 +28064,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 372: xkeysym 0.2.1: LICENSE-APACHE
+## Text 376: xkeysym 0.2.1: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -28126,7 +28270,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-## Text 373: xkeysym 0.2.1: LICENSE-MIT
+## Text 377: xkeysym 0.2.1: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2022-2023 John Nunley
@@ -28150,7 +28294,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 374: xkeysym 0.2.1: LICENSE-ZLIB
+## Text 378: xkeysym 0.2.1: LICENSE-ZLIB
 
 ~~~~
 Copyright (c) 2022-2023 John Nunley
@@ -28166,7 +28310,7 @@ Permission is granted to anyone to use this software for any purpose, including 
 3. This notice may not be removed or altered from any source distribution.
 ~~~~
 
-## Text 375: xmlwriter 0.1.0: LICENSE
+## Text 379: xmlwriter 0.1.0: LICENSE
 
 ~~~~
 The MIT License (MIT)
@@ -28192,7 +28336,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 376: yazi 0.2.1: LICENSE-MIT
+## Text 380: yazi 0.2.1: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2020 Chad Brokaw
@@ -28216,7 +28360,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ~~~~
 
-## Text 377: yeslogic-fontconfig-sys 6.0.1: LICENSE
+## Text 381: yeslogic-fontconfig-sys 6.0.1: LICENSE
 
 ~~~~
 The MIT License (MIT)
@@ -28245,7 +28389,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 378: zbus 5.19.0: LICENSE
+## Text 382: zbus 5.19.0: LICENSE
 
 ~~~~
 Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
@@ -28275,7 +28419,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 379: zcheapstr 1.1.0: LICENSE
+## Text 383: zcheapstr 1.1.0: LICENSE
 
 ~~~~
 Copyright (c) 2026 Zeeshan Ali Khan & zcheapstr contributors
@@ -28305,7 +28449,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 380: zerocopy 0.8.63: LICENSE-APACHE
+## Text 384: zerocopy 0.8.63: LICENSE-APACHE
 
 ~~~~
 Apache License
@@ -28511,7 +28655,7 @@ Apache License
    limitations under the License.
 ~~~~
 
-## Text 381: zerocopy 0.8.63: LICENSE-BSD
+## Text 385: zerocopy 0.8.63: LICENSE-BSD
 
 ~~~~
 Copyright 2019 The Fuchsia Authors.
@@ -28540,7 +28684,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ~~~~
 
-## Text 382: zerocopy 0.8.63: LICENSE-MIT
+## Text 386: zerocopy 0.8.63: LICENSE-MIT
 
 ~~~~
 Copyright 2023 The Fuchsia Authors
@@ -28570,7 +28714,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 383: zeroize 1.9.1: LICENSE-MIT
+## Text 387: zeroize 1.9.1: LICENSE-MIT
 
 ~~~~
 Copyright (c) 2018-2026 The RustCrypto Project Developers
@@ -28600,7 +28744,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## Text 384: zune-core 0.5.3: LICENSE-MIT
+## Text 388: zune-core 0.5.3: LICENSE-MIT
 
 ~~~~
 MIT License
@@ -28626,7 +28770,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
-## Text 385: zune-core 0.5.3: LICENSE-ZLIB
+## Text 389: zune-core 0.5.3: LICENSE-ZLIB
 
 ~~~~
 zlib License

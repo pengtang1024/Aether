@@ -7,13 +7,13 @@
 > in [`LICENSES/`](../LICENSES/); exact versions are pinned by `Cargo.lock` and
 > the release CycloneDX SBOM.
 
-Total packages: **595**
+Total packages: **600**
 
 ## By license
 
 | License | Packages |
 | --- | ---: |
-| `MIT OR Apache-2.0` | 247 |
+| `MIT OR Apache-2.0` | 252 |
 | `MIT` | 135 |
 | `Apache-2.0 OR MIT` | 50 |
 | `Apache-2.0` | 27 |
@@ -68,7 +68,7 @@ Total packages: **595**
 | `accesskit_winit` | `0.33.2` | `Apache-2.0` | linux/windows/macos | <https://github.com/AccessKit/accesskit> |
 | `adler2` | `2.0.1` | `0BSD OR MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/oyvindln/adler2> |
 | `aes` | `0.8.4` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/RustCrypto/block-ciphers> |
-| `ahash` | `0.8.12` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/tkaitchuck/ahash> |
+| `ahash` | `0.8.12` | `MIT OR Apache-2.0` | linux | <https://github.com/tkaitchuck/ahash> |
 | `aho-corasick` | `1.1.5` | `Unlicense OR MIT` | linux/windows/macos | <https://github.com/BurntSushi/aho-corasick> |
 | `allocator-api2` | `0.2.21` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/zakarumych/allocator-api2> |
 | `annotate-snippets` | `0.12.17` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/rust-lang/annotate-snippets-rs> |
@@ -110,6 +110,7 @@ Total packages: **595**
 | `bitflags` | `2.13.2` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/bitflags/bitflags> |
 | `bitvec` | `1.1.1` | `MIT` | linux/windows/macos | <https://github.com/bitvecto-rs/bitvec> |
 | `block-buffer` | `0.10.4` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/RustCrypto/utils> |
+| `block-buffer` | `0.12.1` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/RustCrypto/utils> |
 | `block-padding` | `0.3.3` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/RustCrypto/utils> |
 | `block2` | `0.5.1` | `MIT` | macos | <https://github.com/madsmtm/objc2> |
 | `block2` | `0.6.2` | `MIT` | macos | <https://github.com/madsmtm/objc2> |
@@ -148,7 +149,7 @@ Total packages: **595**
 | `core_detect` | `1.0.0` | `MIT/Apache-2.0` | linux/windows | <https://github.com/thomcc/core_detect> |
 | `countme` | `3.0.1` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/matklad/countme> |
 | `cpufeatures` | `0.2.17` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/RustCrypto/utils> |
-| `cpufeatures` | `0.3.1` | `MIT OR Apache-2.0` | linux/windows | <https://github.com/RustCrypto/utils> |
+| `cpufeatures` | `0.3.1` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/RustCrypto/utils> |
 | `crc32fast` | `1.5.3` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/srijs/rust-crc32fast> |
 | `critical-section` | `1.2.0` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/rust-embedded/critical-section> |
 | `crossbeam-channel` | `0.5.17` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/crossbeam-rs/crossbeam> |
@@ -157,9 +158,10 @@ Total packages: **595**
 | `crossbeam-queue` | `0.3.14` | `MIT OR Apache-2.0` | linux | <https://github.com/crossbeam-rs/crossbeam> |
 | `crossbeam-utils` | `0.8.23` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/crossbeam-rs/crossbeam> |
 | `crypto-common` | `0.1.7` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/RustCrypto/traits> |
+| `crypto-common` | `0.2.2` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/RustCrypto/traits> |
 | `ctor` | `0.10.1` | `Apache-2.0 OR MIT` | linux | <https://github.com/mmastrac/rust-ctor> |
 | `cursor-icon` | `1.2.0` | `MIT OR Apache-2.0 OR Zlib` | linux/windows/macos | <https://github.com/rust-windowing/cursor-icon> |
-| `curve25519-dalek` | `4.1.3` | `BSD-3-Clause` | linux/windows/macos | <https://github.com/dalek-cryptography/curve25519-dalek/tree/main/curve25519-dalek> |
+| `curve25519-dalek` | `5.1.0` | `BSD-3-Clause` | linux/windows/macos | <https://github.com/dalek-cryptography/curve25519-dalek/tree/main/curve25519-dalek> |
 | `curve25519-dalek-derive` | `0.1.1` | `MIT/Apache-2.0` | linux/windows | <https://github.com/dalek-cryptography/curve25519-dalek> |
 | `darling` | `0.24.1` | `MIT` | linux/windows/macos | <https://github.com/TedDriggs/darling> |
 | `darling_core` | `0.24.1` | `MIT` | linux/windows/macos | <https://github.com/TedDriggs/darling> |
@@ -170,6 +172,7 @@ Total packages: **595**
 | `derive_more` | `2.1.1` | `MIT` | linux/windows/macos | <https://github.com/JelteF/derive_more> |
 | `derive_more-impl` | `2.1.1` | `MIT` | linux/windows/macos | <https://github.com/JelteF/derive_more> |
 | `digest` | `0.10.7` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/RustCrypto/traits> |
+| `digest` | `0.11.3` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/RustCrypto/traits> |
 | `directories` | `6.0.0` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/soc/directories-rs> |
 | `dirs-sys` | `0.5.0` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/dirs-dev/dirs-sys-rs> |
 | `dispatch` | `0.2.0` | `MIT` | macos | <http://github.com/SSheldon/rust-dispatch> |
@@ -179,8 +182,8 @@ Total packages: **595**
 | `dontfrag` | `1.0.1` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/nicbn/dontfrag-rs> |
 | `downcast-rs` | `1.2.1` | `MIT/Apache-2.0` | linux | <https://github.com/marcianx/downcast-rs> |
 | `dpi` | `0.1.2` | `Apache-2.0 AND MIT` | linux/windows/macos | <https://github.com/rust-windowing/winit> |
-| `ed25519` | `2.2.3` | `Apache-2.0 OR MIT` | linux/windows/macos | <https://github.com/RustCrypto/signatures/tree/master/ed25519> |
-| `ed25519-dalek` | `2.2.0` | `BSD-3-Clause` | linux/windows/macos | <https://github.com/dalek-cryptography/curve25519-dalek/tree/main/ed25519-dalek> |
+| `ed25519` | `3.0.0` | `Apache-2.0 OR MIT` | linux/windows/macos | <https://github.com/RustCrypto/signatures> |
+| `ed25519-dalek` | `3.0.0` | `BSD-3-Clause` | linux/windows/macos | <https://github.com/dalek-cryptography/curve25519-dalek/tree/main/ed25519-dalek> |
 | `either` | `1.19.0` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/rayon-rs/either> |
 | `encoding_rs` | `0.8.44` | `(Apache-2.0 OR MIT) AND BSD-3-Clause` | linux/windows/macos | <https://github.com/hsivonen/encoding_rs> |
 | `endi` | `1.1.1` | `MIT` | linux/macos | <https://github.com/zeenix/endi> |
@@ -212,7 +215,7 @@ Total packages: **595**
 | `foreign-types` | `0.5.0` | `MIT/Apache-2.0` | macos | <https://github.com/sfackler/foreign-types> |
 | `foreign-types-macros` | `0.2.4` | `MIT/Apache-2.0` | macos | <https://github.com/sfackler/foreign-types> |
 | `foreign-types-shared` | `0.3.1` | `MIT/Apache-2.0` | macos | <https://github.com/sfackler/foreign-types> |
-| `form_urlencoded` | `1.2.2` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/servo/rust-url> |
+| `form_urlencoded` | `1.2.3` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/servo/rust-url> |
 | `fs2` | `0.4.3` | `MIT/Apache-2.0` | linux/windows/macos | <https://github.com/danburkert/fs2-rs> |
 | `funty` | `2.0.0` | `MIT` | linux/windows/macos | <https://github.com/myrrlyn/funty> |
 | `futures` | `0.3.34` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/rust-lang/futures-rs> |
@@ -246,7 +249,7 @@ Total packages: **595**
 | `hashbrown` | `0.15.5` | `MIT OR Apache-2.0` | linux | <https://github.com/rust-lang/hashbrown> |
 | `hashbrown` | `0.16.1` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/rust-lang/hashbrown> |
 | `hashbrown` | `0.17.1` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/rust-lang/hashbrown> |
-| `hashlink` | `0.9.1` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/kyren/hashlink> |
+| `hashlink` | `0.12.2` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/djc/hashlink> |
 | `heck` | `0.5.0` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/withoutboats/heck> |
 | `hex` | `0.4.3` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/KokaKiwi/rust-hex> |
 | `hickory-net` | `0.26.3` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/hickory-dns/hickory-dns> |
@@ -259,6 +262,7 @@ Total packages: **595**
 | `http-body-util` | `0.1.5` | `MIT` | linux/windows/macos | <https://github.com/hyperium/http-body> |
 | `httparse` | `1.10.1` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/seanmonstar/httparse> |
 | `httpdate` | `1.0.3` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/pyfisch/httpdate> |
+| `hybrid-array` | `0.4.15` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/RustCrypto/hybrid-array> |
 | `hyper` | `1.12.0` | `MIT` | linux/windows/macos | <https://github.com/hyperium/hyper> |
 | `hyper-rustls` | `0.27.10` | `Apache-2.0 OR ISC OR MIT` | linux/windows/macos | <https://github.com/rustls/hyper-rustls> |
 | `hyper-util` | `0.1.21` | `MIT` | linux/windows/macos | <https://github.com/hyperium/hyper-util> |
@@ -321,9 +325,9 @@ Total packages: **595**
 | `librqbit-tracker-comms` | `9.1.0` | `Apache-2.0` | linux/windows/macos | <https://github.com/ikatson/rqbit> |
 | `librqbit-upnp` | `9.1.0` | `Apache-2.0` | linux/windows/macos | <https://github.com/ikatson/rqbit> |
 | `librqbit-utp` | `0.7.0` | `Apache-2.0` | linux/windows/macos | <https://github.com/ikatson/librqbit-utp> |
-| `libsqlite3-sys` | `0.30.1` | `MIT` | linux/windows/macos | <https://github.com/rusqlite/rusqlite> |
+| `libsqlite3-sys` | `0.39.1` | `MIT` | linux/windows/macos | <https://github.com/rusqlite/rusqlite> |
 | `libssh2-sys` | `0.3.3` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/alexcrichton/ssh2-rs> |
-| `libz-sys` | `1.1.31` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/rust-lang/libz-sys> |
+| `libz-sys` | `1.1.33` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/rust-lang/libz-sys> |
 | `linebender_resource_handle` | `0.1.1` | `Apache-2.0 OR MIT` | linux/windows/macos | <https://github.com/linebender/raw_resource_handle> |
 | `linux-raw-sys` | `0.12.1` | `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` | linux | <https://github.com/sunfishcode/linux-raw-sys> |
 | `linux-raw-sys` | `0.4.15` | `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` | linux | <https://github.com/sunfishcode/linux-raw-sys> |
@@ -447,7 +451,7 @@ Total packages: **595**
 | `rquickjs-core` | `0.14.0` | `MIT` | linux/windows/macos | <https://github.com/DelSkayn/rquickjs.git> |
 | `rquickjs-sys` | `0.14.0` | `MIT` | linux/windows/macos | <https://github.com/DelSkayn/rquickjs.git> |
 | `rspolib` | `0.1.2` | `MIT` | linux/windows/macos | <https://github.com/mondeja/rspolib> |
-| `rusqlite` | `0.32.1` | `MIT` | linux/windows/macos | <https://github.com/rusqlite/rusqlite> |
+| `rusqlite` | `0.41.1` | `MIT` | linux/windows/macos | <https://github.com/rusqlite/rusqlite> |
 | `rustc-hash` | `1.1.0` | `Apache-2.0/MIT` | linux/windows/macos | <https://github.com/rust-lang-nursery/rustc-hash> |
 | `rustc-hash` | `2.1.3` | `Apache-2.0 OR MIT` | linux/windows/macos | <https://github.com/rust-lang/rustc-hash> |
 | `rustix` | `0.38.44` | `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` | linux | <https://github.com/bytecodealliance/rustix> |
@@ -479,8 +483,9 @@ Total packages: **595**
 | `serde_with_macros` | `3.24.0` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/jonasbb/serde_with/> |
 | `sha1` | `0.10.7` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/RustCrypto/hashes> |
 | `sha2` | `0.10.9` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/RustCrypto/hashes> |
+| `sha2` | `0.11.2` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/RustCrypto/hashes> |
 | `signal-hook-registry` | `1.4.8` | `MIT OR Apache-2.0` | linux/macos | <https://github.com/vorner/signal-hook> |
-| `signature` | `2.2.0` | `Apache-2.0 OR MIT` | linux/windows/macos | <https://github.com/RustCrypto/traits/tree/master/signature> |
+| `signature` | `3.0.0` | `Apache-2.0 OR MIT` | linux/windows/macos | <https://github.com/RustCrypto/traits> |
 | `simd-adler32` | `0.3.10` | `MIT` | linux/windows/macos | <https://github.com/mcountryman/simd-adler32> |
 | `simdutf8` | `0.1.5` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/rusticstuff/simdutf8> |
 | `simplecss` | `0.2.2` | `Apache-2.0 OR MIT` | linux/windows/macos | <https://github.com/linebender/simplecss> |
@@ -571,7 +576,7 @@ Total packages: **595**
 | `unicode-xid` | `0.2.6` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/unicode-rs/unicode-xid> |
 | `untrusted` | `0.7.1` | `ISC` | linux/windows/macos | <https://github.com/briansmith/untrusted> |
 | `untrusted` | `0.9.0` | `ISC` | linux/windows/macos | <https://github.com/briansmith/untrusted> |
-| `url` | `2.5.8` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/servo/rust-url> |
+| `url` | `2.5.9` | `MIT OR Apache-2.0` | linux/windows/macos | <https://github.com/servo/rust-url> |
 | `urlencoding` | `2.1.3` | `MIT` | linux/windows/macos | <https://github.com/kornelski/rust_urlencoding> |
 | `usvg` | `0.48.1` | `Apache-2.0 OR MIT` | linux/windows/macos | <https://github.com/linebender/resvg> |
 | `utf8_iter` | `1.0.4` | `Apache-2.0 OR MIT` | linux/windows/macos | <https://github.com/hsivonen/utf8_iter> |
