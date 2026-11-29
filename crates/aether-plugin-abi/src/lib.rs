@@ -204,7 +204,7 @@ macro_rules! export_abi_plugin {
             data: *const u8,
             len: usize,
         ) -> i32 {
-            if handle.is_null() {
+            if handle.is_null() || data.is_null() {
                 return -1;
             }
             let bytes = ::std::slice::from_raw_parts(data, len);
@@ -258,4 +258,66 @@ macro_rules! export_abi_plugin {
             &API
         }
     };
+}
+
+#[cfg(test)]
+#[allow(dead_code)]
+mod tests {
+    use super::*;
+    use aether_plugin_sdk::{Capability, SdkError};
+
+    struct NullTestPlugin;
+
+    impl Plugin for NullTestPlugin {
+        fn id(&self) -> &str {
+            "null-test"
+        }
+        fn version(&self) -> &str {
+            "0.1.0"
+        }
+        fn capabilities(&self) -> &[Capability] {
+            &[]
+        }
+        fn on_command(
+            &mut self,
+            _ctx: &mut PluginContext,
+            _command: HostCommand,
+        ) -> Result<(), SdkError> {
+            Ok(())
+        }
+    }
+
+    // Expand the real ABI macro so these tests call the exact function that
+    // is wired into `AetherPluginApi.send`.
+    export_abi_plugin!(
+        NullTestPlugin,
+        r#"{"id":"null-test","version":"0.1.0","kind":"cdylib","api":1}"#
+    );
+
+    /// NULL `data` must be rejected before `from_raw_parts` — even with
+    /// `len == 0`, which is UB per the `slice::from_raw_parts` contract.
+    #[test]
+    fn send_rejects_null_data() {
+        unsafe {
+            let handle = __aether_create(std::ptr::null());
+            assert!(!handle.is_null(), "create must yield a valid handle");
+
+            assert_eq!(__aether_send(handle, std::ptr::null(), 0), -1);
+            assert_eq!(__aether_send(handle, std::ptr::null(), 8), -1);
+
+            __aether_destroy(handle);
+        }
+    }
+
+    /// The valid (non-NULL) path must keep working after adding the guard.
+    #[test]
+    fn send_accepts_valid_frame() {
+        let frame = ipc::encode_frame(&HostCommand::Ping { request_id: 7 }).unwrap();
+        unsafe {
+            let handle = __aether_create(std::ptr::null());
+            assert!(!handle.is_null());
+            assert_eq!(__aether_send(handle, frame.as_ptr(), frame.len()), 0);
+            __aether_destroy(handle);
+        }
+    }
 }
