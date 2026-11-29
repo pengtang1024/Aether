@@ -12,6 +12,11 @@ versioning; 0.x releases may still change structure.
 - 按 UTF-8 字符边界截断 SDK 文件名，含多字节字符的远端文件名不再触发 panic（可由 add RPC 触发的拒绝服务）。
 - 停止复用过期的 cloud 静态 `access_token`：不再永不过期、不再写入进程级共享缓存，撤销或轮换后立即失效。
 - 按当前平台校验启动器用户副本哈希，避免误拒正确副本或接受其它架构的程序。
+- 升级 `url` 至 2.5.9，修复嵌套 `blob:` URL 触发的栈溢出，避免解析恶意 URL 时进程崩溃（RUSTSEC-2026-0592）。
+- 升级 `libz-sys` 至 1.1.33，修复 zlib `gz_vacate()` 堆溢出，避免解压恶意数据导致内存破坏（RUSTSEC-2026-0544）。
+- 升级 `rusqlite` 至 0.41（bundled SQLite 3.54），修复打开配对 db/-wal 文件时可能返回未初始化 page-cache 的本地信息泄露（RUSTSEC-2026-0459）；迁移链与备份回归验证通过。
+- 为无补丁版的 transitive 依赖 `chrono` / `pin-utils` 的 unmaintained 告警添加带理由的 ignore 与复核触发条件，避免审计被无谓阻断且保留后续升级触发点（RUSTSEC-2026-0543 / 0441）。
+- 完成 `cargo deny` 供应链审计，初始 5 个 advisory 全部闭环（3 项升级 + 2 项带理由 ignore），`licenses` / `bans` / `sources` 检查保持通过。
 
 ### Changed
 
