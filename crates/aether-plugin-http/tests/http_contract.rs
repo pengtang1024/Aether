@@ -1,21 +1,23 @@
 //! End-to-end HTTP plugin tests against a local Range-capable server.
 
 use std::fs;
-use std::io::{Read, Write};
+use std::io::{self, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use aether_plugin_http::{
     client,
+    download::run_with_budget,
     state::{self, ResumeState},
 };
+use aether_plugin_sdk::task::{shared_progress, TaskControl};
 use aether_plugin_sdk::{
     current_platform_key, Budget, Checksum, ChecksumAlgorithm, Init, LogLevel, PluginEvent,
-    PluginManifest, PluginProcess, ProxyConfig, TaskPaths, TaskSpec, API_VERSION,
+    PluginManifest, PluginProcess, PluginSender, ProxyConfig, TaskPaths, TaskSpec, API_VERSION,
 };
 use sha2::{Digest, Sha256};
 
@@ -23,6 +25,9 @@ const PLUGIN_ID: &str = "http";
 const PLUGIN_VERSION: &str = "0.1.0";
 const ETAG: &str = "\"aether-test-etag\"";
 const FILE_SIZE: usize = 512 * 1024;
+/// Per-task probe timeout for the regression tests; far below the daemon's
+/// 15-minute stall watchdog so a missing timeout fails the test in seconds.
+const PROBE_TIMEOUT_MS: u64 = 700;
 
 struct TestServer {
     addr: SocketAddr,
@@ -460,6 +465,162 @@ fn range_start(range: &str) -> Option<u64> {
         .0
         .parse()
         .ok()
+}
+
+/// A source that accepts the TCP connection (so connect_timeout never fires),
+/// reads the request, then never writes a response byte. Each client timeout
+/// drops its socket, which ends the matching worker thread.
+fn start_hanging_server() -> HangingServer {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    let hits = Arc::new(AtomicUsize::new(0));
+    let server_hits = hits.clone();
+    thread::spawn(move || {
+        for stream in listener.incoming() {
+            let Ok(mut stream) = stream else { return };
+            server_hits.fetch_add(1, Ordering::SeqCst);
+            thread::spawn(move || {
+                let mut buffer = [0_u8; 1024];
+                // Read the request and then block; write nothing ever.
+                loop {
+                    match stream.read(&mut buffer) {
+                        Ok(0) | Err(_) => return,
+                        Ok(_) => {}
+                    }
+                }
+            });
+        }
+    });
+    HangingServer { addr, hits }
+}
+
+struct HangingServer {
+    addr: SocketAddr,
+    hits: Arc<AtomicUsize>,
+}
+
+impl HangingServer {
+    fn wait_for_hit(&self, deadline: Instant) {
+        while self.hits.load(Ordering::SeqCst) == 0 && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(10));
+        }
+        assert!(
+            self.hits.load(Ordering::SeqCst) > 0,
+            "hanging source never received a probe request"
+        );
+    }
+}
+
+/// A healthy source that deliberately delays its first response by `delay`,
+/// then serves the normal Range-capable payload.
+fn start_delayed_server(data: Vec<u8>, delay: Duration) -> DelayedServer {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    let data = Arc::new(data);
+    let ranges = Arc::new(Mutex::new(Vec::new()));
+    let headers = Arc::new(Mutex::new(Vec::new()));
+    let targets = Arc::new(Mutex::new(Vec::new()));
+    let server_ranges = ranges.clone();
+    let server_headers = headers.clone();
+    let server_targets = targets.clone();
+    let (drop_tx, drop_rx) = mpsc::channel::<()>();
+    thread::spawn(move || {
+        for stream in listener.incoming() {
+            let Ok(stream) = stream else { return };
+            if drop_rx.try_recv().is_ok() {
+                return;
+            }
+            let data = data.clone();
+            let ranges = server_ranges.clone();
+            let headers = server_headers.clone();
+            let targets = server_targets.clone();
+            thread::spawn(move || {
+                thread::sleep(delay);
+                handle_connection(stream, &data, &ranges, &headers, &targets, ETAG);
+            });
+        }
+    });
+    DelayedServer { addr, _drop_tx: drop_tx }
+}
+
+struct DelayedServer {
+    addr: SocketAddr,
+    _drop_tx: mpsc::Sender<()>,
+}
+
+/// Wait for a terminal plugin event, but never longer than `deadline`.
+/// Returns the terminal variant as a string; logs/progress are ignored.
+fn wait_terminal_within(plugin: &mut PluginProcess, deadline: Instant) -> &'static str {
+    while Instant::now() < deadline {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        match plugin.recv_event(remaining.min(Duration::from_millis(500))) {
+            Ok(PluginEvent::Completed { .. }) => return "completed",
+            Ok(PluginEvent::Failed { .. }) => return "failed",
+            Ok(_) => continue,
+            Err(_) => continue,
+        }
+    }
+    "none"
+}
+
+/// Drive the downloader in-process so the probe timeout can be injected via
+/// settings and cancellation can be asserted against the real TaskControl.
+/// The writer only collects framed events to keep the harness independent of
+/// the plugin process; no terminal-frame assertion is made here.
+struct Sink(Arc<Mutex<Vec<u8>>>);
+
+impl io::Write for Sink {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(buf);
+        Ok(buf.len())
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+fn run_with_settings(
+    url: String,
+    settings: serde_json::Value,
+    control: Arc<TaskControl>,
+) -> (Arc<Mutex<Vec<u8>>>, std::thread::JoinHandle<()>) {
+    let sink = Arc::new(Mutex::new(Vec::new()));
+    let writer = Sink(sink.clone());
+    let writer_control = control.clone();
+    let handle = thread::spawn(move || {
+        run_with_budget(
+            PluginSender::new(Box::new(writer)),
+            client::build_client(&Init {
+                network: None,
+                host_version: "0.2.0".into(),
+                data_dir: std::env::temp_dir().to_string_lossy().into_owned(),
+                log_level: LogLevel::Debug,
+                proxy: None,
+                limits: Default::default(),
+            })
+            .unwrap(),
+            None,
+            Arc::new(aether_plugin_http::gate::HostGate::default()),
+            TaskSpec {
+                task_id: "task-1".into(),
+                url,
+                filename: None,
+                settings,
+                plugin_state: None,
+                expected_size: None,
+                checksum: None,
+                proxy: None,
+            },
+            TaskPaths {
+                staging: temp_dir("probe-regression"),
+                final_dir: std::env::temp_dir().join("aether-final"),
+            },
+            Arc::new(Mutex::new(Budget::default())),
+            writer_control,
+            shared_progress(),
+        );
+    });
+    (sink, handle)
 }
 
 #[test]
@@ -1239,4 +1400,106 @@ fn cooldown_recovers_from_418_and_finishes() {
         "the server must have rejected the over-quota connections"
     );
     fs::remove_dir_all(&root).ok();
+}
+
+// ---------------------------------------------------------------------------
+// HTTP/BT #2 regression: probe timeout + cancellation during probing.
+// The injected `probe_timeout_ms` setting keeps every case in the seconds
+// range, far below the daemon's 900s stall watchdog.
+// ---------------------------------------------------------------------------
+
+#[test]
+fn probe_timeout_fails_over_to_healthy_mirror() {
+    let data = test_data();
+    let mirror = start_server_with_etag(data.clone(), ETAG);
+    let hanging = start_hanging_server();
+    let root = temp_dir("probe-timeout-failover");
+    let checksum = sha256_hex(&data);
+
+    let mut plugin = PluginProcess::spawn(manifest(), &executable(), init(&root)).unwrap();
+    start_task_with_settings(
+        &mut plugin,
+        format!("http://{}/file.bin", hanging.addr),
+        root.join("staging"),
+        checksum,
+        serde_json::json!({
+            "probe_timeout_ms": PROBE_TIMEOUT_MS,
+            "mirrors": [format!("http://{}/file.bin", mirror.addr)],
+        }),
+    );
+    let deadline = Instant::now() + Duration::from_secs(20);
+    let outcome = wait_terminal_within(&mut plugin, deadline);
+    plugin.shutdown().unwrap();
+    fs::remove_dir_all(&root).ok();
+    assert_eq!(outcome, "completed", "probe timeout must fail over to a healthy mirror");
+    assert!(!mirror.ranges.lock().unwrap().is_empty(), "mirror was never used");
+}
+
+#[test]
+fn cancel_during_probe_exits_within_seconds() {
+    let hanging = start_hanging_server();
+    let control = Arc::new(TaskControl::new());
+    let root = temp_dir("probe-cancel");
+    let staging = root.join("staging");
+    fs::create_dir_all(&staging).unwrap();
+
+    let (_sink, handle) = run_with_settings(
+        format!("http://{}/file.bin", hanging.addr),
+        serde_json::json!({ "probe_timeout_ms": 10_000 }),
+        control.clone(),
+    );
+    let deadline = Instant::now() + Duration::from_secs(10);
+    hanging.wait_for_hit(deadline);
+    control.cancel();
+
+    let exited = mpsc::channel::<()>();
+    let (exit_tx, exit_rx) = exited;
+    thread::spawn(move || {
+        handle.join().unwrap();
+        let _ = exit_tx.send(());
+    });
+    let responded = exit_rx.recv_timeout(Duration::from_secs(4)).is_ok();
+    fs::remove_dir_all(&root).ok();
+    assert!(responded, "Cancel during probe did not exit within 4 seconds");
+}
+
+#[test]
+fn probe_timeout_without_mirror_fails_instead_of_succeeding() {
+    let hanging = start_hanging_server();
+    let root = temp_dir("probe-timeout-failure");
+
+    let mut plugin = PluginProcess::spawn(manifest(), &executable(), init(&root)).unwrap();
+    start_task_with_settings(
+        &mut plugin,
+        format!("http://{}/file.bin", hanging.addr),
+        root.join("staging"),
+        sha256_hex(&test_data()),
+        serde_json::json!({ "probe_timeout_ms": PROBE_TIMEOUT_MS }),
+    );
+    let deadline = Instant::now() + Duration::from_secs(20);
+    let outcome = wait_terminal_within(&mut plugin, deadline);
+    plugin.shutdown().unwrap();
+    fs::remove_dir_all(&root).ok();
+    assert_eq!(outcome, "failed", "a hanging source without mirrors must fail");
+}
+
+#[test]
+fn slow_source_within_probe_timeout_still_succeeds() {
+    let data = test_data();
+    let server = start_delayed_server(data.clone(), Duration::from_millis(150));
+    let root = temp_dir("probe-slow-but-valid");
+
+    let mut plugin = PluginProcess::spawn(manifest(), &executable(), init(&root)).unwrap();
+    start_task_with_settings(
+        &mut plugin,
+        format!("http://{}/file.bin", server.addr),
+        root.join("staging"),
+        sha256_hex(&data),
+        serde_json::json!({ "probe_timeout_ms": 5_000 }),
+    );
+    let deadline = Instant::now() + Duration::from_secs(20);
+    let outcome = wait_terminal_within(&mut plugin, deadline);
+    plugin.shutdown().unwrap();
+    fs::remove_dir_all(&root).ok();
+    assert_eq!(outcome, "completed", "a source answering within the timeout must succeed");
 }

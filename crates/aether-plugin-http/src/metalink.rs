@@ -33,6 +33,19 @@ pub fn resolve_with(
     input: &str,
     extra: &reqwest::header::HeaderMap,
 ) -> Result<Option<MetalinkInfo>, MetalinkError> {
+    resolve_with_timeout(client, input, extra, crate::client::DEFAULT_PROBE_TIMEOUT)
+}
+
+/// Same as [`resolve_with`] but bounds the document fetch by `timeout`.
+/// Request-level `.timeout()` keeps the shared client (and therefore large
+/// file downloads) untouched; the existing 4 MiB check after `.text()` still
+/// applies to the parsed document.
+pub fn resolve_with_timeout(
+    client: &Client,
+    input: &str,
+    extra: &reqwest::header::HeaderMap,
+    timeout: std::time::Duration,
+) -> Result<Option<MetalinkInfo>, MetalinkError> {
     if !is_metalink(input) {
         return Ok(None);
     }
@@ -40,6 +53,7 @@ pub fn resolve_with(
     let text = client
         .get(base.clone())
         .headers(extra.clone())
+        .timeout(timeout)
         .send()?
         .error_for_status()?
         .text()?;

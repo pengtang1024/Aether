@@ -316,6 +316,13 @@ pub fn apply_headers(
     request.headers(headers.clone())
 }
 
+/// Default wall-clock ceiling for one probe request. The client itself only
+/// has a *connect* timeout: a mirror accepting TCP but never answering would
+/// otherwise block until the daemon's stall watchdog. Request-level
+/// `.timeout()` is applied per probe, never on the shared client, so large
+/// downloads keep their unlimited body timeout.
+pub const DEFAULT_PROBE_TIMEOUT: Duration = Duration::from_secs(20);
+
 pub fn probe(client: &Client, input: &str) -> ProbeInfo {
     probe_with(client, input, &HeaderMap::new())
 }
@@ -323,6 +330,18 @@ pub fn probe(client: &Client, input: &str) -> ProbeInfo {
 /// Probe a URL with extra per-request headers (referrer-based hotlink
 /// protection needs them to see the real response).
 pub fn probe_with(client: &Client, input: &str, extra: &HeaderMap) -> ProbeInfo {
+    probe_with_timeout(client, input, extra, DEFAULT_PROBE_TIMEOUT)
+}
+
+/// Same as [`probe_with`] but bounds every probe request by `timeout`, so a
+/// hung mirror cannot stall the whole task. Kept as an internal variant so the
+/// public probe API is unchanged.
+pub fn probe_with_timeout(
+    client: &Client,
+    input: &str,
+    extra: &HeaderMap,
+    timeout: Duration,
+) -> ProbeInfo {
     let url = match reqwest::Url::parse(input) {
         Ok(url) => url,
         Err(error) => return ProbeInfo::unsupported(input, format!("invalid URL: {error}")),
@@ -331,10 +350,10 @@ pub fn probe_with(client: &Client, input: &str, extra: &HeaderMap) -> ProbeInfo 
         return ProbeInfo::unsupported(input, "not an http(s) URL");
     }
 
-    if let Ok(response) = apply_headers(client.head(url.clone()), extra).send() {
+    if let Ok(response) = apply_headers(client.head(url.clone()).timeout(timeout), extra).send() {
         if response.status().is_success() {
             let mut info = inspect(response, url.as_str(), false);
-            verify_ranges(client, &url, extra, &mut info, false);
+            verify_ranges(client, &url, extra, &mut info, false, timeout);
             return info;
         }
     }
@@ -343,13 +362,14 @@ pub fn probe_with(client: &Client, input: &str, extra: &HeaderMap) -> ProbeInfo 
     let request = apply_headers(
         client
             .get(url.clone())
-            .header(reqwest::header::RANGE, "bytes=0-0"),
+            .header(reqwest::header::RANGE, "bytes=0-0")
+            .timeout(timeout),
         extra,
     );
     match request.send() {
         Ok(response) if response.status().is_success() => {
             let mut info = inspect(response, url.as_str(), true);
-            verify_ranges(client, &url, extra, &mut info, true);
+            verify_ranges(client, &url, extra, &mut info, true, timeout);
             info
         }
         Ok(response) => ProbeInfo {
@@ -426,11 +446,18 @@ fn verify_ranges(
     extra: &HeaderMap,
     info: &mut ProbeInfo,
     already_ranged: bool,
+    timeout: Duration,
 ) {
     if !info.accept_ranges || already_ranged {
         return;
     }
-    let request = apply_headers(client.get(url.clone()).header(RANGE, "bytes=0-0"), extra);
+    let request = apply_headers(
+        client
+            .get(url.clone())
+            .header(RANGE, "bytes=0-0")
+            .timeout(timeout),
+        extra,
+    );
     match request.send() {
         Ok(response) if response.status() == StatusCode::PARTIAL_CONTENT => {}
         _ => info.accept_ranges = false,

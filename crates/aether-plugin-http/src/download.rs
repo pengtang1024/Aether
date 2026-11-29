@@ -3,7 +3,7 @@
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::mpsc::{self, TryRecvError};
+use std::sync::mpsc::{self, RecvTimeoutError, TryRecvError};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -38,6 +38,19 @@ const CHUNK: usize = 64 * 1024;
 /// and backs off exponentially (1, 2, 4 … 30 s), so this bounds wasted time
 /// while still letting an anti-leech source settle at one connection.
 const MAX_RATE_LIMIT_STRIKES: u32 = 6;
+
+/// Wall-clock ceiling for source probing. Injectable per task so regression
+/// tests can exercise a hung mirror in seconds; invalid or non-positive
+/// values fall back to the 20s default. Applied to probe requests only —
+/// the shared client (and every actual download) is not time-bounded.
+fn probe_timeout(task: &TaskSpec) -> Duration {
+    task.settings
+        .get("probe_timeout_ms")
+        .and_then(serde_json::Value::as_u64)
+        .filter(|millis| *millis > 0)
+        .map(Duration::from_millis)
+        .unwrap_or(client::DEFAULT_PROBE_TIMEOUT)
+}
 
 /// Run one task with a private budget. Kept for plugins that reuse the HTTP
 /// downloader (cloud drives, IPFS gateways, …) and do not need live updates.
@@ -141,7 +154,12 @@ fn run_inner(
     };
     let throttle = Arc::new(Mutex::new(Throttle::new(speed_limit_bps, Instant::now())));
 
-    if let Some(info) = metalink::resolve_with(client, &task.url, &extra)
+    let probe_timeout = probe_timeout(&resolved_task);
+    if control.is_canceled() {
+        return Err(DownloadError::Canceled);
+    }
+
+    if let Some(info) = metalink::resolve_with_timeout(client, &task.url, &extra, probe_timeout)
         .map_err(|error| DownloadError::Protocol(redact_secrets(&error.to_string())))?
     {
         resolved_task.url = info.url;
@@ -171,15 +189,19 @@ fn run_inner(
                 .map(str::to_string),
         );
     }
-    let mut probes = candidates
-        .iter()
-        .map(|candidate| {
-            (
-                candidate.clone(),
-                client::probe_with(client, candidate, &extra),
-            )
-        })
-        .collect::<Vec<_>>();
+    // Probe each candidate with a wall-clock ceiling and check cancellation
+    // between them: without these checks a Cancel during the probe phase had
+    // no effect until the download workers started.
+    let mut probes = Vec::with_capacity(candidates.len());
+    for candidate in &candidates {
+        probes.push((
+            candidate.clone(),
+            probe_cancelable(client, candidate, &extra, probe_timeout, &control)?,
+        ));
+    }
+    if control.is_canceled() {
+        return Err(DownloadError::Canceled);
+    }
 
     // h2-only origins reject an HTTP/1.1 client at the protocol level (ALPN /
     // connection reset), which surfaces as an unusable probe. Only in that
@@ -191,15 +213,13 @@ fn run_inner(
         .is_some_and(|(_, info)| probe_needs_h2_fallback(info));
     if let Some(fallback) = fallback {
         if primary_unusable {
-            let alt = candidates
-                .iter()
-                .map(|candidate| {
-                    (
-                        candidate.clone(),
-                        client::probe_with(fallback, candidate, &extra),
-                    )
-                })
-                .collect::<Vec<_>>();
+            let mut alt = Vec::with_capacity(candidates.len());
+            for candidate in &candidates {
+                alt.push((
+                    candidate.clone(),
+                    probe_cancelable(fallback, candidate, &extra, probe_timeout, &control)?,
+                ));
+            }
             if alt.iter().any(|(_, info)| usable(info)) {
                 probes = alt;
                 download_client = fallback.clone();
@@ -218,11 +238,17 @@ fn run_inner(
         }
     }
 
+    if control.is_canceled() {
+        return Err(DownloadError::Canceled);
+    }
+
     let mut active_url = candidates.first().cloned().unwrap_or_default();
     let mut info = probes
         .first()
         .map(|(_, info)| info.clone())
-        .unwrap_or_else(|| client::probe_with(&download_client, &active_url, &extra));
+        .unwrap_or_else(|| {
+            client::probe_with_timeout(&download_client, &active_url, &extra, probe_timeout)
+        });
     if probes.len() > 1 && (!info.supported || info.reason.is_some()) {
         for (candidate, mirror) in &probes[1..] {
             if mirror.supported && mirror.reason.is_none() {
@@ -232,6 +258,21 @@ fn run_inner(
             }
         }
     }
+    // A failed probe (timeout / connection error) is reported as
+    // supported=true + reason="probe failed: …" so mirror selection can skip
+    // that source. If no healthy mirror took over, do not hand an unreachable
+    // URL to the unbounded download path — that would just re-create the
+    // 15-minute stall the probe timeout is meant to prevent.
+    if info
+        .reason
+        .as_deref()
+        .is_some_and(|reason| reason.starts_with("probe failed:"))
+    {
+        return Err(DownloadError::Protocol(
+            info.reason.unwrap_or_else(|| "probe failed".into()),
+        ));
+    }
+
     resolved_task.url = active_url.clone();
     let task = &resolved_task;
 
@@ -1040,6 +1081,44 @@ fn probe_needs_h2_fallback(info: &client::ProbeInfo) -> bool {
     }
     let reason = info.reason.as_deref().unwrap_or_default();
     reason.starts_with("probe failed") || !info.supported
+}
+
+/// Run one bounded probe but keep watching `control` while the request is in
+/// flight. A bare checkpoint between probes could only react after a hung
+/// mirror's full timeout elapsed; polling here lets Cancel take effect within
+/// ~100ms. The probe worker ends on its own once its timeout fires, so no
+/// unbounded thread is left behind.
+fn probe_cancelable(
+    client: &Client,
+    candidate: &str,
+    extra: &reqwest::header::HeaderMap,
+    timeout: Duration,
+    control: &TaskControl,
+) -> Result<client::ProbeInfo, DownloadError> {
+    let (tx, rx) = mpsc::channel();
+    let probe_client = client.clone();
+    let probe_url = candidate.to_string();
+    let probe_headers = extra.clone();
+    thread::spawn(move || {
+        let _ = tx.send(client::probe_with_timeout(
+            &probe_client,
+            &probe_url,
+            &probe_headers,
+            timeout,
+        ));
+    });
+    loop {
+        if control.is_canceled() {
+            return Err(DownloadError::Canceled);
+        }
+        match rx.recv_timeout(Duration::from_millis(100)) {
+            Ok(info) => return Ok(info),
+            Err(RecvTimeoutError::Timeout) => continue,
+            Err(RecvTimeoutError::Disconnected) => {
+                return Err(DownloadError::Protocol("probe worker stopped".into()));
+            }
+        }
+    }
 }
 
 /// Errors that justify trying the same byte ranges on another mirror. Disk
