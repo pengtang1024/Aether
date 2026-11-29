@@ -1387,7 +1387,8 @@ mod tests {
 
     #[test]
     fn redacts_access_token_in_error_url() {
-        let text = "error sending request for url (https://example.test/file?access_token=SECRET&keep=ok)";
+        let text =
+            "error sending request for url (https://example.test/file?access_token=SECRET&keep=ok)";
         let clean = redact_secrets(text);
         assert!(!clean.contains("SECRET"), "leaked token in {clean}");
         assert!(clean.contains("access_token=REDACTED"));
