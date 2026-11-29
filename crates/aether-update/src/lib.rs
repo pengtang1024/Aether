@@ -682,10 +682,42 @@ fn in_rollout(version: &str, percentage: u8) -> bool {
 }
 
 fn rollout_bucket(version: &str) -> u8 {
-    let host = std::env::var("HOSTNAME")
-        .or_else(|_| std::env::var("COMPUTERNAME"))
-        .unwrap_or_else(|_| "aether".to_string());
+    // systemd --user services do not inherit HOSTNAME. Read the kernel's own
+    // hostname first so every install on the machine lands in the same, real
+    // bucket; only fall back to env (and finally the constant) if that fails.
+    let host = system_hostname()
+        .or_else(hostname_from_env)
+        .unwrap_or_else(|| "aether".to_string());
     bucket_from_host_version(&host, version)
+}
+
+#[cfg(target_os = "linux")]
+fn system_hostname() -> Option<String> {
+    let name = fs::read_to_string("/proc/sys/kernel/hostname")
+        .ok()?
+        .trim()
+        .to_owned();
+    (!name.is_empty()).then_some(name)
+}
+
+#[cfg(windows)]
+fn system_hostname() -> Option<String> {
+    // Windows sets COMPUTERNAME from the machine name in every process,
+    // including services, so it is the system hostname there.
+    std::env::var("COMPUTERNAME")
+        .ok()
+        .filter(|name| !name.is_empty())
+}
+
+#[cfg(not(any(target_os = "linux", windows)))]
+fn system_hostname() -> Option<String> {
+    None
+}
+
+fn hostname_from_env() -> Option<String> {
+    std::env::var("HOSTNAME")
+        .or_else(|_| std::env::var("COMPUTERNAME"))
+        .ok()
 }
 
 /// Deterministic rollout bucket for a given host and version. The hostname
@@ -701,14 +733,82 @@ fn bucket_from_host_version(host: &str, version: &str) -> u8 {
 mod rollout_tests {
     use super::*;
 
+    // HOSTNAME/COMPUTERNAME are process-global: serialize every test that
+    // reads or mutates them, mirroring the extractor contract test's EnvGuard.
+    static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    struct EnvGuard {
+        _lock: std::sync::MutexGuard<'static, ()>,
+        hostname: Option<std::ffi::OsString>,
+        computername: Option<std::ffi::OsString>,
+    }
+
+    impl EnvGuard {
+        fn lock() -> Self {
+            let lock = ENV_LOCK
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            Self {
+                _lock: lock,
+                hostname: std::env::var_os("HOSTNAME"),
+                computername: std::env::var_os("COMPUTERNAME"),
+            }
+        }
+    }
+
+    impl Drop for EnvGuard {
+        fn drop(&mut self) {
+            for (key, value) in [
+                ("HOSTNAME", &self.hostname),
+                ("COMPUTERNAME", &self.computername),
+            ] {
+                match value {
+                    Some(value) => std::env::set_var(key, value),
+                    None => std::env::remove_var(key),
+                }
+            }
+        }
+    }
+
     #[test]
     fn rollout_boundaries_are_exact() {
         assert!(!in_rollout("9.9.9", 0), "0% reaches nobody");
         assert!(in_rollout("9.9.9", 100), "100% reaches everybody");
     }
 
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn rollout_bucket_uses_system_hostname_when_env_missing() {
+        let _env = EnvGuard::lock();
+        std::env::remove_var("HOSTNAME");
+        std::env::remove_var("COMPUTERNAME");
+
+        let system_host = fs::read_to_string("/proc/sys/kernel/hostname")
+            .expect("Linux exposes the hostname in /proc")
+            .trim()
+            .to_owned();
+        let version = "rollout-regression";
+        let expected = bucket_from_host_version(&system_host, version);
+        let fallback = bucket_from_host_version("aether", version);
+        assert_ne!(
+            expected, fallback,
+            "regression test needs a host whose bucket differs from the constant fallback",
+        );
+
+        let actual = rollout_bucket(version);
+        assert_eq!(
+            actual, expected,
+            "system hostname {system_host:?} must drive the bucket when HOSTNAME/COMPUTERNAME are absent",
+        );
+        assert_ne!(
+            actual, fallback,
+            "bucket must not collapse to the \"aether\" placeholder",
+        );
+    }
+
     #[test]
     fn bucket_is_stable_and_per_version() {
+        let _env = EnvGuard::lock();
         let first = rollout_bucket("1.2.3");
         assert_eq!(first, rollout_bucket("1.2.3"), "same version, same bucket");
         assert!(first < 100);
