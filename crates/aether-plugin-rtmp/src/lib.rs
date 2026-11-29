@@ -113,20 +113,35 @@ impl Plugin for RtmpPlugin {
             HostCommand::Start { task, paths, .. } => {
                 let executable = Self::ffmpeg(Some(&task));
                 let task_id = task.task_id.clone();
+                // `run` moves `task.task_id` into Completed; keep a separate
+                // copy for the worker's Failed report.
+                let worker_task_id = task.task_id.clone();
                 let sender = ctx.sender();
+                let run_sender = sender.clone();
                 let control = Arc::new(TaskControl::new());
                 let progress = shared_progress();
                 let thread_control = control.clone();
                 let thread_progress = progress.clone();
                 thread::spawn(move || {
-                    let _ = run(
-                        sender,
+                    match run(
+                        run_sender,
                         task,
                         paths,
                         thread_control,
                         thread_progress,
                         executable,
-                    );
+                    ) {
+                        Ok(()) => {}
+                        // Cancel is acked by the daemon itself; every plugin
+                        // swallows it here to avoid a Failed(Canceled) race.
+                        Err(RtmpError::Canceled) => {}
+                        Err(error) => {
+                            let _ = sender.send(&PluginEvent::Failed {
+                                task_id: worker_task_id,
+                                error: error.to_plugin_error(),
+                            });
+                        }
+                    }
                 });
                 self.tasks.insert(task_id, TaskRecord { control, progress });
             }
