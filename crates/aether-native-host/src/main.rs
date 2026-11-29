@@ -87,7 +87,10 @@ mod tests {
 
     #[test]
     fn read_error_is_failure() {
-        let error = io::Error::new(io::ErrorKind::InvalidData, "native message has an invalid length");
+        let error = io::Error::new(
+            io::ErrorKind::InvalidData,
+            "native message has an invalid length",
+        );
         let mut output = Vec::new();
         assert_eq!(
             process_result(Err(error), &mut output),

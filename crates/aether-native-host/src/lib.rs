@@ -217,14 +217,18 @@ mod tests {
     fn rejects_malformed_frames() {
         // Zero-length header: a browser-controlled invalid frame, not EOF.
         assert_eq!(
-            read_message(&mut Cursor::new(0_u32.to_ne_bytes())).unwrap_err().kind(),
+            read_message(&mut Cursor::new(0_u32.to_ne_bytes()))
+                .unwrap_err()
+                .kind(),
             std::io::ErrorKind::InvalidData
         );
 
         // Oversized header must fail before allocating the payload.
         let too_large = (MAX_MESSAGE_SIZE as u32 + 1).to_ne_bytes();
         assert_eq!(
-            read_message(&mut Cursor::new(too_large)).unwrap_err().kind(),
+            read_message(&mut Cursor::new(too_large))
+                .unwrap_err()
+                .kind(),
             std::io::ErrorKind::InvalidData
         );
 
