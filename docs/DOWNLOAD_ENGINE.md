@@ -574,7 +574,8 @@ enum ErrorKind {
 - HLS/DASH manifest、torrent、Metalink 都视为不可信输入；限制 XML/JSON 大小与嵌套深度。
 - 校验和是完成条件之一；BT 用 piece hash，HTTP 用服务端 hash/Metalink/BLAKE3。
 - 插件（yt-dlp/SFTP/ffmpeg）以子进程或受控接口运行，不把任意字符串拼进 shell。
-- 代理/认证信息优先放系统 keyring；不写入 SQLite 明文（至少加密/受限权限 0600）。
+- 代理/认证凭据目前与插件设置一起存入权限 0600 的 SQLite `plugin_settings` 表（JSON
+  原文），并在插件进程内明文缓存，不写日志；系统 keyring 是后续设计目标，尚未实现。
 
 ## 15. 性能与低资源
 
