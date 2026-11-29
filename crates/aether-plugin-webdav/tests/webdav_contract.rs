@@ -360,9 +360,8 @@ fn honors_a_per_task_proxy_for_probe_and_download() {
     let proxy = start_server(data.clone());
     let root = temp_dir("task-proxy");
     let url = "webdav://aether-webdav-proxy.invalid/files/file.bin";
-    let task_proxy = Some(
-        ProxyConfig::parse(&format!("http://{}", proxy.addr)).expect("valid proxy config"),
-    );
+    let task_proxy =
+        Some(ProxyConfig::parse(&format!("http://{}", proxy.addr)).expect("valid proxy config"));
 
     let mut plugin = PluginProcess::spawn(manifest(), &executable(), init(&root)).unwrap();
     // Probe carries the Host-resolved proxy for this input (PAC).
@@ -408,7 +407,10 @@ fn honors_a_per_task_proxy_for_probe_and_download() {
             _ => {}
         }
     }
-    assert!(completed, "download through per-task proxy did not complete");
+    assert!(
+        completed,
+        "download through per-task proxy did not complete"
+    );
     assert_eq!(fs::read(staging.join("file.bin")).unwrap(), data);
 
     let targets = proxy.targets();

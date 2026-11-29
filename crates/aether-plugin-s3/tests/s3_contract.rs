@@ -335,7 +335,9 @@ fn probes_and_downloads_through_init_proxy() {
     assert_absolute_targets(&proxy, "Init proxy");
     let auths = proxy.authorizations.lock().unwrap();
     assert!(
-        auths.iter().any(|auth| auth.contains("Credential=AKIDEXAMPLE")),
+        auths
+            .iter()
+            .any(|auth| auth.contains("Credential=AKIDEXAMPLE")),
         "SigV4 Authorization header missing through Init proxy: {auths:?}"
     );
 
@@ -364,13 +366,8 @@ fn probes_and_downloads_through_task_proxy() {
     );
 
     let staging = root.join("staging");
-    let mut task = task_spec_with_proxy(
-        "task-task-proxy",
-        url,
-        proxy.addr,
-        Some(&data),
-        task_proxy,
-    );
+    let mut task =
+        task_spec_with_proxy("task-task-proxy", url, proxy.addr, Some(&data), task_proxy);
     task.settings = settings;
     plugin
         .start_task(task, task_paths(&staging), Budget::default())
@@ -381,7 +378,9 @@ fn probes_and_downloads_through_task_proxy() {
     assert_absolute_targets(&proxy, "task proxy");
     let auths = proxy.authorizations.lock().unwrap();
     assert!(
-        auths.iter().any(|auth| auth.contains("Credential=AKIDEXAMPLE")),
+        auths
+            .iter()
+            .any(|auth| auth.contains("Credential=AKIDEXAMPLE")),
         "SigV4 Authorization header missing through task proxy: {auths:?}"
     );
 
@@ -416,13 +415,7 @@ fn task_proxy_overrides_a_dead_init_proxy() {
     );
 
     let staging = root.join("staging");
-    let mut task = task_spec_with_proxy(
-        "task-precedence",
-        url,
-        dead,
-        Some(&data),
-        task_proxy,
-    );
+    let mut task = task_spec_with_proxy("task-precedence", url, dead, Some(&data), task_proxy);
     task.settings = settings;
     plugin
         .start_task(task, task_paths(&staging), Budget::default())
