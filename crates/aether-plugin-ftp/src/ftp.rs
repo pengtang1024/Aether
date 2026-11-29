@@ -51,6 +51,20 @@ pub struct FtpProbe {
     pub reason: Option<String>,
 }
 
+/// Strip `user:password@` from a URI before it is echoed back in an event.
+/// Mirrors the aria2 plugin's `redact_uri`: only the authority's credential
+/// part is removed; scheme, host, port, path and query are left untouched.
+pub(crate) fn redact_uri(uri: &str) -> String {
+    let Some((scheme, rest)) = uri.split_once("://") else {
+        return uri.to_string();
+    };
+    let authority_end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let Some(at) = rest[..authority_end].rfind('@') else {
+        return uri.to_string();
+    };
+    format!("{scheme}://{}", &rest[at + 1..])
+}
+
 pub fn parse_url(input: &str) -> Result<FtpTarget, FtpError> {
     let url = Url::parse(input)?;
     if !matches!(url.scheme(), "ftp" | "ftps") {
@@ -221,7 +235,7 @@ fn run_inner(
     let _ = sender.send(&PluginEvent::Metadata {
         task_id: task.task_id.clone(),
         metadata: Metadata {
-            final_url: task.url.clone(),
+            final_url: redact_uri(&task.url),
             size: total,
             etag: None,
             content_type: None,
@@ -486,5 +500,40 @@ impl FtpError {
             Self::Sdk(error) => PluginError::new(ErrorKind::Internal, error.to_string()),
             Self::Protocol(message) => PluginError::new(ErrorKind::Protocol, message.clone()),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::redact_uri;
+
+    #[test]
+    fn redacts_uri_credentials() {
+        assert_eq!(
+            redact_uri("ftp://user:pass@host:21/dir/file"),
+            "ftp://host:21/dir/file"
+        );
+        // A password may itself contain '@': the last '@' in the authority
+        // separates credentials from the host.
+        assert_eq!(
+            redact_uri("ftp://user:p@ss@host:21/dir/file"),
+            "ftp://host:21/dir/file"
+        );
+        // Query text after '?' must be kept verbatim, including '@'.
+        assert_eq!(
+            redact_uri("ftps://alice:s3%40cret@example.test:990/a?token=x@y"),
+            "ftps://example.test:990/a?token=x@y"
+        );
+        // A username with no password is still a credential and must go.
+        assert_eq!(redact_uri("ftp://user@host/"), "ftp://host/");
+    }
+
+    #[test]
+    fn keeps_credential_free_uri_byte_identical() {
+        assert_eq!(
+            redact_uri("ftp://host/pub/file.bin"),
+            "ftp://host/pub/file.bin"
+        );
+        assert_eq!(redact_uri("not a uri"), "not a uri");
     }
 }

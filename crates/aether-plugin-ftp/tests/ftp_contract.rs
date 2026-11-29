@@ -10,8 +10,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use aether_plugin_sdk::checksum::sha256_bytes;
 use aether_plugin_sdk::{
-    current_platform_key, Budget, Checksum, ChecksumAlgorithm, Init, LogLevel, PluginEvent,
-    PluginManifest, PluginProcess, TaskPaths, TaskSpec, API_VERSION,
+    current_platform_key, Budget, Checksum, ChecksumAlgorithm, Init, LogLevel, Metadata,
+    PluginEvent, PluginManifest, PluginProcess, TaskPaths, TaskSpec, API_VERSION,
 };
 
 const PLUGIN_ID: &str = "ftp";
@@ -212,9 +212,49 @@ fn start_task(plugin: &mut PluginProcess, url: String, staging: PathBuf, checksu
         .unwrap();
 }
 
+/// Every event carrying a URL must have the embedded credentials stripped,
+/// while still exposing the host and file path needed for display.
+fn assert_event_has_no_credentials(event: &PluginEvent) {
+    match event {
+        PluginEvent::Metadata { metadata, .. } => assert_metadata_has_no_credentials(metadata),
+        // Defensive: a Failed frame must not start echoing the URL either.
+        PluginEvent::Failed { error, .. } => {
+            assert!(
+                !error.message.contains("pass@") && !error.message.contains("user:"),
+                "Failed frame leaked credentials: {}",
+                error.message
+            );
+        }
+        _ => {}
+    }
+}
+
+fn assert_metadata_has_no_credentials(metadata: &Metadata) {
+    let final_url = &metadata.final_url;
+    assert!(
+        !final_url.contains("pass@"),
+        "final_url leaked credentials: {final_url}"
+    );
+    assert!(
+        !final_url.contains("user:"),
+        "final_url leaked credentials: {final_url}"
+    );
+    // Redaction must only drop the `user:pass@` part, not host or path.
+    assert!(
+        final_url.contains("127.0.0.1"),
+        "final_url lost the host: {final_url}"
+    );
+    assert!(
+        final_url.contains("file.bin"),
+        "final_url lost the path: {final_url}"
+    );
+}
+
 fn wait_for_completed(plugin: &mut PluginProcess) {
     for _ in 0..100 {
-        match plugin.recv_event(Duration::from_secs(2)).unwrap() {
+        let event = plugin.recv_event(Duration::from_secs(2)).unwrap();
+        assert_event_has_no_credentials(&event);
+        match event {
             PluginEvent::Completed { task_id, .. } if task_id == "task-1" => return,
             PluginEvent::Failed { task_id, error } if task_id == "task-1" => {
                 panic!("task failed: {error:?}")
