@@ -237,8 +237,11 @@ make deb     # dist/aether_0.1.0_amd64.deb
 sudo apt install ./dist/aether_0.1.0_amd64.deb
 ```
 
-`.deb` 在 Ubuntu 24.04 上构建，要求 glibc 2.39+；macOS 包为 universal（arm64 + x86_64），
-但未做 Apple notarization。Windows 安装器由 Inno Setup 生成，便携版解压即用。
+`.deb` 的最低 glibc 由构建产物探测后写入 `Depends`：`make deb` 用
+`objdump -T target/release/aether` 取最高 `GLIBC_*` 符号版本，探测不到时默认 2.39；
+CI 用 ubuntu-24.04 准备版本信息，产物在 ubuntu-22.04 / 22.04-arm 上构建。
+macOS 包为 universal（arm64 + x86_64），但未做 Apple notarization。Windows
+安装器由 Inno Setup 生成，便携版解压即用。
 
 ### 应用图标规范
 
