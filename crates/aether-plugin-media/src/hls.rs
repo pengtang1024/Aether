@@ -430,12 +430,24 @@ fn download_live(
     let mut first_batch = true;
     let mut idle_polls = 0_u64;
     let mut failures = 0_u32;
+    let mut last_poll_failed = false;
     let mut idle_finished = false;
 
     loop {
         match writer.append(&media, control) {
             Ok(added) => {
-                idle_polls = if added > 0 { 0 } else { idle_polls + 1 };
+                if last_poll_failed {
+                    // The previous refresh failed, so `media` is stale and
+                    // this append sees no new segment regardless of publisher
+                    // activity. Reset the streak instead of counting it as
+                    // idle, otherwise consecutive network failures would
+                    // trigger a normal idle completion before the failure
+                    // threshold and mask the outage.
+                    last_poll_failed = false;
+                    idle_polls = 0;
+                } else {
+                    idle_polls = if added > 0 { 0 } else { idle_polls + 1 };
+                }
                 snapshot.downloaded = writer.offset;
                 snapshot.chunks_done = writer.segments as u32;
                 let throttled = last_progress.elapsed() >= PROGRESS_INTERVAL;
@@ -482,6 +494,7 @@ fn download_live(
             }
             Err(error) => {
                 failures += 1;
+                last_poll_failed = true;
                 if failures > LIVE_PLAYLIST_MAX_FAILURES {
                     return Err(MediaError::Network(format!(
                         "live playlist refresh failed {failures} times in a row: {error}"
@@ -1331,5 +1344,161 @@ mod tests {
             custom.playlist_hits,
             default.playlist_hits
         );
+    }
+
+    /// Live fixture whose playlist route succeeds exactly once (so the
+    /// end-to-end `download()` path can enter the live loop) and then returns
+    /// HTTP 500 on every refresh. Segment routes serve fixed bytes.
+    fn start_failing_live_fixture(playlist: &str) -> (SocketAddr, Arc<AtomicUsize>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let playlist = playlist.to_string();
+        let hits = Arc::new(AtomicUsize::new(0));
+        let thread_hits = hits.clone();
+        thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(mut stream) = stream else { continue };
+                let playlist = playlist.clone();
+                let hits = thread_hits.clone();
+                thread::spawn(move || {
+                    let mut request = Vec::new();
+                    let mut buffer = [0_u8; 1024];
+                    let path = loop {
+                        let read = match stream.read(&mut buffer) {
+                            Ok(0) | Err(_) => return,
+                            Ok(read) => read,
+                        };
+                        request.extend_from_slice(&buffer[..read]);
+                        if request.windows(4).any(|window| window == b"\r\n\r\n") {
+                            break String::from_utf8_lossy(&request)
+                                .lines()
+                                .next()
+                                .and_then(|line| line.split_whitespace().nth(1))
+                                .unwrap_or("")
+                                .to_string();
+                        }
+                    };
+                    let (status, content_type, body): (&str, &str, Vec<u8>) =
+                        if path == "/live.m3u8" {
+                            let count = hits.fetch_add(1, Ordering::SeqCst) + 1;
+                            if count == 1 {
+                                (
+                                    "200 OK",
+                                    "application/vnd.apple.mpegurl",
+                                    playlist.into_bytes(),
+                                )
+                            } else {
+                                (
+                                    "500 Internal Server Error",
+                                    "text/plain",
+                                    b"playlist refresh unavailable".to_vec(),
+                                )
+                            }
+                        } else if path == "/seg0.ts" {
+                            ("200 OK", "video/mp2t", b"first-segment".to_vec())
+                        } else if path == "/seg1.ts" {
+                            ("200 OK", "video/mp2t", b"second-segment".to_vec())
+                        } else {
+                            ("404 Not Found", "text/plain", b"not found".to_vec())
+                        };
+                    let header = format!(
+                        "HTTP/1.1 {status}\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                        body.len()
+                    );
+                    let _ = stream.write_all(header.as_bytes());
+                    let _ = stream.write_all(&body);
+                });
+            }
+        });
+        (addr, hits)
+    }
+
+    /// Regression test for the idle/failure race: with an idle limit of 3 and
+    /// a failure threshold of 5, the pre-fix loop ended as `Completed(idle)`
+    /// after three consecutive failed refreshes, hiding the network outage.
+    /// The task must instead emit `Failed(Network)` once the failure threshold
+    /// is exceeded, and must never report idle completion.
+    #[test]
+    fn live_task_fails_on_network_before_idle_limit() {
+        let playlist = "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:2\n#EXT-X-MEDIA-SEQUENCE:0\n#EXTINF:2.0,\nseg0.ts\n#EXTINF:2.0,\nseg1.ts\n";
+        let (addr, hits) = start_failing_live_fixture(playlist);
+        let root = std::env::temp_dir().join(format!(
+            "aether-hls-failure-{}-{:?}",
+            std::process::id(),
+            Instant::now()
+        ));
+        let task = TaskSpec {
+            task_id: "live-failure".into(),
+            url: format!("http://{addr}/live.m3u8"),
+            filename: None,
+            settings: serde_json::json!({
+                "hls_live_interval_ms": 500,
+                "hls_live_idle_polls": 3,
+            }),
+            plugin_state: None,
+            expected_size: None,
+            checksum: None,
+            proxy: None,
+        };
+        let paths = TaskPaths {
+            staging: root.join("staging"),
+            final_dir: root.join("final"),
+        };
+        let bytes = Arc::new(Mutex::new(Vec::new()));
+        let control = Arc::new(TaskControl::new());
+
+        let (tx, rx) = std::sync::mpsc::channel();
+        let control_thread = control.clone();
+        let bytes_thread = bytes.clone();
+        std::thread::spawn(move || {
+            download(
+                PluginSender::new(Box::new(SharedEventWriter(bytes_thread))),
+                reqwest::blocking::Client::new(),
+                task,
+                paths,
+                control_thread,
+                aether_plugin_sdk::task::shared_progress(),
+            );
+            let _ = tx.send(());
+        });
+        if rx.recv_timeout(Duration::from_secs(10)).is_err() {
+            control.cancel();
+            panic!("live task with persistent refresh failures did not terminate");
+        }
+
+        let snapshot = bytes.lock().unwrap().clone();
+        let mut cursor = std::io::Cursor::new(snapshot);
+        let mut failed = None;
+        let mut completed = false;
+        loop {
+            let frame: PluginEvent = match ipc::read_frame(&mut cursor) {
+                Ok(Some(event)) => event,
+                Ok(None) | Err(_) => break,
+            };
+            match frame {
+                PluginEvent::Failed { error, .. } => failed = Some(error),
+                PluginEvent::Completed { .. } => completed = true,
+                _ => {}
+            }
+        }
+        assert!(!completed, "failed refreshes must never complete as idle");
+        let error = failed.expect("network failures must emit Failed");
+        assert_eq!(error.kind, aether_plugin_sdk::ErrorKind::Connect);
+        assert!(
+            error.message.contains(&format!(
+                "live playlist refresh failed {} times in a row",
+                LIVE_PLAYLIST_MAX_FAILURES + 1
+            )),
+            "unexpected failure message: {}",
+            error.message
+        );
+        assert_eq!(
+            hits.load(Ordering::SeqCst),
+            LIVE_PLAYLIST_MAX_FAILURES as usize + 2,
+            "one initial fetch plus {} failed refreshes must reach the threshold",
+            LIVE_PLAYLIST_MAX_FAILURES + 1
+        );
+
+        fs::remove_dir_all(&root).ok();
     }
 }
