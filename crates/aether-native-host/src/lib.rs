@@ -123,22 +123,47 @@ fn safe_scheme(url: &str) -> bool {
     )
 }
 
+/// Resolve the daemon executable without ever relying on PATH/CWD lookup.
+///
+/// Only an explicit AETHER_DAEMON absolute path or the verified sibling next
+/// to this executable is accepted. A bare name is rejected: Command::new on a
+/// bare name searches PATH (and on Windows the current directory), which
+/// could silently run an attacker's same-named binary with null stdio.
+pub(crate) fn resolve_daemon_path() -> Result<std::path::PathBuf, String> {
+    if let Some(configured) = std::env::var_os("AETHER_DAEMON") {
+        if configured.is_empty() {
+            return Err("AETHER_DAEMON is set but empty".into());
+        }
+        let path = std::path::PathBuf::from(configured);
+        if !path.is_absolute() {
+            return Err(format!(
+                "AETHER_DAEMON must be an absolute path, got {}",
+                path.display()
+            ));
+        }
+        if !path.is_file() {
+            return Err(format!("AETHER_DAEMON is not a file: {}", path.display()));
+        }
+        return Ok(path);
+    }
+
+    let daemon_name = format!("aether-daemon{}", std::env::consts::EXE_SUFFIX);
+    let sibling = std::env::current_exe()
+        .ok()
+        .and_then(|path| path.parent().map(|parent| parent.join(daemon_name)))
+        .filter(|path| path.is_file());
+    sibling.ok_or_else(|| {
+        "aether-daemon was not found next to the host; set AETHER_DAEMON to an absolute path".into()
+    })
+}
+
 fn connect() -> Result<aether_daemon::Client, String> {
     let socket = aether_daemon::client::default_socket();
     if let Ok(client) = aether_daemon::Client::connect(&socket) {
         return Ok(client);
     }
 
-    let daemon = std::env::var("AETHER_DAEMON").unwrap_or_else(|_| {
-        let daemon_name = format!("aether-daemon{}", std::env::consts::EXE_SUFFIX);
-        let sibling = std::env::current_exe()
-            .ok()
-            .and_then(|path| path.parent().map(|parent| parent.join(daemon_name)))
-            .filter(|path| path.is_file());
-        sibling
-            .map(|path| path.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "aether-daemon".into())
-    });
+    let daemon = resolve_daemon_path()?;
     let home = std::env::var(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
         .unwrap_or_else(|_| ".".into());
     let download_dir =
@@ -186,5 +211,55 @@ mod tests {
         assert!(safe_scheme("magnet:?xt=urn:btih:x"));
         assert!(!safe_scheme("javascript:alert(1)"));
         assert!(!safe_scheme("file:///etc/passwd"));
+    }
+
+    #[test]
+    fn rejects_malformed_frames() {
+        // Zero-length header: a browser-controlled invalid frame, not EOF.
+        assert_eq!(
+            read_message(&mut Cursor::new(0_u32.to_ne_bytes())).unwrap_err().kind(),
+            std::io::ErrorKind::InvalidData
+        );
+
+        // Oversized header must fail before allocating the payload.
+        let too_large = (MAX_MESSAGE_SIZE as u32 + 1).to_ne_bytes();
+        assert_eq!(
+            read_message(&mut Cursor::new(too_large)).unwrap_err().kind(),
+            std::io::ErrorKind::InvalidData
+        );
+
+        // Invalid JSON payload is another browser-controlled InvalidData.
+        let payload = b"not json";
+        let mut frame = (payload.len() as u32).to_ne_bytes().to_vec();
+        frame.extend_from_slice(payload);
+        assert_eq!(
+            read_message(&mut Cursor::new(frame)).unwrap_err().kind(),
+            std::io::ErrorKind::InvalidData
+        );
+
+        // A truncated payload is also an error, not a clean EOF.
+        let mut frame = 8_u32.to_ne_bytes().to_vec();
+        frame.extend_from_slice(b"short");
+        assert_eq!(
+            read_message(&mut Cursor::new(frame)).unwrap_err().kind(),
+            std::io::ErrorKind::UnexpectedEof
+        );
+    }
+
+    #[test]
+    fn rejects_non_absolute_daemon_path() {
+        // Guard the regression: a bare name must never reach Command::new.
+        // Env access is serialized with a mutex so parallel tests don't race.
+        static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _guard = ENV_LOCK.lock().unwrap();
+        let previous = std::env::var_os("AETHER_DAEMON");
+        std::env::set_var("AETHER_DAEMON", "aether-daemon");
+        let result = resolve_daemon_path();
+        match previous {
+            Some(value) => std::env::set_var("AETHER_DAEMON", value),
+            None => std::env::remove_var("AETHER_DAEMON"),
+        }
+        let error = result.expect_err("a bare daemon name must be rejected");
+        assert!(error.contains("absolute"), "unexpected error: {error}");
     }
 }
