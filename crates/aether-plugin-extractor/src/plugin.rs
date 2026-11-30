@@ -115,7 +115,12 @@ impl Plugin for ExtractorPlugin {
                     reason: probe.reason,
                 })?;
             }
-            HostCommand::Start { task, paths, .. } => {
+            HostCommand::Start {
+                task,
+                paths,
+                budget,
+                ..
+            } => {
                 let executable = self.yt_dlp(&task);
                 let task_id = task.task_id.clone();
                 let sender = ctx.sender();
@@ -134,6 +139,7 @@ impl Plugin for ExtractorPlugin {
                         thread_progress,
                         executable,
                         thread_child_pid,
+                        budget,
                     );
                 });
                 self.tasks.insert(
@@ -166,6 +172,12 @@ impl Plugin for ExtractorPlugin {
                     record.child_pid.cont();
                 }
             }
+            // Deliberate no-op: yt-dlp parses `--limit-rate` only at spawn
+            // time, so a mid-run rate change cannot be applied without
+            // restarting the process (and `--no-part` writes straight to the
+            // staging target, making a restart-then-resume unsafe). The Start
+            // budget is consumed once when the child is spawned; dynamic
+            // SetBudget is explicitly out of scope for this plugin.
             HostCommand::SetBudget { .. } => {}
             HostCommand::Snapshot { task_id, .. } => {
                 let Some(record) = self.tasks.get(&task_id) else {

@@ -1,5 +1,6 @@
 //! yt-dlp adapter: probe with `-J`, download with a staging output template.
 
+use std::ffi::OsString;
 use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
@@ -10,8 +11,8 @@ use std::time::{Duration, Instant};
 
 use aether_plugin_sdk::task::{ProgressSnapshot, SharedProgress, TaskControl};
 use aether_plugin_sdk::{
-    Checksum, ChecksumAlgorithm, ErrorKind, FileInfo, PluginError, PluginEvent, PluginSender,
-    TaskPaths, TaskSpec,
+    Budget, Checksum, ChecksumAlgorithm, ErrorKind, FileInfo, PluginError, PluginEvent,
+    PluginSender, TaskPaths, TaskSpec,
 };
 use serde_json::Value;
 use thiserror::Error;
@@ -178,6 +179,7 @@ pub fn run(
     control: Arc<TaskControl>,
     progress: SharedProgress,
     executable: String,
+    budget: Budget,
 ) {
     run_with_child_pid(
         sender,
@@ -187,12 +189,16 @@ pub fn run(
         progress,
         executable,
         ChildPid::new(),
+        budget,
     );
 }
 
 /// Same as [`run`], but shares the running child's PID with the caller so the
 /// plugin command loop can freeze/resume it. `run` keeps its public signature
 /// and simply supplies a private handle.
+// The extra `budget` parameter is required to forward the Start-time rate
+// limit down to spawn; keep the call chain explicit rather than bundling.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn run_with_child_pid(
     sender: PluginSender,
     task: TaskSpec,
@@ -201,6 +207,7 @@ pub(crate) fn run_with_child_pid(
     progress: SharedProgress,
     executable: String,
     child_pid: ChildPid,
+    budget: Budget,
 ) {
     match run_inner(
         &sender,
@@ -210,6 +217,7 @@ pub(crate) fn run_with_child_pid(
         &progress,
         &executable,
         &child_pid,
+        &budget,
     ) {
         Ok(()) => {}
         Err(ExtractError::Canceled) => {}
@@ -232,6 +240,37 @@ impl Drop for ChildPidGuard<'_> {
     }
 }
 
+/// Build the yt-dlp argument vector. Pure so the start-up rate-limit contract
+/// can be tested without spawning a process or touching the network.
+///
+/// Only `download_bps` is mapped: yt-dlp's `--limit-rate` is bytes/second,
+/// the same unit as the SDK budget, so the value is passed through verbatim;
+/// `0` means unlimited and omits the flag. `connections`,
+/// `per_host_connections` and `upload_bps` have no equivalent here.
+/// `--` and the task URL stay the final two arguments.
+///
+/// Scope: the Start budget is consumed once, here, at spawn time. yt-dlp
+/// parses `--limit-rate` only when the process starts, so mid-run
+/// `HostCommand::SetBudget` changes are deliberately NOT applied.
+pub fn build_args(task: &TaskSpec, template: &Path, budget: &Budget) -> Vec<OsString> {
+    let mut args: Vec<OsString> = vec![
+        "--newline".into(),
+        "--no-playlist".into(),
+        "--no-warnings".into(),
+        "--no-part".into(),
+    ];
+    if budget.download_bps > 0 {
+        args.push("--limit-rate".into());
+        args.push(budget.download_bps.to_string().into());
+    }
+    args.push("-o".into());
+    args.push(template.as_os_str().to_owned());
+    args.push("--".into());
+    args.push(task.url.as_str().into());
+    args
+}
+
+#[allow(clippy::too_many_arguments)]
 fn run_inner(
     sender: &PluginSender,
     task: &TaskSpec,
@@ -240,6 +279,7 @@ fn run_inner(
     progress: &SharedProgress,
     executable: &str,
     child_pid: &ChildPid,
+    budget: &Budget,
 ) -> Result<(), ExtractError> {
     if control.is_canceled() {
         return Err(ExtractError::Canceled);
@@ -248,16 +288,7 @@ fn run_inner(
     let template = paths.staging.join("%(title)s.%(ext)s");
 
     let mut child = Command::new(executable)
-        .args([
-            "--newline",
-            "--no-playlist",
-            "--no-warnings",
-            "--no-part",
-            "-o",
-        ])
-        .arg(&template)
-        .arg("--")
-        .arg(&task.url)
+        .args(build_args(task, &template, budget))
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()?;

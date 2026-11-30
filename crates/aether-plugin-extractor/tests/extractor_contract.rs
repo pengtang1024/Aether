@@ -514,3 +514,203 @@ fn cancel_while_paused_does_not_hang() {
     plugin.shutdown().unwrap();
     fs::remove_dir_all(root).ok();
 }
+
+/// The only supported half of the budget contract is start-up rate limiting:
+/// yt-dlp parses `--limit-rate` once, at spawn time. This pure-argument test
+/// needs neither a real yt-dlp binary nor network access.
+#[test]
+fn build_args_inserts_limit_rate_when_download_bps_positive() {
+    let task = TaskSpec {
+        task_id: "budget-task".into(),
+        url: "https://example.com/video".into(),
+        filename: None,
+        settings: serde_json::json!({}),
+        plugin_state: None,
+        expected_size: None,
+        checksum: None,
+        proxy: None,
+    };
+    let template = PathBuf::from("/tmp/staging/%(title)s.%(ext)s");
+    let budget = Budget {
+        download_bps: 51_200,
+        ..Budget::default()
+    };
+
+    let args: Vec<String> =
+        aether_plugin_extractor::extractor::build_args(&task, &template, &budget)
+            .iter()
+            .map(|arg| arg.to_string_lossy().into_owned())
+            .collect();
+    let index = args
+        .iter()
+        .position(|arg| arg == "--limit-rate")
+        .expect("positive download_bps must add --limit-rate");
+    assert_eq!(args[index + 1], "51200");
+}
+
+/// A zero download_bps means "no limit": the flag must be absent, so the
+/// default-budget download path stays byte-for-byte identical to before.
+#[test]
+fn build_args_omits_limit_rate_when_download_bps_is_zero() {
+    let task = TaskSpec {
+        task_id: "budget-task".into(),
+        url: "https://example.com/video".into(),
+        filename: None,
+        settings: serde_json::json!({}),
+        plugin_state: None,
+        expected_size: None,
+        checksum: None,
+        proxy: None,
+    };
+    let template = PathBuf::from("/tmp/staging/%(title)s.%(ext)s");
+    let budget = Budget::default();
+
+    let args: Vec<String> =
+        aether_plugin_extractor::extractor::build_args(&task, &template, &budget)
+            .iter()
+            .map(|arg| arg.to_string_lossy().into_owned())
+            .collect();
+    assert!(
+        !args.iter().any(|arg| arg == "--limit-rate"),
+        "download_bps=0 must not pass --limit-rate, got {args:?}"
+    );
+}
+
+/// The `--` separator and the URL must remain the last two arguments in both
+/// budget modes, otherwise the fake/real yt-dlp argument parsing breaks.
+#[test]
+fn build_args_keeps_separator_and_url_last() {
+    let task = TaskSpec {
+        task_id: "budget-task".into(),
+        url: "https://example.com/video".into(),
+        filename: None,
+        settings: serde_json::json!({}),
+        plugin_state: None,
+        expected_size: None,
+        checksum: None,
+        proxy: None,
+    };
+    let template = PathBuf::from("/tmp/staging/%(title)s.%(ext)s");
+
+    for budget in [
+        Budget::default(),
+        Budget {
+            download_bps: 4_200_000,
+            ..Budget::default()
+        },
+    ] {
+        let args: Vec<String> =
+            aether_plugin_extractor::extractor::build_args(&task, &template, &budget)
+                .iter()
+                .map(|arg| arg.to_string_lossy().into_owned())
+                .collect();
+        assert_eq!(args[args.len() - 2], "--");
+        assert_eq!(args[args.len() - 1], "https://example.com/video");
+        let o = args
+            .iter()
+            .position(|arg| arg == "-o")
+            .expect("-o must be present");
+        assert_eq!(args[o + 1], template.to_string_lossy());
+    }
+}
+
+/// Fake yt-dlp that records every argument (one per line) before behaving
+/// like FAKE_YTDLP. Lets a protocol-level test prove the Start budget reached
+/// the spawned process, with no real binary or network involved.
+fn write_args_recording_fake_ytdlp(root: &Path, arg_log: &Path) -> PathBuf {
+    let log = arg_log.display().to_string();
+    let script = format!(
+        r#"#!/bin/sh
+printf '%s\n' "$@" > '{log}'
+for arg in "$@"; do
+  if [ "$arg" = "-J" ]; then
+    printf '{{"title":"Test Clip","ext":"mp4","filesize":4096}}\n'
+    exit 0
+  fi
+done
+out=""
+prev=""
+for arg in "$@"; do
+  if [ "$prev" = "-o" ]; then
+    out="$arg"
+  fi
+  prev="$arg"
+done
+out=$(printf '%s' "$out" | sed 's/%(title)s/Test Clip/; s/%(ext)s/mp4/')
+mkdir -p "$(dirname "$out")"
+dd if=/dev/zero of="$out" bs=1024 count=4 2>/dev/null
+printf '[download] 100.0%% of 4.00KiB at 1.00MiB/s ETA 00:00\n'
+"#
+    );
+    let fake = root.join("args-recording-fake-ytdlp");
+    fs::write(&fake, script).unwrap();
+    fs::set_permissions(&fake, fs::Permissions::from_mode(0o755)).unwrap();
+    fake
+}
+
+/// Protocol-level proof that `HostCommand::Start`'s `budget.download_bps` is
+/// forwarded all the way to the spawned yt-dlp process. The fake records its
+/// argv; we assert it received `--limit-rate 51200`. Uses the real plugin
+/// process and SDK wire protocol, but no real yt-dlp and no network.
+#[test]
+fn start_with_positive_budget_passes_limit_rate_to_spawned_ytdlp() {
+    let root = temp_dir("start-budget");
+    let arg_log = root.join("args.log");
+    let fake = write_args_recording_fake_ytdlp(&root, &arg_log);
+
+    let mut plugin = PluginProcess::spawn(manifest(), &executable(), init(&root)).unwrap();
+    plugin
+        .start_task(
+            TaskSpec {
+                task_id: "budget-task".into(),
+                url: "https://example.com/video".into(),
+                filename: None,
+                settings: serde_json::json!({ "yt_dlp_path": fake }),
+                plugin_state: None,
+                expected_size: None,
+                checksum: None,
+                proxy: None,
+            },
+            TaskPaths {
+                staging: root.join("staging"),
+                final_dir: root.join("final"),
+            },
+            Budget {
+                download_bps: 51_200,
+                ..Budget::default()
+            },
+        )
+        .unwrap();
+
+    let mut completed = false;
+    for _ in 0..50 {
+        match plugin.recv_event(Duration::from_secs(2)).unwrap() {
+            PluginEvent::Completed { task_id, .. } if task_id == "budget-task" => {
+                completed = true;
+                break;
+            }
+            PluginEvent::Failed { task_id, error } if task_id == "budget-task" => {
+                panic!("task failed: {error:?}")
+            }
+            _ => {}
+        }
+    }
+    assert!(completed, "task did not complete");
+
+    let argv: Vec<String> = fs::read_to_string(&arg_log)
+        .unwrap()
+        .lines()
+        .map(str::to_owned)
+        .collect();
+    let index = argv
+        .iter()
+        .position(|arg| arg == "--limit-rate")
+        .expect("spawned yt-dlp did not receive --limit-rate");
+    assert_eq!(argv[index + 1], "51200");
+    // The separator and URL must still terminate the argument vector.
+    assert_eq!(argv[argv.len() - 2], "--");
+    assert_eq!(argv[argv.len() - 1], "https://example.com/video");
+
+    plugin.shutdown().unwrap();
+    fs::remove_dir_all(root).ok();
+}
