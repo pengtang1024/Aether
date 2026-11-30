@@ -1,12 +1,15 @@
 //! IPFS/IPNS gateway plugin: resolves content to an HTTP gateway and reuses
 //! the HTTP download engine.
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
+use aether_plugin_http::client::HttpVersion;
 use aether_plugin_sdk::task::{shared_progress, SharedProgress, TaskControl};
 use aether_plugin_sdk::{
-    Budget, Capability, HostCommand, Metadata, Plugin, PluginContext, PluginEvent, SdkError,
+    Budget, Capability, HostCommand, Metadata, Plugin, PluginContext, PluginEvent, ProxyConfig,
+    SdkError,
 };
 use url::Url;
 
@@ -85,13 +88,21 @@ impl Plugin for IpfsPlugin {
     ) -> Result<(), SdkError> {
         match command {
             HostCommand::Probe {
-                request_id, input, ..
+                request_id,
+                input,
+                proxy,
             } => {
                 let gateway = gateway(&serde_json::Value::Null);
                 let (supported, url, filename, reason) = match resolve(&input, &gateway) {
                     Ok(url) => {
-                        let client = aether_plugin_http::client::build_client(init(ctx)?)
-                            .map_err(|error| SdkError::Protocol(error.to_string()))?;
+                        let effective_init = init_for(ctx, &proxy)?;
+                        let client = aether_plugin_http::client::build_client_with_protocol(
+                            &effective_init,
+                            None,
+                            None,
+                            HttpVersion::Auto,
+                        )
+                        .map_err(|error| SdkError::Protocol(error.to_string()))?;
                         let probe = aether_plugin_http::client::probe(&client, &url);
                         (probe.supported, Some(url), probe.filename, probe.reason)
                     }
@@ -130,8 +141,14 @@ impl Plugin for IpfsPlugin {
                     })?;
                     return Ok(());
                 };
-                let client = aether_plugin_http::client::build_client(init(ctx)?)
-                    .map_err(|error| SdkError::Protocol(error.to_string()))?;
+                let effective_init = init_for(ctx, &task.proxy)?;
+                let client = aether_plugin_http::client::build_client_with_protocol(
+                    &effective_init,
+                    None,
+                    None,
+                    HttpVersion::Auto,
+                )
+                .map_err(|error| SdkError::Protocol(error.to_string()))?;
                 let mut task = task;
                 task.url = url;
                 let task_id = task.task_id.clone();
@@ -226,6 +243,43 @@ impl Plugin for IpfsPlugin {
 fn init(ctx: &PluginContext) -> Result<&aether_plugin_sdk::Init, SdkError> {
     ctx.init()
         .ok_or_else(|| SdkError::Protocol("ipfs command before Init".into()))
+}
+
+/// Build a download/probe client honoring the Host-resolved per-task / PAC
+/// proxy. When the effective proxy differs from the process-level default we
+/// clone `Init`, replace its proxy and build from the clone, so the per-task
+/// choice actually reaches the HTTP engine.
+///
+/// Returns an owned `Cow` when the proxy is overridden (so the cloned `Init`
+/// lives long enough to build from) and a borrowed one otherwise. `ipfs` does
+/// not depend on `reqwest` directly, so the client construction stays at the
+/// call sites where the HTTP engine's own return type is in scope.
+fn init_for<'a>(
+    ctx: &'a PluginContext,
+    proxy: &Option<ProxyConfig>,
+) -> Result<Cow<'a, aether_plugin_sdk::Init>, SdkError> {
+    let init = init(ctx)?;
+    let effective = effective_proxy(init.proxy.as_ref(), proxy.as_ref());
+    if effective.as_ref() == init.proxy.as_ref() {
+        Ok(Cow::Borrowed(init))
+    } else {
+        let mut overridden = init.clone();
+        overridden.proxy = effective;
+        Ok(Cow::Owned(overridden))
+    }
+}
+
+/// Pure proxy-decision helper: the Host-resolved per-task (PAC) proxy always
+/// wins, otherwise the process-level `Init.proxy` remains the default. In
+/// particular a task-level `Some(Direct)` overrides an Init `Custom` proxy.
+///
+/// Exposed publicly so `tests/proxy.rs` can verify the override logic without
+/// a network service or observable client internals.
+pub fn effective_proxy(
+    init_proxy: Option<&ProxyConfig>,
+    task_proxy: Option<&ProxyConfig>,
+) -> Option<ProxyConfig> {
+    task_proxy.cloned().or_else(|| init_proxy.cloned())
 }
 
 fn gateway(settings: &serde_json::Value) -> String {
