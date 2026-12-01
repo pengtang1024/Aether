@@ -19,9 +19,12 @@ pub fn cdylib_fake() -> Option<PathBuf> {
     );
     let exe = std::env::current_exe().ok()?;
     let profile_dir = exe.parent()?.parent()?;
-    [profile_dir.join(&name), profile_dir.join("deps").join(&name)]
-        .into_iter()
-        .find(|path| path.is_file())
+    [
+        profile_dir.join(&name),
+        profile_dir.join("deps").join(&name),
+    ]
+    .into_iter()
+    .find(|path| path.is_file())
 }
 
 /// Warning printed when [`cdylib_fake`] found nothing, so a skip is visible

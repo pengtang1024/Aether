@@ -322,8 +322,7 @@ mod tests {
                 "'http://wpad.corp/proxy.pac'",
             )],
         );
-        let Some(pac_proxy) =
-            must_detect_gnome(&pac, "gnome_falls_through_to_socks_and_auto_pac")
+        let Some(pac_proxy) = must_detect_gnome(&pac, "gnome_falls_through_to_socks_and_auto_pac")
         else {
             return;
         };

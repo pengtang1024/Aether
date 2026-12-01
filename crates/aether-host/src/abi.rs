@@ -402,7 +402,9 @@ pub(crate) mod test_stubs {
 
 #[cfg(test)]
 mod tests {
-    use super::test_stubs::{api, disconnected_poll, fake_manifest, process_manifest, timeout_poll};
+    use super::test_stubs::{
+        api, disconnected_poll, fake_manifest, process_manifest, timeout_poll,
+    };
     use super::*;
     use aether_plugin_sdk::SdkError;
 
