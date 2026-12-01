@@ -223,12 +223,48 @@ mod tests {
     }
 
     fn temp_dir(label: &str) -> PathBuf {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
         let dir = std::env::temp_dir().join(format!(
-            "aether-system-proxy-{label}-{}",
+            "aether-system-proxy-{label}-{}-{nanos}",
             std::process::id()
         ));
         fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    /// `detect_gnome` shells out to the stub, and a full-workspace test run
+    /// forks hundreds of processes at once. A transient spawn failure
+    /// (EAGAIN) makes detection return `None` even though the stub is fine —
+    /// that was the one observed `Option::unwrap()` panic. Retry briefly.
+    fn detect_gnome_with_retry(bin: &Path) -> Option<SystemProxy> {
+        for attempt in 0..5 {
+            if let Some(proxy) = detect_gnome(bin) {
+                return Some(proxy);
+            }
+            std::thread::sleep(Duration::from_millis(50 * (attempt + 1)));
+        }
+        None
+    }
+
+    /// Call [`detect_gnome_with_retry`] for a case that must detect a proxy.
+    /// `None` is only tolerated when the stub itself cannot be executed;
+    /// if it answers but detection finds nothing, the test fails instead of
+    /// silently passing (or blindly unwrapping a `None`).
+    fn must_detect_gnome(bin: &Path, test: &str) -> Option<SystemProxy> {
+        let proxy = detect_gnome_with_retry(bin);
+        if proxy.is_none() {
+            assert!(
+                gsettings_get(bin, "org.gnome.system.proxy mode").is_none(),
+                "{test}: the gsettings stub answered but detect_gnome returned None"
+            );
+            eprintln!(
+                "WARNING: {test}: the gsettings stub could not be executed (spawn failure under load?); skipping"
+            );
+        }
+        proxy
     }
 
     #[test]
@@ -242,7 +278,9 @@ mod tests {
                 ("org.gnome.system.proxy.http port", "3128"),
             ],
         );
-        let proxy = detect_gnome(&stub).unwrap();
+        let Some(proxy) = must_detect_gnome(&stub, "gnome_manual_http_proxy") else {
+            return;
+        };
         match proxy {
             SystemProxy::Manual(config) => {
                 assert_eq!(config.url.as_deref(), Some("http://proxy.corp:3128"))
@@ -264,7 +302,12 @@ mod tests {
                 ("org.gnome.system.proxy.socks port", "1080"),
             ],
         );
-        match detect_gnome(&socks).unwrap() {
+        let Some(socks_proxy) =
+            must_detect_gnome(&socks, "gnome_falls_through_to_socks_and_auto_pac")
+        else {
+            return;
+        };
+        match socks_proxy {
             SystemProxy::Manual(config) => {
                 assert_eq!(config.url.as_deref(), Some("socks5://10.0.0.5:1080"))
             }
@@ -279,9 +322,14 @@ mod tests {
                 "'http://wpad.corp/proxy.pac'",
             )],
         );
+        let Some(pac_proxy) =
+            must_detect_gnome(&pac, "gnome_falls_through_to_socks_and_auto_pac")
+        else {
+            return;
+        };
         assert_eq!(
-            detect_gnome(&pac),
-            Some(SystemProxy::Pac("http://wpad.corp/proxy.pac".into()))
+            pac_proxy,
+            SystemProxy::Pac("http://wpad.corp/proxy.pac".into())
         );
 
         // GNOME's "auto" with an empty URL means WPAD: not attempted.
