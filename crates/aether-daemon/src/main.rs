@@ -17,7 +17,7 @@ fn main() -> std::process::ExitCode {
             "  --proxy <URL>             proxy for all transfers\n",
             "  --pac-url <URL>           PAC script URL\n",
             "  --update-url <URL>        app/plugin update manifest\n",
-            "  --update-key <HEX>        Ed25519 update signing key\n",
+            "  --update-key <BASE64>     Ed25519 update signing key (standard base64, 32-byte key)\n",
             "  --update-appimage <PATH>  AppImage to replace on update\n",
             "  --version                 print the version and exit\n",
             "  --help                    print this help and exit\n",
