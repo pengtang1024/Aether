@@ -55,16 +55,38 @@ CONFIGURE = [
 ]
 
 
+# Manifest keys from `aether_plugin_sdk::current_platform_key()`. Everything
+# else must fail loudly: guessing `linux-x86_64` for an unknown architecture
+# stages a package the SDK resolves to `unknown`, so it can never be installed.
+PLATFORM_KEYS = {
+    "linux": {
+        "x86_64": "linux-x86_64",
+        "aarch64": "linux-aarch64",
+    },
+    "windows": {
+        "amd64": "windows-x86_64",
+        "x86_64": "windows-x86_64",
+        "arm64": "windows-arm64",
+        "aarch64": "windows-arm64",
+    },
+}
+
+
 def platform_key() -> str:
     system = platform.system().lower()
     machine = platform.machine().lower()
-    if system == "linux":
-        return "linux-aarch64" if machine in ("aarch64", "arm64") else "linux-x86_64"
-    if system == "windows":
-        return "windows-arm64" if machine in ("arm64", "aarch64") else "windows-x86_64"
     if system == "darwin":
         return "macos-universal"
-    raise SystemExit(f"unsupported platform: {system}/{machine}")
+    keys = PLATFORM_KEYS.get(system)
+    if keys is None:
+        raise SystemExit(f"unsupported platform: {system}/{machine}")
+    try:
+        return keys[machine]
+    except KeyError:
+        supported = ", ".join(sorted(keys))
+        raise SystemExit(
+            f"unsupported {system} architecture: {machine} (supported: {supported})"
+        )
 
 
 def sha256(path: Path) -> str:
