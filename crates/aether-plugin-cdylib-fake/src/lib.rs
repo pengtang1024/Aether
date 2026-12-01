@@ -5,6 +5,10 @@ use aether_plugin_sdk::{
     PluginContext, PluginEvent, SdkError,
 };
 
+/// Test fixture: this embedded copy mirrors a real package's `plugin.json`.
+/// It lists every platform key the SDK can resolve (and the matching library
+/// name per platform) so the fixture stays valid on non-x86_64 hosts instead
+/// of hard-coding `linux-x86_64`.
 const MANIFEST: &str = r#"{
   "id": "abi-fake",
   "name": "ABI fake plugin",
@@ -13,7 +17,13 @@ const MANIFEST: &str = r#"{
   "kind": "cdylib",
   "protocols": ["http"],
   "capabilities": ["network", "filesystem:task"],
-  "executable": {"linux-x86_64": "libaether_plugin_cdylib_fake.so"}
+  "executable": {
+    "linux-x86_64": "libaether_plugin_cdylib_fake.so",
+    "linux-aarch64": "libaether_plugin_cdylib_fake.so",
+    "windows-x86_64": "aether_plugin_cdylib_fake.dll",
+    "windows-arm64": "aether_plugin_cdylib_fake.dll",
+    "macos-universal": "libaether_plugin_cdylib_fake.dylib"
+  }
 }"#;
 
 struct AbiFake;
