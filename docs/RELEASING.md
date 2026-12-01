@@ -33,8 +33,10 @@
 - The `.deb` and AppImage include `LICENSE`, `THIRD_PARTY_NOTICES.md`, every
   text under `LICENSES/` and all staged plugins under
   `/usr/lib/aether/plugins` (`make plugins`).
-- Windows/macOS packages currently contain the Host only; plugin packaging for
-  those platforms is pending.
+- All three platforms ship the same four binaries (`aether`, `aether-daemon`,
+  `aether-cli`, `aether-native-host`) plus the staged plugin tree: Linux under
+  `/usr/lib/aether/plugins`, the Windows portable ZIP in `plugins\`, and the
+  macOS bundle in `Contents/Resources/plugins`.
 
 ## License-bundle gate
 

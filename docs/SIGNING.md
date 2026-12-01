@@ -9,7 +9,7 @@
 > 未签名/adhoc 包；v0.1.0 目前就是这种状态。
 
 > **自动升级密钥不属于本文范围**：更新清单使用独立的 Ed25519 密钥，不属于
-> 代码签名/公证。私钥在 `~/.ssh/aether-update-signing.key`（`0600`），公钥与
+> 代码签名/公证。私钥在 `~/.ssh/aether-update-manifest-signing.key`（`0600`），公钥与
 > 保管/轮换流程见 [UPDATE.md](UPDATE.md) §4.1。
 
 ## 0. 开源项目的现实路径（先看这里）

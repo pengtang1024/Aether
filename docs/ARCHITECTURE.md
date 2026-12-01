@@ -99,12 +99,16 @@ selected, actions
 
 ```
 TaskDetail {
-  header: { name, plugin, protocol, status, progress }
+  header: { name, status, status_text, progress, progress_text,
+            speed, eta, size, path, source, note, torrent }
   sections: [
     Metrics, Chunks, Peers, Logs, Table, Text, FileInfo
   ]
 }
 ```
+
+`plugin` / `protocol` 只在任务行（上一段），详情 header 不带；BT 专属的做种/上传
+文本由 `torrent` 开关决定是否渲染（`src/detail.rs` 的 `TaskDetail` 结构）。
 
 插件管理页：
 

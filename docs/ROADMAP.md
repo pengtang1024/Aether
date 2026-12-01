@@ -621,7 +621,7 @@ daemon (crates/aether-daemon/src/server.rs 门面 + server/{run,requests,schedul
 
 - 发布仅在 `release/*` 分支触发，**分支名必须等于 `Cargo.toml` 版本**
   （如 `release/0.3.0`）；完整流程见 `RELEASING.md`。
-- 更新签名密钥在 `~/.ssh/aether-update-signing.key/.pub`——**绝不入库、
+- 更新签名密钥在 `~/.ssh/aether-update-manifest-signing.key/.pub`——**绝不入库、
   不贴日志**。
 - 教训（`WITHDRAWN_RELEASES.md`）：发布资产缺第三方许可文件会立即撤回；
   `scripts/check-license-bundles.py` 是门禁，别绕过。
