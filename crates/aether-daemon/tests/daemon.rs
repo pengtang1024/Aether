@@ -25,12 +25,53 @@ fn temp_dir(label: &str) -> PathBuf {
     dir
 }
 
-fn fake_binary() -> Option<PathBuf> {
-    let exe = std::env::current_exe().ok()?;
-    let debug_dir = exe.parent()?.parent()?;
-    let name = format!("aether-plugin-fake{}", std::env::consts::EXE_SUFFIX);
-    let path = debug_dir.join(name);
-    path.is_file().then_some(path)
+/// A workspace binary sitting next to the test profile directory.
+///
+/// This suite drives real plugin processes, so it only means something when
+/// `aether-plugin-fake` and `aether-plugin-http` are built. `cargo test
+/// --workspace` builds them (each plugin crate has integration tests, so Cargo
+/// emits the executable next to the test binaries) but a package-scoped
+/// `cargo test -p aether-daemon` does not. A missing binary is a hard failure:
+/// skipping here would report "ok" for a suite that exercised nothing.
+fn built_workspace_binary(name: &str) -> PathBuf {
+    let exe = std::env::current_exe().expect("the test executable has a path");
+    let debug_dir = exe
+        .parent()
+        .and_then(Path::parent)
+        .expect("the test executable lives in <target-dir>/<profile>/deps");
+    let path = debug_dir.join(format!("{name}{}", std::env::consts::EXE_SUFFIX));
+    assert!(
+        path.is_file(),
+        "the `{name}` binary is missing ({}).\n\
+         e2e tests spawn real plugins; build them first: \
+         `cargo build -p aether-plugin-fake -p aether-plugin-http` \
+         (or run `cargo test --workspace`, which builds every member's binaries \
+         before the tests start).",
+        path.display()
+    );
+    path
+}
+
+fn fake_binary() -> PathBuf {
+    built_workspace_binary("aether-plugin-fake")
+}
+
+/// Regression: a clean `cargo test -p aether-daemon` used to run this whole
+/// file green while every e2e case returned early. Missing plugin binaries
+/// must fail with the command that fixes it.
+#[test]
+fn a_missing_e2e_binary_fails_with_build_instructions() {
+    let panic = std::panic::catch_unwind(|| built_workspace_binary("aether-plugin-not-built"));
+    let payload = panic.expect_err("a missing plugin binary must fail, not skip");
+    let message = payload
+        .downcast_ref::<String>()
+        .map(String::as_str)
+        .or_else(|| payload.downcast_ref::<&str>().copied())
+        .expect("the panic payload is a message");
+    assert!(
+        message.contains("cargo build -p aether-plugin-fake -p aether-plugin-http"),
+        "the failure must say how to fix it: {message}"
+    );
 }
 
 struct Daemon {
@@ -53,7 +94,7 @@ impl Daemon {
 }
 
 /// Stage the fake plugin and start a daemon over a private root.
-fn spawn_daemon(label: &str, max_concurrent: usize, max_speed_bps: Option<u64>) -> Option<Daemon> {
+fn spawn_daemon(label: &str, max_concurrent: usize, max_speed_bps: Option<u64>) -> Daemon {
     spawn_daemon_with(label, max_concurrent, max_speed_bps, 5, 30)
 }
 
@@ -63,7 +104,7 @@ fn spawn_daemon_with(
     max_speed_bps: Option<u64>,
     retry_max: u32,
     retry_base_secs: u64,
-) -> Option<Daemon> {
+) -> Daemon {
     spawn_daemon_full(
         label,
         max_concurrent,
@@ -82,7 +123,7 @@ fn spawn_daemon_full(
     retry_max: u32,
     retry_base_secs: u64,
     proxy: Option<&str>,
-) -> Option<Daemon> {
+) -> Daemon {
     spawn_daemon_at(
         temp_dir(label),
         max_concurrent,
@@ -96,22 +137,13 @@ fn spawn_daemon_full(
 
 /// Start a daemon that only stages the real HTTP plugin, for tests that need
 /// actual network behaviour (user agent, DNS servers, IP mode).
-fn spawn_http_daemon(label: &str) -> Option<Daemon> {
+fn spawn_http_daemon(label: &str) -> Daemon {
     spawn_daemon_at(temp_dir(label), 1, None, 5, 30, None, true)
 }
 
-/// Stage the built `aether-plugin-http` binary plus its manifest. Returns
-/// `None` when the binary has not been built yet; the caller skips then.
-fn stage_http_plugin(root: &Path) -> Option<()> {
-    let exe = std::env::current_exe().ok()?;
-    let debug_dir = exe.parent()?.parent()?;
-    let binary = debug_dir.join(format!(
-        "aether-plugin-http{}",
-        std::env::consts::EXE_SUFFIX
-    ));
-    if !binary.is_file() {
-        return None;
-    }
+/// Stage the built `aether-plugin-http` binary plus its manifest.
+fn stage_http_plugin(root: &Path) {
+    let binary = built_workspace_binary("aether-plugin-http");
     let manifest_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("..")
         .join("aether-plugin-http")
@@ -129,7 +161,6 @@ fn stage_http_plugin(root: &Path) -> Option<()> {
         .unwrap()
         .to_string();
     fs::copy(&binary, package.join(relative)).unwrap();
-    Some(())
 }
 
 /// Start a daemon over an existing root; used to simulate a restart.
@@ -142,11 +173,11 @@ fn spawn_daemon_at(
     retry_base_secs: u64,
     proxy: Option<&str>,
     stage_http: bool,
-) -> Option<Daemon> {
+) -> Daemon {
     if stage_http {
-        stage_http_plugin(&root)?;
+        stage_http_plugin(&root);
     } else {
-        let fake = fake_binary()?;
+        let fake = fake_binary();
         let package = root.join("plugins").join("fake");
         fs::create_dir_all(package.join("bin")).unwrap();
         let executable_name = format!("aether-plugin-fake{}", std::env::consts::EXE_SUFFIX);
@@ -187,11 +218,11 @@ fn spawn_daemon_at(
         rpc_listen: None,
     };
     let handle = thread::spawn(move || aether_daemon::run(config));
-    Some(Daemon {
+    Daemon {
         root,
         socket,
         handle,
-    })
+    }
 }
 
 fn connect(socket: &Path) -> Client {
@@ -239,10 +270,7 @@ fn final_file(root: &Path, task_id: &str) -> PathBuf {
 
 #[test]
 fn daemon_adds_lists_and_completes_a_task() {
-    let Some(daemon) = spawn_daemon("run", 1, None) else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon("run", 1, None);
     let root = daemon.root.clone();
     let socket = daemon.socket.clone();
 
@@ -283,10 +311,7 @@ fn daemon_adds_lists_and_completes_a_task() {
 
 #[test]
 fn daemon_queues_tasks_beyond_max_concurrent() {
-    let Some(daemon) = spawn_daemon("queue", 1, None) else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon("queue", 1, None);
     let socket = daemon.socket.clone();
 
     let mut client = connect(&socket);
@@ -328,10 +353,7 @@ fn daemon_queues_tasks_beyond_max_concurrent() {
 #[test]
 fn daemon_applies_scheduler_limits_from_settings() {
     // Boot with room for four so the settings page has something to change.
-    let Some(daemon) = spawn_daemon("limits", 4, None) else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon("limits", 4, None);
     let socket = daemon.socket.clone();
     let mut client = connect(&socket);
 
@@ -410,10 +432,7 @@ fn daemon_applies_scheduler_limits_from_settings() {
 
 #[test]
 fn daemon_injects_the_global_ffmpeg_path_into_tasks() {
-    let Some(daemon) = spawn_daemon("ffmpeg", 1, None) else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon("ffmpeg", 1, None);
     let socket = daemon.socket.clone();
 
     let mut client = connect(&socket);
@@ -457,10 +476,7 @@ fn daemon_injects_the_global_ffmpeg_path_into_tasks() {
 
 #[test]
 fn daemon_resume_restarts_a_failed_task() {
-    let Some(daemon) = spawn_daemon("resume", 1, None) else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon("resume", 1, None);
     let socket = daemon.socket.clone();
 
     let mut client = connect(&socket);
@@ -491,10 +507,7 @@ fn daemon_resume_restarts_a_failed_task() {
 
 #[test]
 fn daemon_cancel_moves_a_running_task_to_canceled() {
-    let Some(daemon) = spawn_daemon("cancel", 1, None) else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon("cancel", 1, None);
     let socket = daemon.socket.clone();
 
     let mut client = connect(&socket);
@@ -521,10 +534,7 @@ fn daemon_cancel_moves_a_running_task_to_canceled() {
 
 #[test]
 fn daemon_pauses_and_resumes() {
-    let Some(daemon) = spawn_daemon("pause", 1, None) else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon("pause", 1, None);
     let socket = daemon.socket.clone();
 
     let mut client = connect(&socket);
@@ -557,10 +567,7 @@ fn summarize(value: Value) -> usize {
 
 #[test]
 fn daemon_lists_tasks() {
-    let Some(daemon) = spawn_daemon("list", 1, None) else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon("list", 1, None);
     let socket = daemon.socket.clone();
 
     let mut client = connect(&socket);
@@ -574,10 +581,7 @@ fn daemon_lists_tasks() {
 
 #[test]
 fn daemon_auto_retries_a_retryable_failure_and_recovers() {
-    let Some(daemon) = spawn_daemon_with("retry", 1, None, 5, 1) else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon_with("retry", 1, None, 5, 1);
     let socket = daemon.socket.clone();
 
     let mut client = connect(&socket);
@@ -603,10 +607,7 @@ fn daemon_auto_retries_a_retryable_failure_and_recovers() {
 
 #[test]
 fn daemon_stops_retrying_after_the_cap() {
-    let Some(daemon) = spawn_daemon_with("retrycap", 1, None, 1, 1) else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon_with("retrycap", 1, None, 1, 1);
     let socket = daemon.socket.clone();
 
     let mut client = connect(&socket);
@@ -661,10 +662,7 @@ fn daemon_stops_retrying_after_the_cap() {
 
 #[test]
 fn daemon_does_not_retry_a_permanent_failure() {
-    let Some(daemon) = spawn_daemon_with("retrypermanent", 1, None, 5, 1) else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon_with("retrypermanent", 1, None, 5, 1);
     let socket = daemon.socket.clone();
 
     let mut client = connect(&socket);
@@ -709,10 +707,7 @@ fn daemon_does_not_retry_a_permanent_failure() {
 
 #[test]
 fn daemon_clears_staging_after_a_permanent_disk_full_failure() {
-    let Some(daemon) = spawn_daemon_with("diskfullstaging", 1, None, 5, 1) else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon_with("diskfullstaging", 1, None, 5, 1);
     let socket = daemon.socket.clone();
     let root = daemon.root.clone();
 
@@ -747,10 +742,7 @@ fn daemon_clears_staging_after_a_permanent_disk_full_failure() {
 
 #[test]
 fn daemon_canceled_task_stops_the_retry_cycle() {
-    let Some(daemon) = spawn_daemon_with("retrycancel", 1, None, 5, 1) else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon_with("retrycancel", 1, None, 5, 1);
     let socket = daemon.socket.clone();
 
     let mut client = connect(&socket);
@@ -777,10 +769,7 @@ fn daemon_canceled_task_stops_the_retry_cycle() {
 
 #[test]
 fn daemon_deletes_terminal_tasks_but_keeps_files() {
-    let Some(daemon) = spawn_daemon("delete", 1, None) else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon("delete", 1, None);
     let socket = daemon.socket.clone();
 
     let mut client = connect(&socket);
@@ -825,10 +814,7 @@ fn daemon_deletes_terminal_tasks_but_keeps_files() {
 
 #[test]
 fn daemon_exposes_task_logs() {
-    let Some(daemon) = spawn_daemon("logs", 1, None) else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon("logs", 1, None);
     let socket = daemon.socket.clone();
 
     let mut client = connect(&socket);
@@ -864,10 +850,7 @@ fn daemon_exposes_task_logs() {
 
 #[test]
 fn daemon_updates_and_persists_proxy_settings() {
-    let Some(daemon) = spawn_daemon("settings", 1, None) else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon("settings", 1, None);
     let socket = daemon.socket.clone();
     let settings_path = daemon.root.join("downloads/.aether/settings.json");
 
@@ -923,12 +906,7 @@ fn daemon_updates_and_persists_proxy_settings() {
 
 #[test]
 fn daemon_uses_the_proxy_from_the_environment() {
-    let Some(daemon) =
-        spawn_daemon_full("proxy-env", 1, None, 5, 30, Some("socks5://127.0.0.1:1080"))
-    else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon_full("proxy-env", 1, None, 5, 30, Some("socks5://127.0.0.1:1080"));
     let socket = daemon.socket.clone();
 
     let mut client = connect(&socket);
@@ -948,10 +926,7 @@ fn daemon_uses_the_proxy_from_the_environment() {
 
 #[test]
 fn daemon_honors_the_destination_directory() {
-    let Some(daemon) = spawn_daemon("target-dir", 1, None) else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon("target-dir", 1, None);
     let root = daemon.root.clone();
     let socket = daemon.socket.clone();
 
@@ -1005,10 +980,7 @@ fn daemon_honors_the_destination_directory() {
 
 #[test]
 fn daemon_resolves_pac_per_url() {
-    let Some(daemon) = spawn_daemon("pac", 1, None) else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon("pac", 1, None);
     let socket = daemon.socket.clone();
 
     let mut client = connect(&socket);
@@ -1081,10 +1053,7 @@ fn daemon_resolves_pac_per_url() {
 #[test]
 fn daemon_resumes_pending_retries_after_a_restart() {
     let root = temp_dir("retryrestart");
-    let Some(daemon) = spawn_daemon_at(root.clone(), 1, None, 1, 2, None, false) else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon_at(root.clone(), 1, None, 1, 2, None, false);
     let socket = daemon.socket.clone();
 
     let mut client = connect(&socket);
@@ -1107,10 +1076,7 @@ fn daemon_resumes_pending_retries_after_a_restart() {
     daemon.stop();
 
     // The restarted daemon must pick the schedule up and run the retry.
-    let Some(daemon) = spawn_daemon_at(root, 1, None, 1, 2, None, false) else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon_at(root, 1, None, 1, 2, None, false);
     let socket = daemon.socket.clone();
     let mut client = connect(&socket);
 
@@ -1144,10 +1110,7 @@ fn daemon_resumes_pending_retries_after_a_restart() {
 
 #[test]
 fn daemon_manual_resume_drops_a_pending_retry() {
-    let Some(daemon) = spawn_daemon_at(temp_dir("retryresume"), 1, None, 5, 60, None, false) else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon_at(temp_dir("retryresume"), 1, None, 5, 60, None, false);
     let socket = daemon.socket.clone();
 
     let mut client = connect(&socket);
@@ -1274,10 +1237,7 @@ fn daemon_follows_the_desktop_proxy() {
 
 #[test]
 fn daemon_promotes_queued_tasks_by_priority() {
-    let Some(daemon) = spawn_daemon("priority", 1, None) else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon("priority", 1, None);
     let socket = daemon.socket.clone();
 
     let mut client = connect(&socket);
@@ -1325,10 +1285,7 @@ fn daemon_promotes_queued_tasks_by_priority() {
 
 #[test]
 fn plugin_toggles_persist_and_refuse_running_work() {
-    let Some(daemon) = spawn_daemon("plugins", 1, None) else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon("plugins", 1, None);
     let root = daemon.root.clone();
     let socket = daemon.socket.clone();
 
@@ -1369,8 +1326,7 @@ fn plugin_toggles_persist_and_refuse_running_work() {
     drop(client);
     daemon.stop();
 
-    let restarted =
-        spawn_daemon_at(root, 1, None, 5, 30, None, false).expect("restart over the existing root");
+    let restarted = spawn_daemon_at(root, 1, None, 5, 30, None, false);
     let mut client = connect(&restarted.socket);
     assert!(!client.plugins().unwrap()[0].enabled);
 
@@ -1384,10 +1340,7 @@ fn plugin_toggles_persist_and_refuse_running_work() {
 
 #[test]
 fn stats_counts_completed_work_and_disk() {
-    let Some(daemon) = spawn_daemon("stats", 1, None) else {
-        eprintln!("fake plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_daemon("stats", 1, None);
     let mut client = connect(&daemon.socket);
 
     let stats = client.stats().unwrap();
@@ -1583,10 +1536,7 @@ fn clear_requests(stub: &HttpStub) {
 
 #[test]
 fn daemon_hands_the_user_agent_to_http_plugins() {
-    let Some(daemon) = spawn_http_daemon("user-agent") else {
-        eprintln!("http plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_http_daemon("user-agent");
     let socket = daemon.socket.clone();
     let Some(stub) = spawn_http_stub(IpAddr::from([127, 0, 0, 1])) else {
         eprintln!("cannot bind the http stub; skipping");
@@ -1637,10 +1587,7 @@ fn daemon_hands_the_user_agent_to_http_plugins() {
 
 #[test]
 fn daemon_applies_default_headers_to_http_tasks() {
-    let Some(daemon) = spawn_http_daemon("headers") else {
-        eprintln!("http plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_http_daemon("headers");
     let socket = daemon.socket.clone();
     let Some(stub) = spawn_http_stub(IpAddr::from([127, 0, 0, 1])) else {
         eprintln!("cannot bind the http stub; skipping");
@@ -1726,10 +1673,7 @@ fn daemon_applies_default_headers_to_http_tasks() {
 
 #[test]
 fn daemon_schedule_gates_task_starts() {
-    let Some(daemon) = spawn_http_daemon("schedule") else {
-        eprintln!("http plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_http_daemon("schedule");
     let socket = daemon.socket.clone();
     let Some(stub) = spawn_http_stub(IpAddr::from([127, 0, 0, 1])) else {
         eprintln!("cannot bind the http stub; skipping");
@@ -1794,10 +1738,7 @@ fn daemon_schedule_gates_task_starts() {
 
 #[test]
 fn daemon_hands_dns_servers_to_http_plugins() {
-    let Some(daemon) = spawn_http_daemon("dns") else {
-        eprintln!("http plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_http_daemon("dns");
     let socket = daemon.socket.clone();
     let Some(stub) = spawn_http_stub(IpAddr::from([127, 0, 0, 1])) else {
         eprintln!("cannot bind the http stub; skipping");
@@ -1860,10 +1801,7 @@ fn daemon_hands_dns_servers_to_http_plugins() {
 
 #[test]
 fn daemon_ip_mode_rejects_ipv4_targets_in_ipv6_only_mode() {
-    let Some(daemon) = spawn_http_daemon("ip-mode-v6") else {
-        eprintln!("http plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_http_daemon("ip-mode-v6");
     let socket = daemon.socket.clone();
     let Some(stub) = spawn_http_stub(IpAddr::from([127, 0, 0, 1])) else {
         eprintln!("cannot bind the http stub; skipping");
@@ -1898,10 +1836,7 @@ fn daemon_ip_mode_allows_ipv6_targets_in_ipv6_only_mode() {
         eprintln!("IPv6 loopback is not available; skipping");
         return;
     };
-    let Some(daemon) = spawn_http_daemon("ip-mode-v6-ok") else {
-        eprintln!("http plugin binary is not built; skipping");
-        return;
-    };
+    let daemon = spawn_http_daemon("ip-mode-v6-ok");
     let socket = daemon.socket.clone();
     let mut client = connect(&socket);
 

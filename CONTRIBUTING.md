@@ -58,6 +58,12 @@ cargo test --workspace
 
 - 必须跑全量：单包 `cargo test -p X` 通过不代表 workspace fmt 通过。本仓多次出现
   单包测试绿、workspace fmt 失败的情况，不要用单包结果替代全量门禁。
+- `crates/aether-daemon/tests/daemon.rs` 的 e2e 会拉起真实的
+  `aether-plugin-fake` / `aether-plugin-http` 进程。`cargo test --workspace`
+  会构建它们；单独跑 `cargo test -p aether-daemon` 时 Cargo 不构建这两个
+  workspace 成员，需先执行
+  `cargo build -p aether-plugin-fake -p aether-plugin-http`。缺二进制时测试会
+  显式失败并给出该命令，不再静默跳过。
 - 若本机全局 `~/.cargo/config.toml` 的 `target-dir` 指向只读路径，用
   `CARGO_TARGET_DIR=<工作区内临时目录>` 覆盖；验证结束后删除该临时目录。
 - 需要落地格式化时，只对自己改过的已提交文件执行
