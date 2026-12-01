@@ -69,7 +69,10 @@ impl Drop for Daemon {
 }
 
 fn spawn(label: &str, public_key: Option<String>) -> (Daemon, Client) {
-    let root = temp_root(label);
+    spawn_at(label, temp_root(label), public_key)
+}
+
+fn spawn_at(label: &str, root: PathBuf, public_key: Option<String>) -> (Daemon, Client) {
     let socket = endpoint(label, &root);
     let config = DaemonConfig {
         download_dir: root.join("downloads"),
@@ -137,6 +140,18 @@ fn set_version(package: &Path, version: &str) {
     let mut manifest: Value =
         serde_json::from_str(&fs::read_to_string(&manifest_path).unwrap()).unwrap();
     manifest["version"] = Value::String(version.into());
+    fs::write(
+        &manifest_path,
+        serde_json::to_string_pretty(&manifest).unwrap(),
+    )
+    .unwrap();
+}
+
+fn set_api(package: &Path, api: u16) {
+    let manifest_path = package.join("plugin.json");
+    let mut manifest: Value =
+        serde_json::from_str(&fs::read_to_string(&manifest_path).unwrap()).unwrap();
+    manifest["api"] = json!(api);
     fs::write(
         &manifest_path,
         serde_json::to_string_pretty(&manifest).unwrap(),
@@ -409,6 +424,44 @@ fn external_process_policy_is_reported_per_plugin() {
         .unwrap();
     let plugins = client.plugins().unwrap();
     assert!(!plugin_field(&plugins, "spawner").unwrap().blocked);
+
+    client.shutdown().unwrap();
+}
+
+/// A package the Host refuses (SDK api drift) must not vanish silently: the
+/// `plugins` report lists it with the reason, which is what `aether-cli diag`
+/// turns into user-visible diagnostics.
+#[test]
+fn plugins_report_lists_manifests_the_host_skipped() {
+    let root = temp_root("skipped");
+    let stale = write_package(&root.join("plugins"), "stale");
+    set_api(&stale, 1);
+    let (_daemon, mut client) = spawn_at("skipped", root, None);
+
+    let report = client
+        .call("plugins", None, None, None, None, json!({}))
+        .unwrap();
+    let skipped = report["skipped_plugins"]
+        .as_array()
+        .expect("plugins report carries skipped_plugins");
+    assert_eq!(skipped.len(), 1, "one refused manifest: {skipped:?}");
+    assert_eq!(
+        skipped[0]["path"].as_str().unwrap(),
+        stale.join("plugin.json").to_string_lossy()
+    );
+    assert!(
+        skipped[0]["error"]
+            .as_str()
+            .unwrap()
+            .contains("does not match SDK api"),
+        "the skip reason must name the version drift: {skipped:?}"
+    );
+    // It is skipped, not silently registered with a broken manifest.
+    assert!(client
+        .plugins()
+        .unwrap()
+        .iter()
+        .all(|plugin| plugin.id != "stale"));
 
     client.shutdown().unwrap();
 }

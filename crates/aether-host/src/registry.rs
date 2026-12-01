@@ -21,9 +21,22 @@ impl PluginEntry {
     }
 }
 
+/// A package whose `plugin.json` the Host refused to load.
+///
+/// Without this record the plugin simply disappears from the registry: the
+/// only trace is a stderr line, and the UI/diagnostics have no way to explain
+/// why a working-looking plugin is unavailable (an SDK API bump is the common
+/// cause when plugin and Host versions drift).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SkippedPlugin {
+    pub path: PathBuf,
+    pub error: String,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct PluginRegistry {
     plugins: BTreeMap<String, PluginEntry>,
+    skipped: Vec<SkippedPlugin>,
 }
 
 impl PluginRegistry {
@@ -46,7 +59,16 @@ impl PluginRegistry {
                 {
                     Ok(manifest) => manifest,
                     Err(error) => {
-                        eprintln!("aether-host: skipping {}: {error}", manifest_path.display());
+                        // WARN, not an info-level whisper: a plugin that fails
+                        // to load is unavailable for every task from now on.
+                        eprintln!(
+                            "aether-host: WARN skipping plugin {}: {error}",
+                            manifest_path.display()
+                        );
+                        registry.skipped.push(SkippedPlugin {
+                            path: manifest_path,
+                            error: error.to_string(),
+                        });
                         continue;
                     }
                 };
@@ -82,6 +104,12 @@ impl PluginRegistry {
 
     pub fn iter(&self) -> impl Iterator<Item = &PluginEntry> {
         self.plugins.values()
+    }
+
+    /// Packages that were found but rejected, with the reason. Ordered by
+    /// discovery, so diagnostics can explain every missing plugin.
+    pub fn skipped(&self) -> &[SkippedPlugin] {
+        &self.skipped
     }
 
     pub fn ids(&self) -> impl Iterator<Item = &str> {
@@ -155,6 +183,25 @@ mod tests {
         assert_eq!(registry.len(), 1);
         assert!(registry.get("good").is_some());
         assert!(registry.get("stale").is_none());
+        // The skip is reported, not silent: diagnostics read this list.
+        assert_eq!(
+            registry.skipped(),
+            [SkippedPlugin {
+                path: root.join("stale").join("plugin.json"),
+                error: "invalid manifest: manifest api 1 does not match SDK api 2".into(),
+            }]
+        );
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn a_valid_manifest_is_not_reported_as_skipped() {
+        let root = temp_root("clean");
+        write_manifest(&root, "good", "good", aether_plugin_sdk::API_VERSION);
+
+        let registry = PluginRegistry::discover(std::slice::from_ref(&root)).unwrap();
+        assert_eq!(registry.len(), 1);
+        assert!(registry.skipped().is_empty());
         fs::remove_dir_all(root).ok();
     }
 

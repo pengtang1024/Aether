@@ -57,8 +57,24 @@ pub(crate) fn plugins_request(state: &mut State, _request: Request) -> Result<Va
             })
         })
         .collect::<Vec<_>>();
+    // Packages the Host refused to load (stale SDK api, bad manifest): list
+    // them with the reason so the UI and `aether-cli diag` can explain a
+    // plugin that is installed but missing from the registry.
+    let skipped_plugins = state
+        .manager
+        .registry()
+        .skipped()
+        .iter()
+        .map(|skipped| {
+            json!({
+                "path": skipped.path.display().to_string(),
+                "error": skipped.error,
+            })
+        })
+        .collect::<Vec<_>>();
     Ok(json!({
         "plugins": plugins,
+        "skipped_plugins": skipped_plugins,
         "external_process_allowed": allow_external,
     }))
 }

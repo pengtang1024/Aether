@@ -1066,7 +1066,23 @@ fn diag(target: &str, socket: &Path) -> Result<(), String> {
         .map_err(|error| error.to_string())?;
     let settings = client.settings().map_err(|error| error.to_string())?;
     let tasks = client.list_tasks().map_err(|error| error.to_string())?;
-    let plugins = client.plugins().map_err(|error| error.to_string())?;
+    // Raw response on purpose: `Client::plugins` returns the usable registry,
+    // while the diagnostics bundle must also carry the manifests the Host
+    // refused (that is exactly the "plugin installed but unavailable" case).
+    let plugin_report = client
+        .call("plugins", None, None, None, None, serde_json::json!({}))
+        .map_err(|error| error.to_string())?;
+    let plugins: Vec<aether_daemon::PluginInfo> = serde_json::from_value(
+        plugin_report
+            .get("plugins")
+            .cloned()
+            .unwrap_or_else(|| serde_json::json!([])),
+    )
+    .map_err(|error| error.to_string())?;
+    let skipped_plugins = plugin_report
+        .get("skipped_plugins")
+        .cloned()
+        .unwrap_or_else(|| serde_json::json!([]));
     let mut by_state = std::collections::BTreeMap::new();
     for task in &tasks {
         *by_state.entry(task.state.as_str().to_string()).or_insert(0) += 1;
@@ -1084,6 +1100,7 @@ fn diag(target: &str, socket: &Path) -> Result<(), String> {
             "enabled": plugin.enabled,
             "protocols": plugin.protocols,
         })).collect::<Vec<_>>(),
+        "plugins_skipped": skipped_plugins,
     });
     let text = serde_json::to_string_pretty(&document).map_err(|error| error.to_string())?;
     if target == "-" {

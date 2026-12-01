@@ -252,6 +252,8 @@ let resolved = client.resolve_proxy("https://example.com/file.zip")?;
 
 - `blocked` 表示 `plugin_external_process=false` 且插件声明 `external-process`：
   它仍可查看/禁用/卸载，但不会被 spawn。`has_backup` 表示可以回滚。
+- `skipped_plugins` 列出被 Host 拒绝加载的包（`{path, error}`，例如 manifest api
+  与 SDK 不符）：它们不出现在 `plugins` 数组里；`aether-cli diag` 原样收录。
 - `rollback_plugin` 把 `<data_dir>/plugin-backups/<id>` 重新走完整的安装校验
   （manifest/API/Host 版本/签名/逐文件哈希），当前版本变成新的回滚点；没有
   上一版时返回 `plugin X has no retained previous version`。
