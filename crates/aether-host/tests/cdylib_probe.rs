@@ -1,5 +1,7 @@
 //! Regression: probing a cdylib plugin must not swallow in-flight task events.
 
+mod common;
+
 use std::fs;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -20,33 +22,10 @@ fn temp_dir(label: &str) -> PathBuf {
     dir
 }
 
-fn cdylib_fake() -> Option<PathBuf> {
-    let name = format!(
-        "{}aether_plugin_cdylib_fake{}",
-        std::env::consts::DLL_PREFIX,
-        std::env::consts::DLL_SUFFIX
-    );
-    let exe = std::env::current_exe().ok()?;
-    let mut candidates = vec![exe.parent()?.parent()?.join(&name)];
-    // `cargo test -p aether-host` does not build the cdylib fake itself. Fall
-    // back to the workspace/global target dirs where a workspace build puts it.
-    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    if let Some(workspace) = manifest_dir.parent().and_then(|p| p.parent()) {
-        candidates.push(workspace.join("target").join("debug").join(&name));
-    }
-    if let Some(home) = std::env::var_os("CARGO_HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".cargo")))
-    {
-        candidates.push(home.join("target").join("debug").join(&name));
-    }
-    candidates.into_iter().find(|path| path.is_file())
-}
-
 #[test]
 fn probe_after_start_keeps_task_events() {
-    let Some(library) = cdylib_fake() else {
-        eprintln!("cdylib fake is not built; skipping");
+    let Some(library) = common::cdylib_fake() else {
+        eprintln!("{}", common::CDYLIB_MISSING_WARNING);
         return;
     };
 

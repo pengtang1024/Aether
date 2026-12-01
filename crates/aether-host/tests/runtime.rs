@@ -1,5 +1,7 @@
 //! End-to-end Host runtime test using the fake plugin binary.
 
+mod common;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -140,13 +142,10 @@ fn disabled_plugins_are_not_probed() {
 fn loads_a_cdylib_plugin() {
     let prefix = std::env::consts::DLL_PREFIX;
     let suffix = std::env::consts::DLL_SUFFIX;
-    let exe = std::env::current_exe().unwrap();
-    let debug_dir = exe.parent().unwrap().parent().unwrap();
-    let library = debug_dir.join(format!("{prefix}aether_plugin_cdylib_fake{suffix}"));
-    if !library.is_file() {
-        eprintln!("cdylib fake is not built; skipping");
+    let Some(library) = common::cdylib_fake() else {
+        eprintln!("{}", common::CDYLIB_MISSING_WARNING);
         return;
-    }
+    };
 
     let root = temp_dir("abi");
     let package = root.join("plugins").join("abi-fake");
