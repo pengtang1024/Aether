@@ -84,7 +84,9 @@ pub(super) fn apply(ui: &AppWindow, state: &Rc<RefCell<State>>, snapshot: &Snaps
                 error: info.last_error.clone().unwrap_or_default().into(),
                 update: update_ids.contains(&info.id.as_str()),
                 featured: false,
-                can_rollback: info.has_backup,
+                // Offer rollback only when the daemon verified the retained
+                // copy can be reinstalled (an unsigned deb backup cannot).
+                can_rollback: info.rollback_available,
                 icon: plugin_icon(&info.id),
                 tone: plugin_tone(&info.id),
                 // Configure affordance only when the daemon declared a

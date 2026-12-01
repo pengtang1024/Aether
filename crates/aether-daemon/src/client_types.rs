@@ -34,9 +34,19 @@ pub struct PluginInfo {
     /// Last failure from a service plugin, if any.
     #[serde(default)]
     pub last_error: Option<String>,
-    /// A previous version is retained and can be reinstalled.
+    /// A previous version is retained on disk. `rollback_available` says
+    /// whether it can actually be reinstalled.
     #[serde(default)]
     pub has_backup: bool,
+    /// The retained version passes the same signature/host checks a rollback
+    /// install applies, so the UI only offers rollback when it can work.
+    #[serde(default)]
+    pub rollback_available: bool,
+    /// Why the retained version cannot be reinstalled (unsigned backup under
+    /// a keyed daemon, host range, corrupt manifest). `None` when rollback is
+    /// available or nothing is retained.
+    #[serde(default)]
+    pub rollback_unavailable_reason: Option<String>,
     /// Declared `settings_schema`, when the plugin has one.
     #[serde(default)]
     pub settings_schema: Option<serde_json::Value>,

@@ -114,7 +114,9 @@ pub(crate) fn uninstall_plugin(state: &mut State, request: Request) -> Result<Va
 /// Reinstall the retained previous version. The backup goes through the same
 /// verified install path as a fresh package (manifest, host range, signature
 /// and file hashes), and the currently installed copy becomes the new
-/// backup — rollback is repeatable, not destructive.
+/// backup — rollback is repeatable, not destructive. A backup that cannot
+/// pass those checks (for example an unsigned deb copy under a keyed daemon)
+/// is refused up front with the reason instead of a half-way install error.
 pub(crate) fn rollback_plugin(state: &mut State, request: Request) -> Result<Value, DaemonError> {
     let plugin_id = request
         .plugin
@@ -124,6 +126,15 @@ pub(crate) fn rollback_plugin(state: &mut State, request: Request) -> Result<Val
     if !backup.join("plugin.json").is_file() {
         return Err(DaemonError::Protocol(format!(
             "plugin {plugin_id} has no retained previous version"
+        )));
+    }
+    // Fail with the reason the retained copy cannot come back (unsigned deb
+    // backup, host range, corrupt manifest) instead of surfacing a raw
+    // verification error from the install path halfway through a rollback.
+    if let Err(error) = rollback_probe(state, &backup) {
+        eprintln!("aether-daemon: WARN plugin {plugin_id} cannot roll back: {error}");
+        return Err(DaemonError::Protocol(format!(
+            "plugin {plugin_id} cannot be rolled back: {error}"
         )));
     }
     let mut value = install_package(state, &backup)?;

@@ -32,6 +32,21 @@ pub(crate) fn plugins_request(state: &mut State, _request: Request) -> Result<Va
                     .manifest
                     .capabilities
                     .contains(&aether_plugin_sdk::Capability::ExternalProcess);
+            // Retention and capability are separate facts: a deb-installed
+            // plugin has no manifest signature, so once a release key is
+            // configured its retained copy can never pass the rollback
+            // install's verification. Report that instead of advertising a
+            // rollback that always fails.
+            let backup = backup_root.join(&entry.manifest.id);
+            let has_backup = backup.join("plugin.json").is_file();
+            let rollback_unavailable_reason = if has_backup {
+                rollback_probe(state, &backup)
+                    .err()
+                    .map(|error| error.to_string())
+            } else {
+                None
+            };
+            let rollback_available = has_backup && rollback_unavailable_reason.is_none();
             json!({
                 "id": entry.manifest.id,
                 "name": entry.manifest.name,
@@ -44,10 +59,9 @@ pub(crate) fn plugins_request(state: &mut State, _request: Request) -> Result<Va
                 "service": entry.manifest.kind == PluginKind::Service,
                 "running": running,
                 "last_error": service.and_then(|status| status.last_error.clone()),
-                "has_backup": backup_root
-                    .join(&entry.manifest.id)
-                    .join("plugin.json")
-                    .is_file(),
+                "has_backup": has_backup,
+                "rollback_available": rollback_available,
+                "rollback_unavailable_reason": rollback_unavailable_reason,
                 "settings_schema": entry.manifest.settings_schema.clone(),
                 "detail_schema": entry.manifest.detail_schema.clone(),
                 "settings": stored_settings

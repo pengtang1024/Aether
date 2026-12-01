@@ -340,6 +340,11 @@ fn rollback_restores_the_retained_previous_version() {
     let installed = plugin_field(&plugins, "demo-rollback").expect("installed");
     assert_eq!(installed.version, "1.1.0");
     assert!(installed.has_backup, "upgrade retains the previous version");
+    assert!(
+        installed.rollback_available,
+        "a signed backup can be reinstalled"
+    );
+    assert_eq!(installed.rollback_unavailable_reason, None);
 
     // Rollback goes through the verified install path and swaps again, so a
     // second rollback returns to 1.1.0 instead of deleting either copy.
@@ -371,6 +376,66 @@ fn rollback_restores_the_retained_previous_version() {
         .uninstall_plugin("demo-rollback")
         .expect_err("already uninstalled");
     assert!(error.to_string().contains("not installed"), "{error}");
+
+    client.shutdown().unwrap();
+}
+
+#[test]
+fn unsigned_backup_is_not_advertised_as_rollbackable() {
+    // Deb-installed plugins ship no manifest signature. After an update
+    // replaces one, the retained copy can never pass the release-key check,
+    // so the daemon must not advertise a rollback that always fails: report
+    // `has_backup` (retained) separately from `rollback_available` (usable).
+    let root = temp_root("deb-rollback");
+    let _deb = write_package(&root.join("plugins"), "deb-plugin");
+    let (daemon, mut client) = spawn_at("deb-rollback", root, Some(pubkey([7; 32])));
+
+    let plugins = client.plugins().unwrap();
+    let installed = plugin_field(&plugins, "deb-plugin").expect("installed");
+    assert_eq!(installed.version, "1.0.0");
+    assert!(
+        !installed.has_backup,
+        "first install has no previous version"
+    );
+    // A signed release replaces the unsigned deb copy; that copy is retained.
+    let package = write_package(&daemon.root, "deb-plugin");
+    set_version(&package, "1.1.0");
+    sign_package(&package, [7; 32]);
+    client
+        .install_plugin(package.to_str().unwrap())
+        .expect("signed upgrade");
+
+    let plugins = client.plugins().unwrap();
+    let installed = plugin_field(&plugins, "deb-plugin").expect("installed");
+    assert_eq!(installed.version, "1.1.0");
+    assert!(installed.has_backup, "the deb copy is still retained");
+    assert!(
+        !installed.rollback_available,
+        "an unsigned backup cannot be reinstalled"
+    );
+    let reason = installed
+        .rollback_unavailable_reason
+        .as_deref()
+        .expect("reason for the unusable backup");
+    assert!(reason.contains("signature"), "{reason}");
+
+    // The RPC refuses up front with that reason, and the install stays put.
+    let error = client
+        .rollback_plugin("deb-plugin")
+        .expect_err("unsigned backup must not roll back");
+    assert!(
+        error.to_string().contains("cannot be rolled back"),
+        "{error}"
+    );
+    assert!(error.to_string().contains("signature"), "{error}");
+    let version = plugin_field(&client.plugins().unwrap(), "deb-plugin")
+        .expect("installed")
+        .version
+        .clone();
+    assert_eq!(
+        version, "1.1.0",
+        "a refused rollback must not touch the install"
+    );
 
     client.shutdown().unwrap();
 }

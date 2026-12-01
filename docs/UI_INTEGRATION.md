@@ -241,7 +241,8 @@ let resolved = client.resolve_proxy("https://example.com/file.zip")?;
 ← {"ok":true,"result":{"external_process_allowed":true,
      "plugins":[{"id":"bt","name":"…","version":"0.1.0",
      "protocols":["bt","magnet"],"capabilities":[…],"enabled":true,
-     "blocked":false,"has_backup":true},…]}}
+     "blocked":false,"has_backup":true,"rollback_available":true,
+     "rollback_unavailable_reason":null},…]}}
 → {"id":3,"method":"set_plugin_enabled","plugin":"bt","settings":{"enabled":false}}
 ← {"ok":true,"result":{"plugin":{"id":"bt","enabled":false}}}
 → {"id":4,"method":"rollback_plugin","plugin":"bt","settings":{}}
@@ -251,12 +252,18 @@ let resolved = client.resolve_proxy("https://example.com/file.zip")?;
 ```
 
 - `blocked` 表示 `plugin_external_process=false` 且插件声明 `external-process`：
-  它仍可查看/禁用/卸载，但不会被 spawn。`has_backup` 表示可以回滚。
+  它仍可查看/禁用/卸载，但不会被 spawn。`has_backup` 只表示磁盘上保留了上一版；
+  `rollback_available` 才表示这份备份能通过回滚安装的同一套校验（manifest/API/
+  Host 版本/签名），UI 只在它为 `true` 时显示回滚入口。deb 安装的插件 manifest
+  没有 `signature`，被更新替换后备份无法过签名校验，因此
+  `rollback_available=false` 且 `rollback_unavailable_reason` 给出原因（`null`
+  表示可回滚或没有备份）。
 - `skipped_plugins` 列出被 Host 拒绝加载的包（`{path, error}`，例如 manifest api
   与 SDK 不符）：它们不出现在 `plugins` 数组里；`aether-cli diag` 原样收录。
 - `rollback_plugin` 把 `<data_dir>/plugin-backups/<id>` 重新走完整的安装校验
   （manifest/API/Host 版本/签名/逐文件哈希），当前版本变成新的回滚点；没有
-  上一版时返回 `plugin X has no retained previous version`。
+  上一版时返回 `plugin X has no retained previous version`，备份过不了策略校验时
+  返回 `plugin X cannot be rolled back: <原因>`（不会留下半装状态）。
 - `uninstall_plugin` 删除插件包与回滚备份并清除禁用标记；任务运行中拒绝。
 - 禁用列表存 SQLite `disabled_plugins` 表（schema v5），重启后仍生效。
 - 有运行中任务的插件拒绝停用（报 `plugin X still has running tasks`）；已禁用的

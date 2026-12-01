@@ -1,8 +1,16 @@
 use crate::server::*;
 
-/// Install one verified package directory into `plugins_dir` (shared by the
-/// `install_plugin` RPC and the update channel's unpacked downloads).
-pub(crate) fn install_package(state: &mut State, package: &Path) -> Result<Value, DaemonError> {
+/// Validate one package directory: manifest structure, identity, API and
+/// host compatibility, the current platform's executable, and the signature
+/// policy. `check_files` additionally verifies the signed `files` map; the
+/// rollback availability probe skips it (hashing every binary on each
+/// `plugins` call would be wasteful) and `rollback_plugin` still runs this
+/// same function with `check_files = true`, so unverified bytes never land.
+fn verify_package(
+    state: &State,
+    package: &Path,
+    check_files: bool,
+) -> Result<aether_plugin_sdk::manifest::PluginManifest, DaemonError> {
     let manifest_path = package.join("plugin.json");
     let raw = fs::read_to_string(&manifest_path).map_err(|error| {
         DaemonError::Protocol(format!("cannot read {}: {error}", manifest_path.display()))
@@ -47,8 +55,10 @@ pub(crate) fn install_package(state: &mut State, package: &Path) -> Result<Value
         Some(key) => {
             aether_update::verify_manifest_signature(&manifest_value, key)
                 .map_err(|error| DaemonError::Protocol(format!("signature: {error}")))?;
-            aether_update::verify_package_files(package, &manifest_value)
-                .map_err(|error| DaemonError::Protocol(format!("integrity: {error}")))?;
+            if check_files {
+                aether_update::verify_package_files(package, &manifest_value)
+                    .map_err(|error| DaemonError::Protocol(format!("integrity: {error}")))?;
+            }
         }
         None => {
             let allowed = std::env::var("AETHER_ALLOW_UNSIGNED_PLUGINS")
@@ -62,6 +72,14 @@ pub(crate) fn install_package(state: &mut State, package: &Path) -> Result<Value
             }
         }
     }
+
+    Ok(manifest)
+}
+
+/// Install one verified package directory into `plugins_dir` (shared by the
+/// `install_plugin` RPC and the update channel's unpacked downloads).
+pub(crate) fn install_package(state: &mut State, package: &Path) -> Result<Value, DaemonError> {
+    let manifest = verify_package(state, package, true)?;
 
     // Refuse to replace a plugin whose tasks are still running (same rule
     // as disabling), so the old binary is never pulled from under work.
@@ -130,6 +148,16 @@ pub(crate) fn install_package(state: &mut State, package: &Path) -> Result<Value
         "version": manifest.version,
         "replaced": existed,
     }))
+}
+
+/// Whether the retained previous version can actually be reinstalled, and
+/// why not when it cannot. Runs the install policy checks without the file
+/// hashes: a deb-installed plugin has no `signature` in its manifest, so once
+/// a release key is configured that backup can never pass `rollback_plugin`'s
+/// verification — the `plugins` RPC must say so instead of advertising a
+/// rollback that is guaranteed to fail.
+pub(crate) fn rollback_probe(state: &State, backup: &Path) -> Result<(), DaemonError> {
+    verify_package(state, backup, false).map(|_| ())
 }
 
 /// Recursive copy for plugin packages; follows no symlinks (they would not
