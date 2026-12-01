@@ -107,8 +107,11 @@ fn init(data_dir: &Path) -> Init {
 
 /// Integration proof: a probe against a black-holed address must fail within
 /// the connect timeout instead of hanging the single-threaded command loop.
-/// 10.255.255.1 is in TEST-NET-2 and is normally routed but unreachable; if a
-/// network happens to answer, the test simply accepts a prompt failure.
+/// 10.255.255.1 is in the private 10/8 range: where the network routes it, the
+/// connect hangs until the plugin's own 15 s connect timeout, which is longer
+/// than the SDK's default 10 s probe deadline. Wait above that here — with the
+/// default deadline a black-holed runner (CI) fails the probe for the wrong
+/// reason instead of proving the command loop stayed responsive.
 #[test]
 fn probe_unreachable_host_does_not_hang_command_loop() {
     let root = temp_dir("probe-timeout");
@@ -121,7 +124,7 @@ fn probe_unreachable_host_does_not_hang_command_loop() {
     let url = "sftp://user:pass@10.255.255.1:22/file.bin".to_string();
 
     let started = Instant::now();
-    let result = plugin.probe(&url);
+    let result = plugin.probe_with_proxy_timeout(&url, None, Duration::from_secs(25));
     let elapsed = started.elapsed();
 
     assert!(elapsed < Duration::from_secs(30), "probe took {elapsed:?}");

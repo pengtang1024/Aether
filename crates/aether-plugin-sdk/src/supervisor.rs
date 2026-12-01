@@ -193,6 +193,23 @@ impl PluginProcess {
         input: &str,
         proxy: Option<ProxyConfig>,
     ) -> Result<ProbeResult, SdkError> {
+        self.probe_with_proxy_timeout(input, proxy, PROBE_TIMEOUT)
+    }
+
+    /// Same as [`probe_with_proxy`](Self::probe_with_proxy) with an explicit
+    /// reply deadline.
+    ///
+    /// The default deadline bounds the *whole* probe, not just the IPC round
+    /// trip. A plugin whose own connect timeout is longer than that can never
+    /// answer in time, which is fine for the Host (a probe it gives up on is
+    /// retried) but useless for a test that needs the plugin's real verdict.
+    /// Callers that know the plugin's worst case pass a deadline above it.
+    pub fn probe_with_proxy_timeout(
+        &mut self,
+        input: &str,
+        proxy: Option<ProxyConfig>,
+        timeout: Duration,
+    ) -> Result<ProbeResult, SdkError> {
         let request_id = self.next_request_id();
         self.send(&HostCommand::Probe {
             request_id,
@@ -200,7 +217,7 @@ impl PluginProcess {
             proxy,
         })?;
 
-        let deadline = Instant::now() + PROBE_TIMEOUT;
+        let deadline = Instant::now() + timeout;
         loop {
             let remaining = deadline.saturating_duration_since(Instant::now());
             if remaining.is_zero() {
