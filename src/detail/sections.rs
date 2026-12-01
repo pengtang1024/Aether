@@ -190,6 +190,8 @@ mod tests {
             running: true,
             last_error: None,
             has_backup: false,
+            rollback_available: false,
+            rollback_unavailable_reason: None,
             settings_schema: None,
             settings: json!({}),
             detail_schema: Some(json!({
