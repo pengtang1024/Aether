@@ -317,6 +317,47 @@ mod tests {
     }
 
     #[test]
+    fn rejects_missing_required_fields() {
+        // `api` is mandatory: serde reports the missing field, so a truncated
+        // plugin.json never reaches the semantic validators.
+        let error = PluginManifest::from_json(
+            r#"{"id":"fake","name":"Fake plugin","version":"0.1.0","protocols":["http"]}"#,
+        )
+        .unwrap_err();
+        assert!(matches!(error, ManifestError::Json(_)), "{error}");
+
+        let error = PluginManifest::from_json(r#"{"name":"Fake plugin"}"#).unwrap_err();
+        assert!(matches!(error, ManifestError::Json(_)), "{error}");
+    }
+
+    #[test]
+    fn rejects_wrongly_typed_fields() {
+        // `"api": "2"` (string instead of number) must be a parse error, not a
+        // silently coerced value.
+        let error = PluginManifest::from_json(
+            r#"{"id":"fake","name":"Fake plugin","version":"0.1.0","api":"2","protocols":["http"],"executable":{}}"#,
+        )
+        .unwrap_err();
+        assert!(matches!(error, ManifestError::Json(_)), "{error}");
+    }
+
+    #[test]
+    fn rejects_missing_executable_for_the_current_platform() {
+        let mut manifest = minimal_manifest();
+        manifest.executable.clear();
+        manifest
+            .executable
+            .insert("not-a-real-platform".into(), "bin/fake".into());
+        let error = manifest
+            .resolve_executable(&std::env::temp_dir())
+            .unwrap_err();
+        assert!(
+            matches!(&error, ManifestError::MissingExecutable(platform) if platform == current_platform_key()),
+            "unexpected error: {error}"
+        );
+    }
+
+    #[test]
     fn host_range_is_inclusive() {
         let mut manifest = minimal_manifest();
         manifest.min_host = Some("0.2.0".into());

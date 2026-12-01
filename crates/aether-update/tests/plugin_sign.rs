@@ -157,6 +157,13 @@ fn wrong_key_and_missing_pieces_fail() {
     let error = verify_package_files(&package, &missing).expect_err("missing file");
     assert!(error.to_string().contains("bin/extra"), "{error}");
 
+    // A truncated/ill-typed sha256 never matches the file digest: the length
+    // itself is not validated, the comparison fails closed.
+    let mut truncated = manifest.clone();
+    truncated["files"]["bin/plugin"] = Value::String("abc".into());
+    let error = verify_package_files(&package, &truncated).expect_err("short sha256");
+    assert!(error.to_string().contains("hash mismatch"), "{error}");
+
     // Unsafe paths in the files map are rejected outright.
     let mut traversal = manifest.clone();
     traversal["files"]["../escape"] = Value::String("0".repeat(64));
