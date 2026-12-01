@@ -530,7 +530,9 @@ PAC 由 **Host 网络层**统一解析，插件只收到最终代理链。**PAC 
 - 缓存：脚本按 TTL（30 分钟）缓存；刷新失败保留旧脚本并进入 60 秒失败冷却
   （`PAC_FAILURE_COOLDOWN`），绝不因脚本源不可达而直连。
 - 分发：Host 在 `add` 时按 URL 求值，把结果放进 `TaskSpec.proxy`；`Probe` 也带
-  同一代理，保证探测和下载走同一条路。插件不再需要理解 PAC。
+  同一代理，保证探测和下载走同一条路。插件不再需要理解 PAC。`custom` 代理不需要
+  求值，同样以 `TaskSpec.proxy` 下发（任务不会沿用进程启动时的旧代理）；`none`
+  没有要下发的代理，`system` 才会走桌面检测。
 - 排障：daemon RPC `resolve_proxy`（传 URL）返回当前生效代理与 `pac_error`，
   可用来核对启动参数/设置是否生效；设置页没有 PAC URL 输入框。
 

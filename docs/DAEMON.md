@@ -278,15 +278,22 @@ CLI 对等命令：`aether-cli logs <task-id> --dir <dir> [--limit <n>]`（直�
   - GNOME “自动”但没填脚本 URL 意味着 WPAD 自动发现，**不做**（见 §5.7 末尾）。
   - 环境变量 `AETHER_GSETTINGS` / `AETHER_KDE_PROXY_CONFIG` 可替换检测源
     （测试/调试用）。
-- 检测到的代理按任务下发（`TaskSpec.proxy`），探测同样使用它；手动代理优先
+- 代理按任务下发（`TaskSpec.proxy`），探测同样使用它。`custom` 直接解析成自己
+  （`{"mode":"custom",…}`）并随任务下发，所以任务不会沿用插件进程启动时的旧值；
+  `none` 没有代理要下发；`system` 才需要桌面检测，手动代理优先
   http → https → socks5。
 - 设置持久化在 `<download>/.aether/settings.json`（`0600`，可能含代理密码）。
   坏文件不会阻止 daemon 启动：打日志后按默认值运行。
 - `AETHER_PROXY` 可给单次运行覆盖，接受一行规格：
   `system`、`none`、`http://user:pass@host:3128`、`socks5://host:1080`。
   环境变量**不落盘**——不会因为一次 `export` 永久改掉用户设置。
-- 生效范围：设置变更只影响之后启动的插件进程；正在跑的任务保持原代理。
-  空闲 5 分钟插件会被卸载，所以最迟下次启动就会用新设置。
+- 生效范围：代理与网络设置只在插件进程启动时读一次，所以改完 daemon 立即停掉
+  **空闲**插件进程，下一个任务重新拉起时就用新设置（不必等空闲 5 分钟卸载，也不必
+  重启 daemon）。有任务在跑（或暂停）的插件进程保留到该任务收尾，这些任务继续用
+  它们启动时的代理，重试/队列提升时按新设置重新求值。
+- `resolve_proxy` 返回的是「下一任务实际会用的代理」：`custom` 回显代理，`system`
+  返回检测结果（检测不到则 `null`），`none` 为 `null`，PAC 模式返回求值结果
+  （脚本 DIRECT 记为 `{"mode":"none"}`）与 `pac_error`。
 - `custom` 但缺 `url`、未知 `mode`、非 `host:port` 的 URL 都会被拒绝（错误返回给
   UI，旧设置保持不变）。
 - 凭据只存在本机 settings/SQLite 和进程 `Init` 里，不写日志；HTTP 插件只把

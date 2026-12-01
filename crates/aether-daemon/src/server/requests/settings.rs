@@ -178,6 +178,11 @@ pub(crate) fn set_settings_request(
         // Re-detect the desktop proxy for the new mode on next use.
         state.system_proxy = SystemProxyCache::default();
         state.system_pac = None;
+        // The proxy is only read when a plugin process starts, so retire the
+        // idle ones now: their next use respawns them with the new proxy
+        // instead of replaying the one they were started with. Busy plugins
+        // (and therefore the tasks using them) keep theirs until they end.
+        restart_idle_plugins(state);
     }
     apply_limits(state);
     // A raised cap starts waiting tasks immediately; a lowered one

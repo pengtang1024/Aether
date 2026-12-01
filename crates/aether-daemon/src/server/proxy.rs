@@ -6,10 +6,6 @@ pub(crate) fn init_proxy(proxy: Option<&ProxySetting>) -> Option<ProxyConfig> {
     proxy.and_then(ProxySetting::init_config)
 }
 
-/// Network settings ride into plugin processes at spawn, so after a change
-/// every idle plugin process is stopped; its next use respawns it with the
-/// new configuration. Plugins with running or paused work keep their process
-/// (and therefore their old settings) until that work finishes.
 /// Stop idle plugins that declare `external-process`; used when the policy
 /// flips to "blocked". Busy plugins keep running until their task ends.
 pub(crate) fn stop_idle_external_plugins(state: &mut State) {
@@ -43,9 +39,10 @@ pub(crate) fn stop_idle_external_plugins(state: &mut State) {
     }
 }
 
-/// Start the aria2 compatibility service when an enabled `kind: "service"`
-/// plugin declares the `aria2` protocol. Failure is logged, not fatal:
-/// downloads keep working and HTTP requests answer 503.
+/// Proxy and network settings only ride into plugin processes at spawn, so a
+/// change stops every idle plugin process; its next use respawns it with the
+/// new configuration. Plugins with running or paused work keep their process
+/// (and therefore their old settings) until that work finishes.
 pub(crate) fn restart_idle_plugins(state: &mut State) {
     let busy: HashSet<String> = state
         .live
@@ -90,11 +87,19 @@ pub(crate) fn resolve_task_proxy(
             }
         };
     }
-    // `system` (and the default, unset) means "follow the desktop"; explicit
-    // custom/direct modes are handled by the plugins themselves.
+    // `system` (and the default, unset) means "follow the desktop". A `custom`
+    // proxy is fixed by the user, so it resolves to itself: the per-task proxy
+    // (`TaskSpec.proxy`) then carries the value plugins must use even when
+    // their process was spawned with an older `Init`, and `resolve_proxy`
+    // reports what a download will actually go through. `none` needs nothing
+    // per task, and PAC was handled above.
     match state.settings.proxy.as_ref() {
+        Some(proxy @ ProxySetting::Custom { .. }) => return proxy.init_config(),
         None | Some(ProxySetting::System) => {}
-        Some(_) => return None,
+        Some(ProxySetting::Direct) => return None,
+        // Unreachable while `state.pac` mirrors the setting; keep the old
+        // "nothing per task" answer instead of guessing.
+        Some(ProxySetting::Pac { .. }) => return None,
     }
     match state.system_proxy.lookup().cloned() {
         Some(SystemProxy::Manual(config)) => Some(config),
@@ -131,3 +136,7 @@ fn resolve_system_pac(
         }
     }
 }
+
+#[cfg(test)]
+#[path = "proxy_tests.rs"]
+mod proxy_tests;
