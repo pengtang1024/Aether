@@ -39,7 +39,18 @@ impl AbiPlugin {
         let symbol: libloading::Symbol<extern "C" fn() -> *const AetherPluginApi> =
             unsafe { library.get(b"aether_plugin_api\0") }
                 .map_err(|error| HostError::Abi(format!("aether_plugin_api: {error}")))?;
-        let api_ptr = symbol();
+        Self::from_api(symbol(), Some(library), path)
+    }
+
+    /// Validate the ABI table and the manifest a loaded library advertises,
+    /// then create the plugin instance. Split from [`Self::load`] so the
+    /// rejection paths (ABI version, kind) are unit-testable without shipping
+    /// a deliberately broken dylib.
+    fn from_api(
+        api_ptr: *const AetherPluginApi,
+        library: Option<Library>,
+        path: &Path,
+    ) -> Result<Self, HostError> {
         if api_ptr.is_null() {
             return Err(HostError::Abi("plugin returned a null ABI table".into()));
         }
@@ -78,7 +89,7 @@ impl AbiPlugin {
             manifest,
             path: path.to_path_buf(),
             pending: VecDeque::new(),
-            _library: Some(library),
+            _library: library,
         })
     }
 
@@ -300,6 +311,11 @@ pub(crate) mod test_stubs {
     pub(crate) unsafe extern "C" fn noop_manifest() -> *const c_char {
         c"{}".as_ptr()
     }
+    /// A valid manifest that is not marked `kind: "cdylib"` (the default is
+    /// `process`), used to assert the loader's kind rejection.
+    pub(crate) unsafe extern "C" fn process_manifest() -> *const c_char {
+        cr#"{"id":"fake","name":"fake","version":"0.1.0","api":2,"protocols":["http"]}"#.as_ptr()
+    }
     pub(crate) unsafe extern "C" fn noop_create(_config: *const c_char) -> *mut c_void {
         1_usize as *mut c_void
     }
@@ -386,9 +402,35 @@ pub(crate) mod test_stubs {
 
 #[cfg(test)]
 mod tests {
-    use super::test_stubs::{api, disconnected_poll, fake_manifest, timeout_poll};
+    use super::test_stubs::{api, disconnected_poll, fake_manifest, process_manifest, timeout_poll};
     use super::*;
     use aether_plugin_sdk::SdkError;
+
+    #[test]
+    fn rejects_an_incompatible_abi_version() {
+        let mut api = api(timeout_poll);
+        api.abi_version = ABI_VERSION + 1;
+        let error = AbiPlugin::from_api(&api, None, Path::new("fake.so"))
+            .err()
+            .expect("a different ABI version must be rejected");
+        assert!(
+            matches!(&error, HostError::Abi(message) if message.contains("ABI mismatch")),
+            "unexpected error: {error}"
+        );
+    }
+
+    #[test]
+    fn rejects_a_library_that_is_not_marked_cdylib() {
+        let mut api = api(timeout_poll);
+        api.manifest_json = process_manifest;
+        let error = AbiPlugin::from_api(&api, None, Path::new("fake.so"))
+            .err()
+            .expect("a process plugin must not load through the cdylib path");
+        assert!(
+            matches!(&error, HostError::Abi(message) if message.contains("is not marked kind=cdylib")),
+            "unexpected error: {error}"
+        );
+    }
 
     #[test]
     fn disconnected_poll_maps_to_exited() {
