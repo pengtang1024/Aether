@@ -804,7 +804,14 @@ mod imp {
                     self.plugin_updates = None;
                     self.plugin_updates_at = None;
                     self.needs_refresh = true;
-                    self.notice = Some(if updated.is_empty() && failed.is_empty() {
+                    self.notice = Some(if value["rollout_gated"].as_bool().unwrap_or(false) {
+                        // Outside the manifest's staged rollout: nothing was
+                        // installed, and "up to date" would be a lie.
+                        crate::i18n::tr(
+                            "本机不在本次发布灰度内，插件更新已暂缓",
+                            "This machine is outside the release rollout; plugin updates are held back",
+                        )
+                    } else if updated.is_empty() && failed.is_empty() {
                         crate::i18n::tr("插件已是最新", "Plugins are up to date")
                     } else {
                         let names = updated
