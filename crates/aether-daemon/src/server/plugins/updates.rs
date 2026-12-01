@@ -32,6 +32,9 @@ pub(crate) fn plugin_updates(state: &State) -> Result<Value, DaemonError> {
         // The rollout gate covers app assets and plugin entries alike; say
         // so instead of claiming every plugin is already up to date.
         Ok(None) => {
+            eprintln!(
+                "aether-daemon: plugin updates held back: this host is outside the manifest rollout"
+            );
             return Ok(json!({
                 "configured": true,
                 "updates": [],
@@ -69,6 +72,27 @@ pub(crate) fn plugin_updates(state: &State) -> Result<Value, DaemonError> {
             "installed": installed.get(id),
             "latest": entry.version,
         }));
+    }
+    // Discovery is otherwise invisible in the daemon log: `plugin_updates`
+    // is polled by the UI, so a changed list is the only signal a release
+    // actually reached this machine.
+    if !updates.is_empty() {
+        let found = updates
+            .iter()
+            .map(|update| {
+                format!(
+                    "{} {} -> {}",
+                    update["plugin_id"].as_str().unwrap_or_default(),
+                    update["installed"].as_str().unwrap_or("not installed"),
+                    update["latest"].as_str().unwrap_or_default(),
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        eprintln!(
+            "aether-daemon: {} plugin update(s) available: {found}",
+            updates.len()
+        );
     }
     Ok(json!({ "configured": true, "updates": updates, "pinned": pinned }))
 }
@@ -111,6 +135,9 @@ pub(crate) fn plugin_update_all(state: &mut State) -> Result<Value, DaemonError>
         // manifest applies nothing, and that is a finished pass, not a
         // failure. Report the gate so callers do not read "up to date".
         Ok(None) => {
+            eprintln!(
+                "aether-daemon: plugin update pass held back: this host is outside the manifest rollout"
+            );
             *progress.lock().unwrap() = json!({
                 "running": false,
                 "phase": "done",
@@ -164,10 +191,24 @@ pub(crate) fn plugin_update_all(state: &mut State) -> Result<Value, DaemonError>
         }
     }
     let total = pending.len();
+    if total > 0 {
+        let ids = pending
+            .iter()
+            .map(|(id, _)| id.as_str())
+            .collect::<Vec<_>>()
+            .join(", ");
+        eprintln!("aether-daemon: installing {total} plugin update(s): {ids}");
+    }
     for (done, (id, entry)) in pending.into_iter().enumerate() {
         match update_one_plugin(state, &client, id, entry, &progress, done, total) {
-            Ok(()) => updated.push(id.clone()),
-            Err(error) => failed.push(json!({ "plugin_id": id, "error": error.to_string() })),
+            Ok(()) => {
+                eprintln!("aether-daemon: plugin {id} updated to {}", entry.version);
+                updated.push(id.clone());
+            }
+            Err(error) => {
+                eprintln!("aether-daemon: WARN plugin {id} update failed: {error}");
+                failed.push(json!({ "plugin_id": id, "error": error.to_string() }));
+            }
         }
     }
     let mut value = json!({
@@ -206,6 +247,11 @@ fn update_one_plugin(
         fs::remove_dir_all(&staging_root)?;
     }
     // Same 200 ms throttle as the app-update pass: the UI only polls `stats`.
+    eprintln!(
+        "aether-daemon: downloading plugin update {id} {} ({}/{total})",
+        entry.version,
+        done + 1
+    );
     let mut last_report = Instant::now() - Duration::from_secs(1);
     let archive = client
         .download_artifact_with_progress(

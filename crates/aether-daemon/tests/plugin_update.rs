@@ -12,7 +12,7 @@ use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use aether_daemon::{Client, DaemonConfig};
 use aether_plugin_sdk::manifest::current_platform_key;
@@ -115,6 +115,92 @@ fn spawn(
 }
 
 type Routes = Arc<Mutex<HashMap<String, Vec<u8>>>>;
+
+/// The real daemon binary, used only where the assertion is about its log
+/// stream: the in-process harness cannot capture `eprintln!` output.
+struct BinDaemon {
+    child: std::process::Child,
+    socket: PathBuf,
+    stderr: Arc<Mutex<Vec<String>>>,
+    root: PathBuf,
+}
+
+impl Drop for BinDaemon {
+    fn drop(&mut self) {
+        if let Ok(mut client) = Client::connect(&self.socket) {
+            let _ = client.shutdown();
+        }
+        for _ in 0..100 {
+            if matches!(self.child.try_wait(), Ok(Some(_))) {
+                break;
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        fs::remove_dir_all(&self.root).ok();
+    }
+}
+
+fn spawn_binary(label: &str, root: PathBuf, update_url: String) -> BinDaemon {
+    let socket = endpoint(label, &root);
+    let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_aether-daemon"))
+        .arg("--download-dir")
+        .arg(root.join("downloads"))
+        .arg("--plugins")
+        .arg(root.join("plugins"))
+        .arg("--socket")
+        .arg(&socket)
+        .arg("--update-url")
+        .arg(update_url)
+        .arg("--update-key")
+        .arg(public_key())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .expect("spawn aether-daemon");
+    let stderr = Arc::new(Mutex::new(Vec::new()));
+    if let Some(pipe) = child.stderr.take() {
+        let lines = stderr.clone();
+        thread::spawn(move || {
+            for line in BufReader::new(pipe).lines() {
+                match line {
+                    Ok(line) => lines.lock().unwrap().push(line),
+                    Err(_) => break,
+                }
+            }
+        });
+    }
+    BinDaemon {
+        child,
+        socket,
+        stderr,
+        root,
+    }
+}
+
+/// Poll the captured stderr until a line matches; the daemon writes the log
+/// before replying to the RPC, but the pipe reader is a separate thread.
+fn wait_for_log(daemon: &BinDaemon, what: &str, predicate: impl Fn(&str) -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        if daemon
+            .stderr
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|line| predicate(line))
+        {
+            return;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "daemon never logged {what}: {:?}",
+            daemon.stderr.lock().unwrap()
+        );
+        thread::sleep(Duration::from_millis(50));
+    }
+}
 
 /// Minimal HTTP file server. The route map is handed out before the
 /// listener address is known, so callers can register manifest URLs that
@@ -440,6 +526,76 @@ fn plugin_updates_obey_the_manifest_rollout_gate() {
             .contains(&json!("demo")),
         "{value}"
     );
+
+    client.shutdown().unwrap();
+    drop(daemon);
+    fs::remove_dir_all(&scratch).ok();
+}
+
+#[test]
+fn daemon_logs_plugin_update_discovery_and_install() {
+    // P3 observability: discovery, download and install must be visible in
+    // the daemon log, not only through `plugin_updates`/`stats`.
+    let root = temp_root("logs");
+    let routes: Routes = Arc::new(Mutex::new(HashMap::new()));
+    let addr = serve(routes.clone());
+
+    let scratch = temp_root("logs-assets");
+    let v2 = signed_package(&scratch, "demo", "2.0.0");
+    archive_package(&v2, &scratch.join("demo-2.tar.gz"));
+    routes.lock().unwrap().insert(
+        "/demo-2.tar.gz".to_string(),
+        fs::read(scratch.join("demo-2.tar.gz")).unwrap(),
+    );
+    publish_manifest(
+        &routes,
+        addr,
+        json!({
+            "demo": { "version": "2.0.0", "url": "demo-2.tar.gz", "sha256": sha256_of(&scratch.join("demo-2.tar.gz")) },
+        }),
+    );
+
+    let daemon = spawn_binary("logs", root.clone(), format!("http://{addr}/update.json"));
+    let mut client = None;
+    for _ in 0..100 {
+        if let Ok(connected) = Client::connect(&daemon.socket) {
+            client = Some(connected);
+            break;
+        }
+        thread::sleep(Duration::from_millis(50));
+    }
+    let mut client = client.expect("daemon never became reachable");
+    client
+        .install_plugin(signed_package(&root, "demo", "1.0.0").to_str().unwrap())
+        .unwrap();
+
+    let value = client.plugin_updates().unwrap();
+    assert!(
+        value["updates"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|update| update["plugin_id"] == json!("demo")),
+        "{value}"
+    );
+    wait_for_log(&daemon, "the discovered update", |line| {
+        line.contains("plugin update(s) available") && line.contains("demo 1.0.0 -> 2.0.0")
+    });
+
+    let value = client.plugin_update_all().unwrap();
+    assert!(
+        value["updated"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("demo")),
+        "{value}"
+    );
+    wait_for_log(&daemon, "the download", |line| {
+        line.contains("downloading plugin update demo 2.0.0")
+    });
+    wait_for_log(&daemon, "the install", |line| {
+        line.contains("plugin demo updated to 2.0.0")
+    });
 
     client.shutdown().unwrap();
     drop(daemon);
