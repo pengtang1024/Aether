@@ -1012,4 +1012,186 @@ mod tests {
         assert!(!off.ensure_rpc_auth());
         assert_eq!(off.rpc_secret.as_deref(), Some(""));
     }
+
+    #[test]
+    fn network_maps_every_field() {
+        use aether_plugin_sdk::IpMode;
+
+        // Nothing configured: plugins keep their own behaviour.
+        assert_eq!(Settings::default().network(), None);
+
+        // Each network knob is checked on its own, so a field that stops being
+        // forwarded cannot hide behind the others.
+        let user_agent = Settings {
+            user_agent: Some("AetherTest/1".into()),
+            ..Settings::default()
+        };
+        assert_eq!(
+            user_agent.network().unwrap().user_agent.as_deref(),
+            Some("AetherTest/1")
+        );
+
+        let ip_mode = Settings {
+            ip_mode: Some(IpMode::Ipv4Only),
+            ..Settings::default()
+        };
+        assert_eq!(ip_mode.network().unwrap().ip_mode, Some(IpMode::Ipv4Only));
+
+        let dns = Settings {
+            dns: Some("1.1.1.1".into()),
+            ..Settings::default()
+        };
+        assert_eq!(
+            dns.network().unwrap().dns,
+            Some(vec!["1.1.1.1".to_string()])
+        );
+
+        let headers = Settings {
+            default_headers: Some("X-A: b".into()),
+            ..Settings::default()
+        };
+        assert_eq!(
+            headers.network().unwrap().default_headers,
+            Some(vec![("X-A".to_string(), "b".to_string())])
+        );
+
+        let ftp = Settings {
+            ftp_passive: Some(false),
+            ..Settings::default()
+        };
+        assert_eq!(ftp.network().unwrap().ftp_passive, Some(false));
+
+        let port = Settings {
+            bt_listen_port: Some(6881),
+            ..Settings::default()
+        };
+        assert_eq!(port.network().unwrap().bt_listen_port, Some(6881));
+
+        let dht = Settings {
+            bt_dht: Some(false),
+            ..Settings::default()
+        };
+        assert_eq!(dht.network().unwrap().bt_dht, Some(false));
+
+        let upload = Settings {
+            bt_upload_bps: Some(1024),
+            ..Settings::default()
+        };
+        assert_eq!(upload.network().unwrap().bt_upload_bps, Some(1024));
+
+        let blocklist = Settings {
+            bt_blocklist: Some("/tmp/blocklist.dat".into()),
+            ..Settings::default()
+        };
+        assert_eq!(
+            blocklist.network().unwrap().bt_blocklist.as_deref(),
+            Some("/tmp/blocklist.dat")
+        );
+
+        let trackers = Settings {
+            bt_trackers: Some("udp://t:1".into()),
+            ..Settings::default()
+        };
+        assert_eq!(
+            trackers.network().unwrap().bt_trackers,
+            Some(vec!["udp://t:1".to_string()])
+        );
+
+        // `0` is the stored form of "no cap": plugins must never receive a 0
+        // limit. NOTE: `network()` still wraps that in `Some` even though every
+        // field is then `None` — the all-default guard tests the raw field, not
+        // the normalised one. Plugin-side behaviour is unchanged (the config
+        // equals `NetworkConfig::default()`), so this is reported, not asserted
+        // against; the test pins the normalisation itself.
+        let no_cap = Settings {
+            bt_upload_bps: Some(0),
+            ..Settings::default()
+        };
+        assert_eq!(no_cap.network().unwrap().bt_upload_bps, None);
+        assert_eq!(
+            no_cap.network().unwrap(),
+            aether_plugin_sdk::NetworkConfig::default()
+        );
+    }
+
+    #[test]
+    fn known_keys_match_set_settings_arms() {
+        // The RPC accepts exactly what the settings file holds: `KEYS` is what
+        // `set_settings` validates against, and the `patch.get` branches are
+        // the keys it actually applies. A key added on one side only would
+        // either be rejected after a file edit or stored silently as nothing.
+        // Relative to `src/settings.rs`, so the RPC module lives one level down.
+        const SRC: &str = include_str!("server/requests/settings.rs");
+        const NEEDLE: &str = "patch.get(\"";
+
+        let mut applied = Vec::new();
+        let mut rest = SRC;
+        while let Some(start) = rest.find(NEEDLE) {
+            let after = &rest[start + NEEDLE.len()..];
+            let end = after.find('"').expect("unterminated patch key");
+            applied.push(after[..end].to_string());
+            rest = &after[end..];
+        }
+
+        assert_eq!(
+            applied.len(),
+            KEYS.len(),
+            "set_settings applies {} keys but KEYS lists {}: {applied:?}",
+            applied.len(),
+            KEYS.len()
+        );
+        let mut applied_sorted = applied;
+        applied_sorted.sort();
+        let mut keys_sorted = KEYS.to_vec();
+        keys_sorted.sort();
+        assert_eq!(applied_sorted, keys_sorted);
+    }
+
+    #[test]
+    fn ui_mirror_only_reads_known_keys() {
+        // The desktop UI copies the daemon's settings JSON straight into its
+        // widgets, so a literal key the daemon does not know would silently
+        // display a default forever.
+        const MIRROR: &str = include_str!("../../../src/rows/settings_mirror.rs");
+
+        fn literal_keys(source: &str, prefix: &str) -> Vec<String> {
+            let mut keys = Vec::new();
+            let mut rest = source;
+            while let Some(start) = rest.find(prefix) {
+                let after = &rest[start + prefix.len()..];
+                match after.strip_prefix('"') {
+                    Some(body) => {
+                        let end = body.find('"').expect("unterminated settings key");
+                        keys.push(body[..end].to_string());
+                        rest = &body[end..];
+                    }
+                    // `settings[key]` with a computed key: nothing to check.
+                    None => rest = after,
+                }
+            }
+            keys
+        }
+
+        let mut keys = literal_keys(MIRROR, "settings[");
+        keys.extend(literal_keys(MIRROR, "settings.get("));
+        // Fewer than a handful of literals would mean the panel builds its
+        // keys dynamically and this guard cannot see them.
+        assert!(
+            keys.len() >= 5,
+            "settings_mirror.rs no longer reads literal settings keys: {keys:?}"
+        );
+        for key in &keys {
+            assert!(
+                KEYS.contains(&key.as_str()),
+                "settings_mirror reads unknown key {key}"
+            );
+        }
+        // The network knobs the panel edits must stay covered by the mirror.
+        for expected in ["dns", "user_agent", "ip_mode", "bt_trackers"] {
+            assert!(
+                keys.iter().any(|key| key == expected),
+                "settings_mirror lost {expected}"
+            );
+        }
+    }
 }

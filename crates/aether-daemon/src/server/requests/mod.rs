@@ -5,6 +5,8 @@ mod session;
 mod settings;
 mod stats;
 mod tasks;
+#[cfg(test)]
+mod tests;
 
 /// Dispatch one decoded request. Unknown methods are a protocol error so a
 /// stale client fails loudly instead of silently doing nothing.

@@ -20,15 +20,108 @@ pub(crate) fn file_category(relative_path: &str) -> usize {
     }
 }
 
+/// Where a task is in its lifecycle, as far as this daemon session knows.
+///
+/// W1 stand-in for the W5 `TaskRuntime`: the five collections are still the
+/// source of truth, so the phase is derived from them here. When W5 lands,
+/// this body becomes a map lookup and no caller changes.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(crate) enum Phase {
+    /// Owns a slot and a live execution.
+    Running,
+    /// Owns a live execution but holds no slot (in-process pause), or was
+    /// paused by the schedule: progress frames must not move its row.
+    Paused,
+    /// No execution to speak for: canceled, finished, or from another run.
+    Idle,
+}
+
+pub(crate) fn task_phase(state: &State, task_id: &str) -> Phase {
+    if state.active.contains(task_id) {
+        Phase::Running
+    } else if state.live.contains(task_id) || state.schedule_paused.contains(task_id) {
+        Phase::Paused
+    } else {
+        Phase::Idle
+    }
+}
+
+/// Log a dropped-late event once per key per window and record it in the task
+/// log. The caller has already decided to drop the frame; this only explains
+/// why, so a misbehaving plugin cannot flood the journal.
+fn reject_late(
+    state: &mut State,
+    event: &'static str,
+    task_id: &str,
+    plugin_id: &str,
+    detail: &str,
+) {
+    const WINDOW: Duration = Duration::from_secs(60);
+    let key = format!("{event}:{task_id}");
+    let (allowed, suppressed) = state.late_event_allowed(&key, WINDOW);
+    if !allowed {
+        return;
+    }
+    let store_state = state
+        .store
+        .task(task_id)
+        .ok()
+        .flatten()
+        .map(|task| format!("{:?}", task.state).to_ascii_lowercase())
+        .unwrap_or_else(|| "missing".to_string());
+    let phase = format!("{:?}", task_phase(state, task_id)).to_ascii_lowercase();
+    eprintln!(
+        "aether-daemon: WARN late-event event={event} task_id={task_id} plugin_id={plugin_id} phase={phase} store_state={store_state} suppressed={suppressed} {detail}"
+    );
+    let _ = state.store.append_log(
+        task_id,
+        "warn",
+        &format!(
+            "late {event} event ignored (plugin {plugin_id}, phase {phase}, row {store_state})"
+        ),
+        None,
+    );
+}
+
 pub(crate) fn handle_event(state: &mut State, envelope: PluginEventEnvelope) {
     match envelope.event {
         PluginEvent::Progress {
             task_id,
+            seq,
             downloaded,
             total,
             speed_bps,
             ..
         } => {
+            // Only a running execution may move a row. `update_progress` flips
+            // `paused` back to `running` through its CASE expression, so an
+            // ungated frame from a paused task silently rewrites its state and
+            // walks `downloaded` backwards after a resume.
+            if task_phase(state, &task_id) != Phase::Running {
+                reject_late(
+                    state,
+                    "progress",
+                    &task_id,
+                    &envelope.plugin_id,
+                    "task holds no running execution",
+                );
+                return;
+            }
+            if let Some(previous) = state.note_progress_seq(&task_id, seq) {
+                // Straggler from an earlier execution: keep the total it
+                // learned (that fact never goes stale), drop the rest.
+                if let Some(total) = total {
+                    let _ = state.store.update_total(&task_id, total);
+                }
+                reject_late(
+                    state,
+                    "progress-seq",
+                    &task_id,
+                    &envelope.plugin_id,
+                    &format!("seq {seq} is behind {previous}"),
+                );
+                return;
+            }
             state.last_progress.insert(task_id.clone(), Instant::now());
             let _ = state
                 .store
@@ -83,14 +176,24 @@ pub(crate) fn handle_event(state: &mut State, envelope: PluginEventEnvelope) {
         }
         PluginEvent::Completed { task_id, files, .. } => {
             // A late completion after a watchdog failure/cancel must not
-            // resurrect the task.
-            if !state.active.contains(&task_id) && !state.live.contains(&task_id) {
+            // resurrect the task. A completion also settles any cancel that
+            // was still waiting for an ack.
+            state.disarm_cancel(&task_id);
+            if task_phase(state, &task_id) == Phase::Idle {
+                reject_late(
+                    state,
+                    "completed",
+                    &task_id,
+                    &envelope.plugin_id,
+                    "no execution owns this task",
+                );
                 return;
             }
             state.active.remove(&task_id);
             state.live.remove(&task_id);
             state.last_progress.remove(&task_id);
             state.details.remove(&task_id);
+            state.clear_progress_seq(&task_id);
             // The record is authoritative: a "save as" task must finalize into
             // the directory it was created with, even after a restart.
             let record = state.store.task(&task_id).ok().flatten();
@@ -123,14 +226,38 @@ pub(crate) fn handle_event(state: &mut State, envelope: PluginEventEnvelope) {
             promote_queued(state);
         }
         PluginEvent::Failed { task_id, error } => {
-            if !state.active.contains(&task_id) && !state.live.contains(&task_id) {
+            // The plugin ack is an unconditional fact: clear the cancel latch
+            // before the existence check. `cancel_request` drops the task out
+            // of active/live as soon as it asks for the cancel, so a guard
+            // first would leave the latch armed forever and `resume` would
+            // refuse with "cancel is still in progress" for the whole session.
+            state.disarm_cancel(&task_id);
+            // A cancel ack is expected after `cancel_request` already took the
+            // task out of active/live and wrote Canceled; it is not late.
+            let expected_cancel = error.kind == aether_plugin_sdk::ErrorKind::Canceled
+                && state
+                    .store
+                    .task(&task_id)
+                    .ok()
+                    .flatten()
+                    .is_some_and(|task| task.state == TaskState::Canceled);
+            if task_phase(state, &task_id) == Phase::Idle {
+                if !expected_cancel {
+                    reject_late(
+                        state,
+                        "failed",
+                        &task_id,
+                        &envelope.plugin_id,
+                        &format!("no execution owns this task (kind {:?})", error.kind),
+                    );
+                }
                 return;
             }
             state.active.remove(&task_id);
             state.live.remove(&task_id);
-            state.canceling.remove(&task_id);
             state.last_progress.remove(&task_id);
             state.details.remove(&task_id);
+            state.clear_progress_seq(&task_id);
             apply_speed_budgets(state);
             if error.kind == aether_plugin_sdk::ErrorKind::Canceled {
                 let _ = state.store.set_state(&task_id, TaskState::Canceled);
@@ -203,6 +330,26 @@ pub(crate) fn apply_finalize(state: &mut State, outcome: FinalizeOutcome) {
         }
     }
     promote_queued(state);
+}
+
+/// Reset cancel latches whose ack never arrived.
+///
+/// A plugin can die between receiving `Cancel` and answering it, and the
+/// manager may respawn it behind our back (`ensure_process`), in which case
+/// the new process knows nothing about the cancel. Without this sweep the
+/// latch would keep `resume` refusing for the rest of the session. The TTL is
+/// only a double-cancel guard, not a correctness state, so it is short.
+pub(crate) fn sweep_stale_cancels(state: &mut State) {
+    const CANCEL_ACK_TTL: Duration = Duration::from_secs(30);
+    for task_id in state.sweep_cancel_latches(CANCEL_ACK_TTL) {
+        eprintln!("aether-daemon: WARN cancel ack timed out for {task_id}; latch reset");
+        let _ = state.store.append_log(
+            &task_id,
+            "warn",
+            "cancel was not acknowledged within 30 s; the latch was reset",
+            None,
+        );
+    }
 }
 
 pub(crate) fn recover_tasks(state: &mut State) {

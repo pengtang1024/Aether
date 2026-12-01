@@ -101,8 +101,8 @@ pub(crate) fn resume_request(state: &mut State, request: Request) -> Result<Valu
     match task.state {
         TaskState::Running => Ok(json!({"task_id": task_id, "state": "running"})),
         TaskState::Completed => Err(DaemonError::Protocol("task already completed".into())),
-        _ if state.canceling.contains(&task_id) => Err(DaemonError::Protocol(
-            "cancel is still in progress; retry shortly".into(),
+        _ if state.cancel_armed(&task_id) => Err(DaemonError::Protocol(
+            "cancel is still being confirmed by the plugin; retry shortly".into(),
         )),
         _ => {
             // A manual resume is an explicit "try again": reset the
@@ -185,18 +185,26 @@ pub(crate) fn cancel_request(state: &mut State, request: Request) -> Result<Valu
     }
     // Canceled is idempotent; failed tasks can be canceled to stop the
     // automatic retry cycle.
-    if state.canceling.contains(&task_id) {
+    if state.cancel_armed(&task_id) {
         return Ok(json!({"task_id": task_id, "state": "canceled"}));
     }
-    if state.live.contains(&task_id) {
-        let _ = state.manager.send(
-            &task.plugin_id,
-            &HostCommand::Cancel {
-                task_id: task_id.clone(),
-            },
-        );
+    // Only arm the latch when the Cancel actually reached the plugin: the
+    // latch is cleared by that plugin's Failed(Canceled) ack, so arming it
+    // without sending (a queued task, or a send that failed) would leave a
+    // latch nobody can clear and resume would refuse forever.
+    let armed = state.live.contains(&task_id)
+        && state
+            .manager
+            .send(
+                &task.plugin_id,
+                &HostCommand::Cancel {
+                    task_id: task_id.clone(),
+                },
+            )
+            .is_ok();
+    if armed {
+        state.arm_cancel(&task_id);
     }
-    state.canceling.insert(task_id.clone());
     state.store.set_state(&task_id, TaskState::Canceled)?;
     let _ = state.store.reset_retry(&task_id);
     let _ = state
@@ -207,6 +215,7 @@ pub(crate) fn cancel_request(state: &mut State, request: Request) -> Result<Valu
     state.retries.remove(&task_id);
     state.details.remove(&task_id);
     state.last_progress.remove(&task_id);
+    state.clear_progress_seq(&task_id);
     apply_speed_budgets(state);
     broadcast(
         state,

@@ -18,7 +18,7 @@ pub(crate) fn recover_dead_plugins(state: &mut State) {
         for task in affected {
             state.active.remove(&task.id);
             state.live.remove(&task.id);
-            state.canceling.remove(&task.id);
+            state.disarm_cancel(&task.id);
             state.last_progress.remove(&task.id);
             if task.state == TaskState::Paused {
                 let _ = state.store.append_log(
@@ -82,7 +82,7 @@ pub(crate) fn check_stalled_tasks(state: &mut State) {
         );
         state.active.remove(&task_id);
         state.live.remove(&task_id);
-        state.canceling.remove(&task_id);
+        state.disarm_cancel(&task_id);
         state.last_progress.remove(&task_id);
         apply_speed_budgets(state);
         let message = format!("no progress for {} s", STALL.as_secs());

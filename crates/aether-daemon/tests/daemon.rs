@@ -1856,3 +1856,107 @@ fn daemon_ip_mode_allows_ipv6_targets_in_ipv6_only_mode() {
     client.shutdown().unwrap();
     daemon.shutdown();
 }
+
+/// Canceling a task that never reached a plugin must not arm the cancel latch.
+///
+/// The latch only exists to suppress a duplicate `Cancel` while the plugin is
+/// still answering the first one. A queued task has no plugin execution, so
+/// arming it left a latch nobody would ever clear and `resume` refused with
+/// "cancel is still in progress" for the rest of the session.
+#[test]
+fn canceling_a_queued_task_does_not_poison_resume() {
+    let daemon = spawn_daemon("cancel-queued", 1, None);
+    let socket = daemon.socket.clone();
+
+    let mut client = connect(&socket);
+    let holder = client
+        .add_with_settings(
+            "https://example.com/holder.bin",
+            None,
+            None,
+            json!({"duration_ms": 3000}),
+        )
+        .unwrap();
+    assert_eq!(holder["queued"], false);
+    let holder_id = holder["task_id"].as_str().unwrap().to_string();
+
+    let queued = client
+        .add_with_settings(
+            "https://example.com/queued.bin",
+            None,
+            None,
+            json!({"duration_ms": 200}),
+        )
+        .unwrap();
+    assert_eq!(queued["queued"], true);
+    let queued_id = queued["task_id"].as_str().unwrap().to_string();
+    assert_eq!(task_state(&mut client, &queued_id), "queued");
+
+    let canceled = client.cancel(&queued_id).unwrap();
+    assert_eq!(canceled["state"], "canceled");
+    assert_eq!(task_state(&mut client, &queued_id), "canceled");
+
+    // The regression: this used to fail with "cancel is still in progress".
+    let resumed = client.resume(&queued_id).unwrap();
+    assert_eq!(
+        resumed["state"], "queued",
+        "the holder still occupies the only slot"
+    );
+    assert_reaches(&mut client, &queued_id, "completed", 400);
+    assert_eq!(
+        fs::read(final_file(&daemon.root, &queued_id))
+            .unwrap()
+            .len(),
+        1024
+    );
+
+    assert_reaches(&mut client, &holder_id, "completed", 400);
+    client.shutdown().unwrap();
+    daemon.shutdown();
+}
+
+/// A cancel on a live task is acked by the plugin; the ack must clear the
+/// latch even though the task was already dropped from active/live.
+#[test]
+fn canceling_a_running_task_clears_the_latch_on_ack() {
+    let daemon = spawn_daemon("cancel-ack", 1, None);
+    let socket = daemon.socket.clone();
+
+    let mut client = connect(&socket);
+    let added = client
+        .add_with_settings(
+            "https://example.com/live.bin",
+            None,
+            None,
+            json!({"duration_ms": 3000}),
+        )
+        .unwrap();
+    let task_id = added["task_id"].as_str().unwrap().to_string();
+    assert_eq!(task_state(&mut client, &task_id), "running");
+
+    client.cancel(&task_id).unwrap();
+    assert_eq!(task_state(&mut client, &task_id), "canceled");
+
+    // Failed(Canceled) arrives asynchronously. Poll resume: while the latch is
+    // still armed it must refuse, and once the ack lands it must go through.
+    let mut resumed = None;
+    for _ in 0..80 {
+        match client.resume(&task_id) {
+            Ok(value) => {
+                resumed = Some(value);
+                break;
+            }
+            Err(error) => assert!(
+                error.to_string().contains("still being confirmed"),
+                "unexpected resume error: {error}"
+            ),
+        }
+        thread::sleep(Duration::from_millis(50));
+    }
+    let resumed = resumed.expect("the cancel ack never cleared the latch");
+    assert_eq!(resumed["state"], "running");
+
+    assert_reaches(&mut client, &task_id, "completed", 400);
+    client.shutdown().unwrap();
+    daemon.shutdown();
+}

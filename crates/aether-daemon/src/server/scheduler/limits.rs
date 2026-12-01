@@ -198,20 +198,45 @@ pub(crate) fn try_launch(
         ..Budget::default()
     };
 
-    state
-        .manager
-        .start(plugin_id, task, TaskPaths { staging, final_dir }, budget)
-        .map_err(DaemonError::Host)?;
-    state.store.set_state(&task_id, TaskState::Running)?;
+    // Reserve the slot and record Running *before* the plugin sees the task.
+    // The old order (start, then set_state) had a window where the plugin was
+    // already writing files while the daemon had no record of it: a failing
+    // store write left an untracked execution behind. The event loop is single
+    // threaded, so nothing can observe the reservation in between.
+    state.active.insert(task_id.clone());
+    if let Err(error) = state.store.set_state(&task_id, TaskState::Running) {
+        state.active.remove(&task_id);
+        return Err(DaemonError::Store(error));
+    }
+    if let Err(error) =
+        state
+            .manager
+            .start(plugin_id, task, TaskPaths { staging, final_dir }, budget)
+    {
+        // Reverse both halves of the reservation. The plugin never owned the
+        // task, so it goes back to Queued and the caller retries or fails it;
+        // a stray Cancel is best-effort in case Start was partially delivered.
+        let _ = state.manager.send(
+            plugin_id,
+            &HostCommand::Cancel {
+                task_id: task_id.clone(),
+            },
+        );
+        state.active.remove(&task_id);
+        let _ = state.store.set_state(&task_id, TaskState::Queued);
+        apply_speed_budgets(state);
+        return Err(DaemonError::Host(error));
+    }
     let _ = state.store.append_log(
         &task_id,
         "info",
         &format!("running with plugin {plugin_id}"),
         None,
     );
-    state.active.insert(task_id.clone());
     state.live.insert(task_id.clone());
     state.last_progress.insert(task_id.clone(), Instant::now());
+    // A new execution numbers its progress frames from zero again.
+    state.clear_progress_seq(&task_id);
     // A new task changes every running task's fair share.
     apply_speed_budgets(state);
     broadcast(
