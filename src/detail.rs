@@ -66,9 +66,9 @@ pub(crate) fn refresh_detail(
         String::new()
     };
 
-    // Generic sections from the owning plugin's `detail_schema`. The UI
-    // model carries no plugin id per task, so the payload is tried against
-    // each plugin's schema and the first schema that yields rows wins.
+    // Generic sections from the owning plugin's `detail_schema`: the task
+    // row does carry its plugin id, so we look that plugin up in the current
+    // snapshot and build the sections from its schema only.
     let sig = (
         task.id,
         detail.map(|value| value.to_string()).unwrap_or_default(),
