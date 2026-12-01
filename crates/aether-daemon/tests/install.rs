@@ -194,9 +194,14 @@ fn unsigned_install_needs_the_explicit_dev_opt_in() {
     let error = client
         .install_plugin(package.to_str().unwrap())
         .expect_err("unsigned install without a key must fail");
+    let text = error.to_string();
     assert!(
-        error.to_string().contains("AETHER_ALLOW_UNSIGNED_PLUGINS"),
-        "{error}"
+        text.contains("unsigned plugins need AETHER_ALLOW_UNSIGNED_PLUGINS=1 (development only)"),
+        "unexpected message: {text}"
+    );
+    assert!(
+        !text.contains("  "),
+        "user-facing error must not contain runs of spaces: {text:?}"
     );
 
     // Dev escape hatch: requested per install, so the daemon-side check is

@@ -56,7 +56,7 @@ pub(crate) fn install_package(state: &mut State, package: &Path) -> Result<Value
                 .unwrap_or(false);
             if !allowed {
                 return Err(DaemonError::Protocol(
-                    "this daemon has no plugin signing key configured; unsigned plugins need                      AETHER_ALLOW_UNSIGNED_PLUGINS=1 (development only)"
+                    "this daemon has no plugin signing key configured; unsigned plugins need AETHER_ALLOW_UNSIGNED_PLUGINS=1 (development only)"
                         .into(),
                 ));
             }
