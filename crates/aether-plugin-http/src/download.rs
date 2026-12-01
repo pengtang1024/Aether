@@ -575,17 +575,44 @@ fn run_inner(
                 first_error = Some(DownloadError::Protocol("download worker panicked".into()));
             }
         }
+        // Collect the results the monitor loop did not consume after breaking
+        // on cancel: every joined worker has already sent its result, so
+        // `active` here means "never reported", not "still running".
+        loop {
+            match result_rx.try_recv() {
+                Ok(Ok(())) => active = active.saturating_sub(1),
+                Ok(Err(error)) => {
+                    active = active.saturating_sub(1);
+                    if first_error.is_none() {
+                        first_error = Some(error);
+                    }
+                }
+                Err(TryRecvError::Empty) | Err(TryRecvError::Disconnected) => break,
+            }
+        }
+        persist_state(paths, &shared, sender);
+
+        if control.is_canceled() {
+            // A cancel only counts as a completion when every byte was
+            // already there when it landed; otherwise the task must ack
+            // Canceled, no matter what a worker reported while stopping.
+            // The daemon clears the cancel latch on Failed(Canceled); a
+            // Protocol/"stopped before the range completed" ack leaves it
+            // armed for the 30s TTL and the late failure can then kill the
+            // resumed execution.
+            let finished = first_error.is_none() && active == 0 && is_complete(&shared, total);
+            if !finished {
+                final_error = Some(DownloadError::Canceled);
+            }
+            break;
+        }
         if active > 0 && first_error.is_none() {
             first_error = Some(DownloadError::Protocol(
                 "download worker stopped before the range completed".into(),
             ));
         }
-        persist_state(paths, &shared, sender);
 
         let Some(error) = first_error else {
-            if control.is_canceled() && !is_complete(&shared, total) {
-                final_error = Some(DownloadError::Canceled);
-            }
             break;
         };
 
@@ -1120,6 +1147,9 @@ fn probe_cancelable(
             Ok(info) => return Ok(info),
             Err(RecvTimeoutError::Timeout) => continue,
             Err(RecvTimeoutError::Disconnected) => {
+                if control.is_canceled() {
+                    return Err(DownloadError::Canceled);
+                }
                 return Err(DownloadError::Protocol("probe worker stopped".into()));
             }
         }

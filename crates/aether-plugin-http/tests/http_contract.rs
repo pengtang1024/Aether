@@ -1586,3 +1586,93 @@ fn cancel_during_probe_sends_failed_canceled_ack() {
         failed[0]
     );
 }
+
+// HTTP/BT #3 regression (mid-transfer variant): Cancel can land while range
+// workers are still running. The monitor loop stops as soon as it sees the
+// cancel, before it drains the workers' result channel, so `active` is still
+// above zero when they are joined. That bookkeeping state must never be
+// reported as Protocol("download worker stopped before the range completed"):
+// the daemon then waits out the 30s cancel-latch TTL and a late protocol
+// failure kills the first Resume. A cancel must always ack Canceled.
+#[test]
+fn cancel_during_transfer_sends_failed_canceled_ack() {
+    let data = test_data();
+    let server = start_server(data);
+    let control = Arc::new(TaskControl::new());
+
+    // The probe sends exactly one `bytes=0-0` GET; anything else is a real
+    // range request from a download worker. The throttle keeps the transfer
+    // in flight for seconds so the cancel lands mid-range, not after it.
+    let (sink, handle) = run_with_settings(
+        format!("http://{}/file.bin", server.addr),
+        serde_json::json!({ "max_speed_bps": 128 * 1024 }),
+        control.clone(),
+    );
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let transfer_started = server
+            .ranges
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|range| range != "bytes=0-0");
+        if transfer_started {
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "the range transfer never started"
+        );
+        thread::sleep(Duration::from_millis(10));
+    }
+    control.cancel();
+
+    // The workers must exit on their own; wait for them, bounded.
+    let (exit_tx, exit_rx) = mpsc::channel::<()>();
+    thread::spawn(move || {
+        handle.join().unwrap();
+        let _ = exit_tx.send(());
+    });
+    assert!(
+        exit_rx.recv_timeout(Duration::from_secs(10)).is_ok(),
+        "workers did not exit within 10s after a mid-transfer cancel"
+    );
+
+    // Decode every frame the worker emitted and inspect all terminal events.
+    let bytes = sink.lock().unwrap().clone();
+    let mut cursor = io::Cursor::new(bytes);
+    let mut failed = Vec::new();
+    let mut completed = 0;
+    loop {
+        match aether_plugin_sdk::read_frame::<_, PluginEvent>(&mut cursor) {
+            Ok(Some(PluginEvent::Failed { task_id, error })) => {
+                assert_eq!(task_id, "task-1");
+                failed.push(error);
+            }
+            Ok(Some(PluginEvent::Completed { .. })) => completed += 1,
+            Ok(Some(_)) => {}
+            Ok(None) => break,
+            Err(error) => panic!("malformed event frame: {error}"),
+        }
+    }
+    assert_eq!(completed, 0, "a canceled task must not report Completed");
+    assert_eq!(
+        failed.len(),
+        1,
+        "expected exactly one Failed ack, got {} ({failed:?})",
+        failed.len()
+    );
+    assert_eq!(
+        failed[0].kind,
+        aether_plugin_sdk::ErrorKind::Canceled,
+        "a mid-transfer cancel must ack Canceled, not a protocol failure: {:?}",
+        failed[0]
+    );
+    assert!(
+        !failed[0]
+            .message
+            .contains("stopped before the range completed"),
+        "cancel was misclassified as a protocol failure: {:?}",
+        failed[0]
+    );
+}
