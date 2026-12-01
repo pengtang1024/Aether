@@ -473,6 +473,9 @@ Esc 关闭；下载空状态提供“清除筛选条件”，一次恢复全部�
 - 数据库可在线备份（`aether-cli remote backup <dest>`）与完整性检查
   （`remote db-check`）；`aether-cli diag` 生成脱敏诊断包（版本/设置/任务计数/
   插件清单，凭据与 URL 不外带）；每任务日志保留最新 500 行
+- 诊断包不含磁盘使用：`aether-diagnostics/1` 的 `disk` 是预留字段，当前不输出
+  （对缺失键取值会得到 null）；磁盘容量与可用空间由 `aether-cli remote stats`
+  提供，也对应 GUI 主页「存储与分类」的磁盘环图
 - 无障碍：Slint 开启 AccessKit 桥，导航/筛选/任务行/图标按钮/进度条带
   role、label、checked/value 语义；屏幕阅读器真机验证（NVDA/Orca）尚未做，
   仓库没有对应运行环境
