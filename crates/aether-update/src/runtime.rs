@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 use semver::Version;
 
-use super::{SignedManifest, UpdateAsset, UpdateClient, UpdateError};
+use super::{now_ms, SignedManifest, UpdateAsset, UpdateClient, UpdateError, UpdateState};
 
 /// Directory holding one subdirectory per installed version.
 pub const VERSIONS_DIR: &str = "versions";
@@ -125,6 +125,16 @@ impl UpdateClient {
         fs::rename(&staging, &installed)?;
         switch_current(&versions, &version)?;
         prune_old_versions(&versions, &version);
+        // Mirror what the daemon reports over RPC: a runtime install ends at
+        // `ready`, so the on-disk state must not stay at an older
+        // package/download state after the copy landed.
+        self.save_state(&UpdateState {
+            last_check: now_ms(),
+            latest_version: Some(version.clone()),
+            status: "ready".into(),
+            artifact: Some(installed.clone()),
+            error: None,
+        })?;
         Ok(installed)
     }
 

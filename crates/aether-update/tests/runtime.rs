@@ -196,6 +196,12 @@ fn installs_verified_runtime_bundle_for_the_launcher() {
         PathBuf::from("0.7.0"),
         "current points at the installed version"
     );
+    // The state file must agree with the `ready` status the RPC reports;
+    // previously only the download/apply paths wrote it.
+    let saved = client.state().unwrap();
+    assert_eq!(saved.status, "ready", "runtime install must persist ready");
+    assert_eq!(saved.latest_version.as_deref(), Some("0.7.0"));
+    assert_eq!(saved.artifact.as_deref(), Some(installed.as_path()));
     // Nothing from staging survives.
     let leftovers: Vec<_> = fs::read_dir(root.join("versions"))
         .unwrap()
