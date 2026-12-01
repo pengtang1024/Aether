@@ -167,7 +167,13 @@ fn candidates(program: &str) -> Vec<Candidate> {
     };
     for entry in entries.flatten() {
         let dir = entry.path();
-        if !dir.is_dir() {
+        // `versions/current` is a symlink to an installed version. Following
+        // it would list the same payload twice and verify it twice; only real
+        // version directories are candidates.
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
+        if !file_type.is_dir() {
             continue;
         }
         let Some(version) = read_version(&dir.join(VERSION_FILE))
@@ -215,4 +221,41 @@ struct Candidate {
     dir: PathBuf,
     version: Version,
     trusted: bool,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn candidates_do_not_follow_the_current_symlink() {
+        let root = tempfile::tempdir().expect("temp dir");
+        let versions = root.path().join(VERSIONS_DIR);
+        let installed = versions.join("1.0.0");
+        fs::create_dir_all(&installed).expect("version dir");
+        fs::write(installed.join(VERSION_FILE), "1.0.0\n").expect("version file");
+        fs::write(installed.join("aether"), b"payload").expect("payload");
+        std::os::unix::fs::symlink("1.0.0", versions.join("current")).expect("current symlink");
+
+        let seed = root.path().join("seed");
+        fs::create_dir_all(&seed).expect("empty seed");
+        std::env::set_var("AETHER_SEED_DIR", &seed);
+        std::env::set_var("AETHER_RUNTIME_ROOT", root.path());
+        let found = candidates("aether");
+        std::env::remove_var("AETHER_SEED_DIR");
+        std::env::remove_var("AETHER_RUNTIME_ROOT");
+
+        assert_eq!(
+            found.len(),
+            1,
+            "`current` must not duplicate a version: {:?}",
+            found
+                .iter()
+                .map(|candidate| candidate.dir.display().to_string())
+                .collect::<Vec<_>>()
+        );
+        assert_eq!(found[0].version, Version::parse("1.0.0").unwrap());
+        assert!(!found[0].trusted);
+    }
 }
