@@ -17,15 +17,32 @@ fn plugin_update_client(state: &State) -> Option<aether_update::UpdateClient> {
 }
 
 /// Compare installed plugin versions against the update manifest.
+///
+/// The app-update gate applies here too: a signed manifest outside its
+/// staged rollout is reported as gated, and only a strictly newer plugin
+/// version counts as an update (each plugin carries its own version).
 pub(crate) fn plugin_updates(state: &State) -> Result<Value, DaemonError> {
     let Some(client) = plugin_update_client(state) else {
         // Honest about the precondition instead of reporting "no updates":
         // nothing was checked.
         return Ok(json!({ "configured": false, "updates": [] }));
     };
-    let manifest = client
-        .check_manifest()
-        .map_err(|error| DaemonError::Protocol(format!("update manifest: {error}")))?;
+    let manifest = match client.check_manifest() {
+        Ok(Some(manifest)) => manifest,
+        // The rollout gate covers app assets and plugin entries alike; say
+        // so instead of claiming every plugin is already up to date.
+        Ok(None) => {
+            return Ok(json!({
+                "configured": true,
+                "updates": [],
+                "pinned": [],
+                "rollout_gated": true,
+            }));
+        }
+        Err(error) => {
+            return Err(DaemonError::Protocol(format!("update manifest: {error}")));
+        }
+    };
     let installed: std::collections::HashMap<String, String> = state
         .manager
         .registry()
@@ -39,27 +56,47 @@ pub(crate) fn plugin_updates(state: &State) -> Result<Value, DaemonError> {
         .filter(|id| pins.contains_key(*id))
         .cloned()
         .collect::<Vec<_>>();
-    let updates = manifest
-        .plugins
-        .iter()
-        .filter(|(id, entry)| {
-            !pins.contains_key(*id)
-                && installed.get(*id).map(String::as_str) != Some(entry.version.as_str())
-        })
-        .map(|(id, entry)| {
-            json!({
-                "plugin_id": id,
-                "installed": installed.get(id),
-                "latest": entry.version,
-            })
-        })
-        .collect::<Vec<_>>();
+    let mut updates = Vec::new();
+    for (id, entry) in &manifest.plugins {
+        if pins.contains_key(id) {
+            continue;
+        }
+        if !plugin_update_needed(installed.get(id).map(String::as_str), &entry.version)? {
+            continue;
+        }
+        updates.push(json!({
+            "plugin_id": id,
+            "installed": installed.get(id),
+            "latest": entry.version,
+        }));
+    }
     Ok(json!({ "configured": true, "updates": updates, "pinned": pinned }))
+}
+
+/// Only a strictly newer signed version is an update: the app path compares
+/// its manifest version the same way, and a manifest listing an older plugin
+/// version must not downgrade a working install.
+fn plugin_update_needed(installed: Option<&str>, latest: &str) -> Result<bool, DaemonError> {
+    let latest = semver::Version::parse(latest).map_err(|error| {
+        DaemonError::Protocol(format!(
+            "update manifest: plugin version {latest:?} is not semver: {error}"
+        ))
+    })?;
+    let Some(installed) = installed else {
+        return Ok(true);
+    };
+    let installed = semver::Version::parse(installed).map_err(|error| {
+        DaemonError::Protocol(format!(
+            "installed plugin version {installed:?} is not semver: {error}"
+        ))
+    })?;
+    Ok(latest > installed)
 }
 
 /// Download, verify and install every outdated plugin from the update
 /// manifest. Each plugin is independent: one failure (busy, bad archive,
-/// signature) is reported and the rest continue.
+/// signature) is reported and the rest continue. The manifest's staged
+/// rollout gate applies first, exactly as it does to app updates.
 pub(crate) fn plugin_update_all(state: &mut State) -> Result<Value, DaemonError> {
     let Some(client) = plugin_update_client(state) else {
         return Err(DaemonError::Protocol(
@@ -69,7 +106,26 @@ pub(crate) fn plugin_update_all(state: &mut State) -> Result<Value, DaemonError>
     let progress = state.plugin_progress.clone();
     *progress.lock().unwrap() = json!({"running": true, "phase": "checking"});
     let manifest = match client.check_manifest() {
-        Ok(manifest) => manifest,
+        Ok(Some(manifest)) => manifest,
+        // Same staged-rollout gate as the app channel: an out-of-rollout
+        // manifest applies nothing, and that is a finished pass, not a
+        // failure. Report the gate so callers do not read "up to date".
+        Ok(None) => {
+            *progress.lock().unwrap() = json!({
+                "running": false,
+                "phase": "done",
+                "done": 0,
+                "total": 0,
+                "updated": 0,
+            });
+            return Ok(json!({
+                "updated": [],
+                "failed": [],
+                "skipped_pinned": [],
+                "up_to_date": true,
+                "rollout_gated": true,
+            }));
+        }
         Err(error) => {
             *progress.lock().unwrap() = json!({
                 "running": false,
@@ -99,10 +155,13 @@ pub(crate) fn plugin_update_all(state: &mut State) -> Result<Value, DaemonError>
             skipped.push(id.clone());
             continue;
         }
-        if installed.get(id).map(String::as_str) == Some(entry.version.as_str()) {
-            continue;
+        match plugin_update_needed(installed.get(id).map(String::as_str), &entry.version) {
+            Ok(true) => pending.push((id, entry)),
+            Ok(false) => {}
+            // A malformed version in a signed manifest is that entry's
+            // failure, not the whole pass's: the rest keep updating.
+            Err(error) => failed.push(json!({ "plugin_id": id, "error": error.to_string() })),
         }
-        pending.push((id, entry));
     }
     let total = pending.len();
     for (done, (id, entry)) in pending.into_iter().enumerate() {

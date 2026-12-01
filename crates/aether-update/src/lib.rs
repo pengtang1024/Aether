@@ -57,8 +57,9 @@ pub struct UpdateManifest {
     /// Staged rollout percentage (0-100, default 100). Each machine maps to
     /// a stable bucket from its hostname and the target version, so a
     /// manifest at 25% reaches roughly a quarter of installs and the same
-    /// machine always gets the same answer. Raising the percentage requires
-    /// re-signing (the signature covers these bytes).
+    /// machine always gets the same answer. The gate covers the whole
+    /// manifest — app assets and plugin entries alike. Raising the
+    /// percentage requires re-signing (the signature covers these bytes).
     #[serde(default = "full_rollout")]
     pub rollout: u8,
 }
@@ -166,12 +167,31 @@ impl UpdateClient {
         })
     }
 
-    /// Fetch + verify + compare. Returns `Ok(None)` when up to date.
-    /// Fetch and verify the manifest, without comparing it to the running
-    /// version. The plugin update channel uses this: plugin entries matter
-    /// even when the app itself is up to date.
-    pub fn check_manifest(&self) -> Result<UpdateManifest, UpdateError> {
-        Ok(self.fetch_signed_manifest()?.manifest)
+    /// Fetch and verify the manifest for the plugin update channel, applying
+    /// the same staged-rollout gate as the app path but skipping the app
+    /// version comparison: plugin entries matter even when the app itself is
+    /// up to date. `Ok(None)` means this host is outside the manifest's
+    /// rollout, so nothing in it may be applied yet.
+    pub fn check_manifest(&self) -> Result<Option<UpdateManifest>, UpdateError> {
+        let manifest = self.fetch_signed_manifest()?.manifest;
+        if !self.rollout_allows(&manifest)? {
+            return Ok(None);
+        }
+        Ok(Some(manifest))
+    }
+
+    /// Manifest-level staged rollout, shared by the app and plugin channels.
+    /// `rollout` belongs to the signed manifest and the bucket is a stable
+    /// hash of hostname + the manifest's target version, so raising the
+    /// percentage only ever adds machines instead of reshuffling them.
+    fn rollout_allows(&self, manifest: &UpdateManifest) -> Result<bool, UpdateError> {
+        if manifest.rollout > 100 {
+            return Err(UpdateError::Protocol(format!(
+                "manifest rollout out of range: {}",
+                manifest.rollout
+            )));
+        }
+        Ok(in_rollout(&manifest.version, manifest.rollout))
     }
 
     /// Manifest plus the bytes and signature that were checked against the
@@ -216,13 +236,7 @@ impl UpdateClient {
         if manifest.assets.is_empty() && manifest.packages.is_empty() {
             return Err(UpdateError::Protocol("manifest has no assets".into()));
         }
-        if manifest.rollout > 100 {
-            return Err(UpdateError::Protocol(format!(
-                "manifest rollout out of range: {}",
-                manifest.rollout
-            )));
-        }
-        if !in_rollout(&manifest.version, manifest.rollout) {
+        if !self.rollout_allows(manifest)? {
             return Ok(None);
         }
         Ok(Some(signed))

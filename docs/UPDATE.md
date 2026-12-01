@@ -224,7 +224,11 @@ scripts/make-update-manifest.py --dist artifacts --plugins-dir artifacts \
   环境变量；取四字节而非单字节是为了避免 `0..255 % 100` 带来的约 17% 比例偏斜。`rollout=0`
   无人、`100` 全量。**签名覆盖 rollout**，调灰度需要重新签名
   （发布时用离线 key 重跑 `aether-update-sign` 并替换附件）。
-- 插件更新走同一清单的 `plugins` 字段（4.6b），灰度只作用于主程序。
+- 插件更新走同一清单的 `plugins` 字段（4.6b）。`rollout` 是**清单级**门禁：
+  主程序资产与插件条目一并生效，灰度外 `plugin_updates`/`plugin_update_all`
+  返回 `rollout_gated:true` 且不下载/安装（与 app 更新同一套
+  `check_manifest` 分桶）。插件是独立版本号，只有**严格高于**已装版本才视为
+  更新，清单列旧版本不会把已装插件降级。
 
 ## 7. 低消耗策略
 

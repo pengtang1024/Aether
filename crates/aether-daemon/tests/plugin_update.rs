@@ -240,6 +240,11 @@ fn hostile_archive(out: &Path) {
 /// update.json with `plugins` entries + its detached signature, registered
 /// on the live server (URLs embed the server address itself).
 fn publish_manifest(routes: &Routes, addr: SocketAddr, entries: Value) {
+    publish_manifest_with_rollout(routes, addr, entries, 100);
+}
+
+/// Same, with an explicit staged-rollout percentage (the signature covers it).
+fn publish_manifest_with_rollout(routes: &Routes, addr: SocketAddr, entries: Value, rollout: u8) {
     let rewrite = |value: &mut Value| {
         for (_id, entry) in value["plugins"].as_object_mut().unwrap() {
             let file = entry["url"].as_str().unwrap().to_string();
@@ -251,6 +256,7 @@ fn publish_manifest(routes: &Routes, addr: SocketAddr, entries: Value) {
         "channel": "stable",
         "assets": {},
         "plugins": entries,
+        "rollout": rollout,
     });
     rewrite(&mut manifest);
     let raw = serde_json::to_vec_pretty(&manifest).unwrap();
@@ -360,6 +366,134 @@ fn update_check_reports_outdated_and_missing_plugins() {
     client.shutdown().unwrap();
     drop(daemon);
     fs::remove_dir_all(&scratch).ok();
+}
+
+#[test]
+fn plugin_updates_obey_the_manifest_rollout_gate() {
+    // `rollout` is manifest-level and gates app assets and plugin entries
+    // alike: at 0% this host must not even be told an update exists.
+    let root = temp_root("rollout");
+    let routes: Routes = Arc::new(Mutex::new(HashMap::new()));
+    let addr = serve(routes.clone());
+
+    let scratch = temp_root("rollout-assets");
+    let v2 = signed_package(&scratch, "demo", "2.0.0");
+    archive_package(&v2, &scratch.join("demo-2.tar.gz"));
+    routes.lock().unwrap().insert(
+        "/demo-2.tar.gz".to_string(),
+        fs::read(scratch.join("demo-2.tar.gz")).unwrap(),
+    );
+    let entries = json!({
+        "demo": { "version": "2.0.0", "url": "demo-2.tar.gz", "sha256": sha256_of(&scratch.join("demo-2.tar.gz")) },
+    });
+    publish_manifest_with_rollout(&routes, addr, entries.clone(), 0);
+
+    let (daemon, mut client) = spawn(
+        "rollout",
+        root,
+        Some(format!("http://{addr}/update.json")),
+        Some(public_key()),
+    );
+    client
+        .install_plugin(
+            signed_package(&daemon.root, "demo", "1.0.0")
+                .to_str()
+                .unwrap(),
+        )
+        .unwrap();
+
+    let value = client.plugin_updates().unwrap();
+    assert_eq!(value["configured"], json!(true), "{value}");
+    assert_eq!(value["rollout_gated"], json!(true), "{value}");
+    assert_eq!(value["updates"], json!([]), "{value}");
+
+    let value = client.plugin_update_all().unwrap();
+    assert_eq!(value["rollout_gated"], json!(true), "{value}");
+    assert_eq!(value["updated"], json!([]), "{value}");
+    let plugins = serde_json::to_value(client.plugins().unwrap()).unwrap();
+    assert!(
+        plugins
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|plugin| plugin["id"] == "demo" && plugin["version"] == json!("1.0.0")),
+        "a gated pass must not touch the install: {plugins}"
+    );
+
+    // Full rollout: the same signed manifest reaches this host and installs.
+    publish_manifest_with_rollout(&routes, addr, entries, 100);
+    let value = client.plugin_updates().unwrap();
+    assert_eq!(value["rollout_gated"], Value::Null, "{value}");
+    assert!(
+        value["updates"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|update| update["plugin_id"] == json!("demo")),
+        "{value}"
+    );
+    let value = client.plugin_update_all().unwrap();
+    assert!(
+        value["updated"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("demo")),
+        "{value}"
+    );
+
+    client.shutdown().unwrap();
+    drop(daemon);
+    fs::remove_dir_all(&scratch).ok();
+}
+
+#[test]
+fn older_manifest_version_is_not_an_update() {
+    // The app channel only accepts a strictly newer signed version; the
+    // plugin channel does the same per plugin instead of downgrading a
+    // working install just because the version differs.
+    let root = temp_root("downgrade");
+    let routes: Routes = Arc::new(Mutex::new(HashMap::new()));
+    let addr = serve(routes.clone());
+    publish_manifest(
+        &routes,
+        addr,
+        json!({
+            "demo": { "version": "1.0.0", "url": "unused.tar.gz", "sha256": "0".repeat(64) },
+        }),
+    );
+
+    let (daemon, mut client) = spawn(
+        "downgrade",
+        root,
+        Some(format!("http://{addr}/update.json")),
+        Some(public_key()),
+    );
+    client
+        .install_plugin(
+            signed_package(&daemon.root, "demo", "2.0.0")
+                .to_str()
+                .unwrap(),
+        )
+        .unwrap();
+
+    let value = client.plugin_updates().unwrap();
+    assert_eq!(value["updates"], json!([]), "{value}");
+
+    let value = client.plugin_update_all().unwrap();
+    assert_eq!(value["updated"], json!([]), "{value}");
+    assert_eq!(value["up_to_date"], json!(true), "{value}");
+    let plugins = serde_json::to_value(client.plugins().unwrap()).unwrap();
+    assert!(
+        plugins
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|plugin| plugin["id"] == "demo" && plugin["version"] == json!("2.0.0")),
+        "a newer install must stay put: {plugins}"
+    );
+
+    client.shutdown().unwrap();
+    drop(daemon);
 }
 
 #[test]
