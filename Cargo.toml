@@ -74,7 +74,7 @@ slint = { version = "1.18", default-features = false, features = [
 # The second-launch endpoint speaks D-Bus — unix only. The tray itself is
 # Slint's cross-platform SystemTrayIcon, so Windows builds never compile zbus.
 [target.'cfg(unix)'.dependencies]
-zbus = "5"
+zbus = "6"
 
 # Desktop notifications: Windows gets WinRT toasts through notify-rust
 # (its unix/macOS backends stay out of Windows builds — see src/main.rs
